@@ -174,14 +174,14 @@ async def create_export_job(  # pylint: disable=too-many-arguments,too-many-posi
     export_uuid = str(uuid_lib.uuid4())
 
     # Create export job in database
-    await export_repo.create(export_uuid, uuid, request.format, status_code=202)
+    await export_repo.create(export_uuid, uuid, request.export_type, status_code=202)
 
     # Add background task
     background_tasks.add_task(
         _process_export_job_task,
         export_uuid,
         uuid,
-        request.format,
+        request.export_type,
         job_repo,
         export_repo,
         export_service,
@@ -189,14 +189,13 @@ async def create_export_job(  # pylint: disable=too-many-arguments,too-many-posi
         settings
     )
 
-    logger.info("Created export job %s for job %s (type: %s)", export_uuid, uuid, request.format)
+    logger.info("Created export job %s for job %s (type: %s)", export_uuid, uuid, request.export_type)
 
     return ExportJobResponse(
         export_uuid=export_uuid,
         job_uuid=uuid,
-        status="processing",
+        export_type=request.export_type,
         status_code=202,
-        message="Export job created successfully"
     )
 
 
