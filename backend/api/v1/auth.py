@@ -24,9 +24,9 @@ from access import (
 from admin_auth import (
     DUMMY_PASSWORD_HASH,
     MAX_PASSWORD_LENGTH,
-    LoginRateLimiter,
     hash_password,
     hash_session_token,
+    login_rate_limiter,
     password_problem,
     verify_password,
 )
@@ -47,7 +47,7 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/auth", dependencies=[Depends(require_request_header)])
 
-_rate_limiter = LoginRateLimiter()
+_rate_limiter = login_rate_limiter
 
 
 class LoginRequest(BaseModel):
@@ -117,11 +117,11 @@ async def login(
         stored_hash = account["password_hash"] if account else DUMMY_PASSWORD_HASH
     password_ok = await _verify(body.password, stored_hash)
     if not password_ok or not (as_admin or (account and account["is_active"])):
-        _rate_limiter.record_failure(client)
+        _rate_limiter.record_failure(client, username)
         logger.warning("Failed login from %s", client)
         raise HTTPException(status_code=401, detail="Invalid username or password.")
 
-    _rate_limiter.reset(client)
+    _rate_limiter.reset(client, username)
     if as_admin:
         await open_admin_session(
             request, response, users, admins, admin["username"],
