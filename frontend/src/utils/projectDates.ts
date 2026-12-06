@@ -16,6 +16,11 @@ export function formatDateTime(iso: string, locale: string): string {
   return Number.isNaN(date.getTime()) ? iso : date.toLocaleString(locale, DATE_TIME);
 }
 
+/** A project that is never deleted (the server dates it 31/12/9999). */
+export function neverExpires(iso: string): boolean {
+  return new Date(iso).getUTCFullYear() >= 9999;
+}
+
 /** Whole days until `iso` (rounded up, never negative). */
 export function daysUntil(iso: string, now: number = Date.now()): number {
   const ms = new Date(iso).getTime() - now;

@@ -58,3 +58,50 @@ export function findProducts(files: File[]): ProductFiles[] {
     })
     .sort((a, b) => relativePath(a.audio).localeCompare(relativePath(b.audio)));
 }
+
+/** Whether a dropped folder's file is one findProducts can use (the rest is not read). */
+function isWanted(name: string): boolean {
+  return AUDIO_EXTENSION.test(name) || name.toLowerCase() === CALL_RECORD_NAME.toLowerCase();
+}
+
+/**
+ * What was dropped: the files, or, when a folder was among them, its audios and
+ * call records with their paths, as choosing the folder gives them (the
+ * browser hands a dropped folder over as an empty file otherwise).
+ */
+export async function droppedFiles(
+  data: DataTransfer
+): Promise<{ files: File[]; folder: boolean }> {
+  // The entries must be taken before the first await: the drop data is gone after it.
+  const entries = Array.from(data.items ?? [])
+    .map((item) => item.webkitGetAsEntry?.())
+    .filter((entry): entry is FileSystemEntry => !!entry);
+  if (!entries.some((entry) => entry.isDirectory)) {
+    return { files: Array.from(data.files), folder: false };
+  }
+  const files: File[] = [];
+  const walk = async (entry: FileSystemEntry): Promise<void> => {
+    if (entry.isFile) {
+      if (!isWanted(entry.name)) return;
+      const file = await new Promise<File>((resolve, reject) =>
+        (entry as FileSystemFileEntry).file(resolve, reject)
+      );
+      Object.defineProperty(file, 'webkitRelativePath', {
+        value: entry.fullPath.replace(/^\//, ''),
+      });
+      files.push(file);
+      return;
+    }
+    const reader = (entry as FileSystemDirectoryEntry).createReader();
+    // readEntries gives a folder's entries in batches, then an empty one.
+    for (;;) {
+      const batch = await new Promise<FileSystemEntry[]>((resolve, reject) =>
+        reader.readEntries(resolve, reject)
+      );
+      if (batch.length === 0) return;
+      for (const child of batch) await walk(child);
+    }
+  };
+  for (const entry of entries) await walk(entry);
+  return { files, folder: true };
+}

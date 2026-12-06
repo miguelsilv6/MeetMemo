@@ -41,15 +41,17 @@ class ProjectRepository:
         description: Optional[str],
         retention_days: int,
         user_uuid: str,
+        expires_at: Optional[datetime] = None,
     ) -> dict:
-        """Create a project that expires `retention_days` from now."""
+        """Create a project that expires `retention_days` from now, or at `expires_at`."""
         async with get_db() as conn:
             row = await conn.fetchrow(
                 f"""INSERT INTO projects (uuid, name, reference, description, expires_at,
                                           user_uuid)
-                    VALUES ($1, $2, $3, $4, NOW() + INTERVAL '1 day' * $5, $6)
+                    VALUES ($1, $2, $3, $4,
+                            COALESCE($7::timestamptz, NOW() + INTERVAL '1 day' * $5), $6)
                     RETURNING {_PROJECT_COLUMNS}""",
-                uuid, name, reference, description, retention_days, user_uuid,
+                uuid, name, reference, description, retention_days, user_uuid, expires_at,
             )
         return dict(row)
 

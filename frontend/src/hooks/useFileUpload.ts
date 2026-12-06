@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import * as api from '../services/api';
 import { normalizeTranscript } from '../utils/transcript';
 import { exceedsUploadLimit, sizeInMb } from '../utils/uploadLimit';
-import { findProducts } from '../utils/productFolders';
+import { droppedFiles, findProducts } from '../utils/productFolders';
 import type { SelectedFile } from '../types/api';
 import type {
   SetCurrentStep,
@@ -75,8 +75,13 @@ export default function useFileUpload(
 
   // A product folder: its audio (in __CLIENT__) with its TranslatedPRI.xml.
   const handleFolderSelect = (event: ChangeEvent<HTMLInputElement>) => {
-    const products = findProducts(Array.from(event.target.files ?? []));
+    const files = Array.from(event.target.files ?? []);
     if (folderInputRef.current) folderInputRef.current.value = '';
+    selectFolder(files);
+  };
+
+  const selectFolder = (files: File[]) => {
+    const products = findProducts(files);
     if (products.length === 0) {
       setError(t('callRecord.folder.noAudio'));
       return;
@@ -112,13 +117,19 @@ export default function useFileUpload(
     e.stopPropagation();
   };
 
-  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+  const handleDrop = async (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     e.stopPropagation();
 
     if (uploading) return;
 
-    const file = e.dataTransfer.files[0];
+    // A dropped product folder is read like a chosen one (with its call record).
+    const { files, folder } = await droppedFiles(e.dataTransfer);
+    if (folder) {
+      selectFolder(files);
+      return;
+    }
+    const file = files[0];
     pendingCallRecord.current = null;
     if (file && !rejectIfTooLarge(file)) {
       setSelectedFile(file);

@@ -160,6 +160,18 @@ def test_projects_against_real_postgres(monkeypatch, tmp_path):
         assert abs((expires - expected).total_seconds()) < 60
         assert client.post("/api/v1/projects", json={"name": "  "}).status_code == 422
 
+        # A project that never expires: only for users with unlimited tokens.
+        forever = {"name": "Caso sem prazo", "never_expires": True}
+        assert client.post("/api/v1/projects", json=forever).status_code == 403
+        run(UserRepository().set_unlimited_tokens(owner["uuid"], True))
+        kept = client.post("/api/v1/projects", json=forever)
+        assert kept.status_code == 201, kept.text
+        assert datetime.fromisoformat(kept.json()["expires_at"]).year == 9999
+        far = datetime(2100, 1, 1, tzinfo=timezone.utc)
+        assert kept.json()["uuid"] not in run(repo.expired(far))
+        assert client.delete(f"/api/v1/projects/{kept.json()['uuid']}").status_code == 204
+        run(UserRepository().set_unlimited_tokens(owner["uuid"], False))
+
         listing = client.get("/api/v1/projects").json()
         assert listing["retention_days"] == 7
         assert [p["uuid"] for p in listing["projects"]] == [pid]

@@ -761,7 +761,8 @@
       "creating": "A criar…",
       "retention_zero": "O projeto e todos os seus ficheiros são eliminados automaticamente ao fim de {{count}} dias.",
       "retention_one": "O projeto e todos os seus ficheiros são eliminados automaticamente ao fim de {{count}} dia.",
-      "retention_other": "O projeto e todos os seus ficheiros são eliminados automaticamente ao fim de {{count}} dias."
+      "retention_other": "O projeto e todos os seus ficheiros são eliminados automaticamente ao fim de {{count}} dias.",
+      "neverExpires": "Não expira (o projeto só é eliminado manualmente)"
     },
     "list": {
       "title": "Projetos ativos",
@@ -780,7 +781,9 @@
       "badge_other": "Expira em {{count}} dias",
       "notice_zero": "Este projeto e todos os seus ficheiros (áudios, transcrições, resumos e traduções) serão eliminados automaticamente em {{date}} (daqui a {{count}} dias).",
       "notice_one": "Este projeto e todos os seus ficheiros (áudios, transcrições, resumos e traduções) serão eliminados automaticamente em {{date}} (daqui a {{count}} dia).",
-      "notice_other": "Este projeto e todos os seus ficheiros (áudios, transcrições, resumos e traduções) serão eliminados automaticamente em {{date}} (daqui a {{count}} dias)."
+      "notice_other": "Este projeto e todos os seus ficheiros (áudios, transcrições, resumos e traduções) serão eliminados automaticamente em {{date}} (daqui a {{count}} dias).",
+      "neverBadge": "Não expira",
+      "neverNotice": "Este projeto não expira: só é eliminado quando o apagares."
     },
     "upload": {
       "title": "Adicionar áudios",
@@ -1048,7 +1051,8 @@
     "saving": "A guardar…",
     "mustBeLater": "A nova data tem de ser posterior à data atual de expiração.",
     "tooFar": "A nova data pode ser, no máximo, daqui a 365 dias.",
-    "failed": "Não foi possível prolongar a expiração."
+    "failed": "Não foi possível prolongar a expiração.",
+    "never": "não expira"
   },
   "eta": {
     "calculating": "A calcular o tempo restante…",

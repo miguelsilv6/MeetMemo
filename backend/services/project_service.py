@@ -14,6 +14,7 @@ from fastapi import HTTPException, UploadFile
 from repositories.project_repository import ProjectRepository
 from utils.audio_info import wav_seconds
 
+from services.expiry import NEVER_EXPIRES
 from services.job_files import audio_path, remove_job_files
 from services.runtime_settings_service import RuntimeSettingsService
 
@@ -100,14 +101,19 @@ class ProjectService:
                 await remove_job_files(self.settings, str(job["uuid"]))
                 logger.info("Removed files left by deleted audio %s", job["uuid"])
 
-    async def create(
-        self, name: str, reference: Optional[str], description: Optional[str], user_uuid: str
+    async def create(  # pylint: disable=too-many-arguments,too-many-positional-arguments
+        self, name: str, reference: Optional[str], description: Optional[str], user_uuid: str,
+        never_expires: bool = False,
     ) -> dict:
-        """Create a user's project; its expiry date is fixed now, from the admin setting."""
+        """
+        Create a user's project; its expiry date is fixed now, from the admin
+        setting, or never comes (the caller checks the user may ask for that).
+        """
         runtime = await self.runtime_settings.get()
         project = await self.repo.create(
             str(uuid_lib.uuid4()), name, reference, description,
             runtime.project_retention_days, user_uuid,
+            NEVER_EXPIRES if never_expires else None,
         )
         logger.info(
             "Created project %s, expiring %s", project["uuid"], project["expires_at"].isoformat()

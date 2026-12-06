@@ -64,6 +64,8 @@ export interface ProjectDetails {
   name: string;
   reference: string | null;
   description: string | null;
+  /** Only for users with unlimited tokens. */
+  never_expires?: boolean;
 }
 
 export type UploadResultStatus = 'queued' | 'duplicate' | 'no_tokens' | 'rejected';

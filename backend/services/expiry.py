@@ -12,6 +12,10 @@ from typing import Optional
 # The furthest the administrator may extend anything, from now.
 MAX_EXTENSION_DAYS = 365
 
+# The expiry of a project that is never deleted (users with unlimited tokens
+# may choose it): a real date, so every "expires_at > NOW()" keeps working.
+NEVER_EXPIRES = datetime(9999, 12, 31, tzinfo=timezone.utc)
+
 
 def job_expires_at(job: dict, retention_hours: int) -> Optional[datetime]:
     """When an audio outside a project is deleted (None for an audio in a project)."""
