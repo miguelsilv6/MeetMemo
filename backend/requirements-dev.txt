@@ -24,3 +24,5 @@ defusedxml==0.7.1
 python-multipart==0.0.32
 numpy>=2.0
 pydub==0.25.1
+# The database layer (imported by most modules under test).
+asyncpg==0.29.0
