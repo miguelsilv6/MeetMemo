@@ -1,12 +1,14 @@
 """
 Every file a job leaves on disk, so that deleting a job removes all of it.
 
-A job's files are found by its UUID (ASR audio, summary) or by the base name
-of its audio file (transcripts and translations), plus the export files
+Every file of a job is named by its UUID (audio, ASR copies, transcripts,
+translations, summary), never by the file name the user gave, so one user's
+audio can never be stored under another's name; plus the export files
 recorded for it in the database.
 """
 import logging
 import os
+from collections import Counter
 from collections.abc import Iterable
 
 import aiofiles.os
@@ -42,10 +44,14 @@ def translation_files(translation_dir: str, base_name: str) -> list[str]:
     return matches
 
 
+def audio_path(settings: Settings, job_uuid: str) -> str:
+    """The job's audio (always WAV, converted at upload)."""
+    return os.path.join(settings.upload_dir, f"{job_uuid}.wav")
+
+
 def derived_file_paths(
     settings: Settings,
     job_uuid: str,
-    file_name: str,
     export_paths: Iterable[str] = (),
 ) -> list[str]:
     """
@@ -53,12 +59,12 @@ def derived_file_paths(
     transcripts, summary, translations and exports. The audio itself and its
     ASR copy are not among them.
     """
-    base_name = os.path.splitext(file_name)[0]
+    job_uuid = str(job_uuid)
     return [
         os.path.join(settings.summary_dir, f"{job_uuid}.txt"),
-        os.path.join(settings.transcript_dir, f"{base_name}.json"),
-        os.path.join(settings.transcript_edited_dir, f"{base_name}.json"),
-        *translation_files(settings.translation_dir, base_name),
+        os.path.join(settings.transcript_dir, f"{job_uuid}.json"),
+        os.path.join(settings.transcript_edited_dir, f"{job_uuid}.json"),
+        *translation_files(settings.translation_dir, job_uuid),
         *[path for path in export_paths if path],
     ]
 
@@ -92,30 +98,19 @@ def asr_file_paths(settings: Settings, job_uuid: str) -> list[str]:
 def job_file_paths(
     settings: Settings,
     job_uuid: str,
-    file_name: str,
     export_paths: Iterable[str] = (),
 ) -> list[str]:
     """Paths of every file the job may have created (existing or not)."""
-    paths = [
+    return [
+        audio_path(settings, job_uuid),
         *asr_file_paths(settings, job_uuid),
-        os.path.join(settings.summary_dir, f"{job_uuid}.txt"),
+        *derived_file_paths(settings, job_uuid, export_paths),
     ]
-    if file_name:
-        base_name = os.path.splitext(file_name)[0]
-        paths += [
-            os.path.join(settings.upload_dir, file_name),
-            os.path.join(settings.transcript_dir, f"{base_name}.json"),
-            os.path.join(settings.transcript_edited_dir, f"{base_name}.json"),
-            *translation_files(settings.translation_dir, base_name),
-        ]
-    paths += [path for path in export_paths if path]
-    return paths
 
 
 async def remove_job_files(
     settings: Settings,
     job_uuid: str,
-    file_name: str,
     export_paths: Iterable[str] = (),
 ) -> list[str]:
     """
@@ -125,5 +120,48 @@ async def remove_job_files(
         The paths that were deleted.
     """
     return await remove_files(
-        job_file_paths(settings, job_uuid, file_name, export_paths), job_uuid
+        job_file_paths(settings, job_uuid, export_paths), job_uuid
     )
+
+
+def rename_legacy_files(settings: Settings, jobs: Iterable[dict]) -> int:
+    """
+    Give the files of audios stored before files were named by UUID (under
+    the name the user gave) their UUID names. Safe to run at every startup:
+    an audio whose UUID-named file exists is skipped.
+
+    Audios that claim the same name (the collision this naming replaced)
+    are left alone and logged: their files cannot be told apart, and giving
+    them to either audio could hand one user's audio to another.
+
+    Returns:
+        How many audios were moved.
+    """
+    jobs = [j for j in jobs if j["file_name"]
+            and not os.path.exists(audio_path(settings, str(j["uuid"])))]
+    claims = Counter(os.path.splitext(j["file_name"])[0] for j in jobs)
+    moved = 0
+    for job in jobs:
+        job_uuid, name = str(job["uuid"]), job["file_name"]
+        base = os.path.splitext(name)[0]
+        source = os.path.join(settings.upload_dir, name)
+        if claims[base] > 1 or os.path.basename(name) != name or not os.path.isfile(source):
+            logger.warning(
+                "Audio %s: its file %r was not given its UUID name (%s)", job_uuid, name,
+                "shared with another audio" if claims[base] > 1 else "missing",
+            )
+            continue
+        pairs = [(source, audio_path(settings, job_uuid))]
+        for directory in (settings.transcript_dir, settings.transcript_edited_dir):
+            pairs.append((os.path.join(directory, f"{base}.json"),
+                          os.path.join(directory, f"{job_uuid}.json")))
+        for path in translation_files(settings.translation_dir, base):
+            suffix = os.path.basename(path)[len(base):]
+            pairs.append((path, os.path.join(settings.translation_dir, job_uuid + suffix)))
+        for old, new in pairs:
+            if os.path.isfile(old) and not os.path.exists(new):
+                os.replace(old, new)
+        moved += 1
+    if moved:
+        logger.info("Gave the files of %d audio(s) their UUID names", moved)
+    return moved

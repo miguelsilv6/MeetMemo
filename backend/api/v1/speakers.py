@@ -5,7 +5,6 @@ This router handles speaker name updates. Speakers are only ever renamed by
 the user; nothing assigns names automatically.
 """
 import logging
-import os
 
 from access import authorize_path, require_request_header
 from config import Settings, get_settings
@@ -36,8 +35,7 @@ async def update_speakers(  # pylint: disable=too-many-arguments,too-many-positi
         if not job:
             raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
 
-        file_name = job['file_name']
-        base_name = os.path.splitext(file_name)[0]
+        base_name = uuid
 
         # Update speaker names
         updated_transcript = await speaker_service.update_speaker_names(

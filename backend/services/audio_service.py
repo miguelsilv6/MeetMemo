@@ -25,7 +25,7 @@ from utils.asr_audio import (
     prepare_asr_audio,
     prepare_channel_asr_audio,
 )
-from utils.file_utils import calculate_file_hash, convert_to_wav, get_unique_filename
+from utils.file_utils import calculate_file_hash, convert_to_wav
 
 from services.runtime_settings_service import RuntimeSettingsService
 
@@ -61,16 +61,19 @@ class AudioService:
         self,
         job_uuid: str,
         file: UploadFile
-    ) -> tuple[str, str]:
+    ) -> tuple[str, str, str]:
         """
         Upload and validate audio file.
+
+        The file is stored as "<job_uuid><ext>", never under the user's name, so
+        uploads of different users can never collide on disk.
 
         Args:
             job_uuid: UUID for the job
             file: Uploaded file
 
         Returns:
-            Tuple of (filename, file_hash)
+            Tuple of (display filename, stored filename, file_hash)
 
         Raises:
             HTTPException: If file is invalid or too large
@@ -102,15 +105,15 @@ class AudioService:
             ext = Path(file.filename).suffix or '.wav'
             safe_filename = f"{job_uuid[:8]}{ext}"
 
-        filename = get_unique_filename(self.settings.upload_dir, safe_filename)
-        file_path = os.path.join(self.settings.upload_dir, filename)
+        stored_name = f"{job_uuid}{Path(safe_filename).suffix.lower()}"
+        file_path = os.path.join(self.settings.upload_dir, stored_name)
 
         # Save the file to disk (async)
         async with aiofiles.open(file_path, "wb") as buffer:
             for chunk in chunks:
                 await buffer.write(chunk)
 
-        return filename, file_hash
+        return safe_filename, stored_name, file_hash
 
     async def convert_to_wav_async(
         self,

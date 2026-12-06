@@ -105,6 +105,13 @@ async def ownerless_rows() -> tuple[list[dict], list[str]]:
     return [dict(row) for row in jobs], [str(row["uuid"]) for row in projects]
 
 
+async def job_file_names() -> list[dict]:
+    """Every job's UUID and the file name the user gave its audio."""
+    async with get_db() as conn:
+        rows = await conn.fetch("SELECT uuid, file_name FROM jobs")
+    return [dict(row) for row in rows]
+
+
 async def require_owners() -> None:
     """Delete any remaining ownerless rows and make the owner columns mandatory."""
     async with get_db() as conn:
@@ -685,6 +692,23 @@ async def update_workflow_state(
                 new_state, progress, uuid, starting, step_model or "",
             )
     logger.debug("Updated workflow state for job %s to %s (%s%%)", uuid, new_state, progress)
+
+
+async def claim_step(uuid: str, required_state: str, step_state: str) -> bool:
+    """
+    Move the job from ``required_state`` into ``step_state`` in one statement.
+
+    False when the job was not in ``required_state``: the step was already
+    started (by an earlier request) or is not due yet, so it must not run.
+    """
+    async with get_db() as conn:
+        result = await conn.execute(
+            """UPDATE jobs SET workflow_state = $3, current_step_progress = 0,
+                               step_started_at = NOW()
+               WHERE uuid = $1 AND workflow_state = $2""",
+            uuid, required_state, step_state,
+        )
+    return result == "UPDATE 1"
 
 
 async def set_step_model(uuid: str, step_model: str) -> None:

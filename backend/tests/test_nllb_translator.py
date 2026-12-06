@@ -278,10 +278,10 @@ def test_an_nllb_task_translates_into_its_own_cache(tmp_path):
     assert engine.loads == 1
     assert engine.batches == [16, 16, 8]
     translations = Path(settings.translation_dir)
-    cached = json.loads((translations / "call.pt-PT.nllb.json").read_text())
+    cached = json.loads((translations / f"{JOB['uuid']}.pt-PT.nllb.json").read_text())
     assert cached[3]["text"] == "NLLB: line 3"
     assert cached[3]["speaker"] == "SPEAKER_00"
-    assert not (translations / "call.pt-PT.json").exists()  # the LLM's cache is untouched
+    assert not (translations / f"{JOB['uuid']}.pt-PT.json").exists()  # the LLM's cache is untouched
 
 
 def test_an_unsupported_language_fails_before_preparing_the_model(tmp_path):
@@ -306,7 +306,7 @@ def test_the_selected_engine_decides_the_task_and_the_cache_served(tmp_path):
     client, tasks, settings = _client(tmp_path, "en")
     client.app.dependency_overrides[_transcripts_api.get_translation_engine] = lambda: "nllb"
     Path(settings.translation_dir).mkdir()
-    (Path(settings.translation_dir) / "call.pt-PT.json").write_text(
+    (Path(settings.translation_dir) / f"{JOB['uuid']}.pt-PT.json").write_text(
         json.dumps([{"speaker": "SPEAKER_00", "text": "Bom dia (LLM)"}]), encoding="utf-8"
     )
 

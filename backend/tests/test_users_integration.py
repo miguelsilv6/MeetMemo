@@ -110,6 +110,7 @@ def test_user_accounts_against_real_postgres(monkeypatch, tmp_path):
     from repositories.admin_repository import AdminRepository
     from repositories.job_repository import JobRepository
     from services.audio_service import AudioService
+    from services.job_files import rename_legacy_files
     from services.user_service import purge_ownerless
 
     routers = {name: _load(name) for name in ("auth", "admin", "projects", "transcripts", "audio")}
@@ -120,6 +121,8 @@ def test_user_accounts_against_real_postgres(monkeypatch, tmp_path):
         await database.ensure_projects_schema()
         await database.ensure_users_schema()
         await database.ensure_tokens_schema()
+        # As at startup: the old audio's files get their UUID names first.
+        assert rename_legacy_files(settings, await database.job_file_names()) == 1
         assert await purge_ownerless(settings) == 1
         await database.ensure_users_schema()  # idempotent once owners are required
         assert await purge_ownerless(settings) == 0
@@ -256,8 +259,7 @@ def test_user_accounts_against_real_postgres(monkeypatch, tmp_path):
             files=[("files", ("chamada.wav", b"RIFF-ana", "audio/wav"))],
         ).json()["results"]
         job_uuid = results[0]["uuid"]
-        job = run(database.get_job(job_uuid))
-        base = os.path.splitext(job["file_name"])[0]
+        base = job_uuid
         Path(settings.transcript_dir, f"{base}.json").write_text(
             json.dumps([{"speaker": "SPEAKER_00", "text": "Olá", "start": "0.00", "end": "1.00"}]),
             encoding="utf-8",
@@ -284,7 +286,7 @@ def test_user_accounts_against_real_postgres(monkeypatch, tmp_path):
         ):
             response = getattr(client, method)(url, headers=bruno_headers)
             assert response.status_code == 404, (method, url, response.status_code)
-        assert os.path.exists(os.path.join(settings.upload_dir, job["file_name"]))
+        assert os.path.exists(os.path.join(settings.upload_dir, f"{job_uuid}.wav"))
 
         # Bruno cannot upload into Ana's project either, and the administrator
         # (who has no account) cannot upload at all.
@@ -323,7 +325,7 @@ def test_user_accounts_against_real_postgres(monkeypatch, tmp_path):
         # --- Deleting Ana removes her account, projects, audios and files -------
         assert client.delete(f"/api/v1/admin/users/{ana_uuid}",
                              headers=admin_headers).status_code == 204
-        assert not os.path.exists(os.path.join(settings.upload_dir, job["file_name"]))
+        assert not os.path.exists(os.path.join(settings.upload_dir, f"{job_uuid}.wav"))
         assert not os.path.exists(os.path.join(settings.transcript_dir, f"{base}.json"))
         assert run(counts()) == (0, 0)
         assert [u["username"] for u in client.get("/api/v1/admin/users", headers=admin).json()] == [

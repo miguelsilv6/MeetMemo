@@ -53,7 +53,7 @@ async def get_transcript(
             raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
 
         file_name = job['file_name']
-        base_name = os.path.splitext(file_name)[0]
+        base_name = uuid
 
         # Detected language + confidence, if transcription has run (unaffected
         # by later manual edits to the transcript text/speakers).
@@ -136,8 +136,7 @@ async def update_transcript(
         if not job:
             raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
 
-        file_name = job['file_name']
-        base_name = os.path.splitext(file_name)[0]
+        base_name = uuid
 
         # Save to edited directory
         os.makedirs(settings.transcript_edited_dir, exist_ok=True)

@@ -13,9 +13,14 @@ class SpeakerNameMapping(BaseModel):
     mapping: dict[str, str]
 
 
+# Far more segments than the transcript of any real recording (48 h at one
+# every ~9 s): each is sent to the LLM when the transcript is translated.
+MAX_TRANSCRIPT_SEGMENTS = 20_000
+
+
 class TranscriptUpdateRequest(BaseModel):
     """Model for updating transcript content."""
-    transcript: list[dict]
+    transcript: list[dict] = Field(max_length=MAX_TRANSCRIPT_SEGMENTS)
 
 
 # Longest recording a cue point can point into (48 h): any real call fits.

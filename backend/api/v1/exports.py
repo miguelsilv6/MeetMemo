@@ -48,8 +48,7 @@ async def _get_transcript_json(
     Raises:
         HTTPException: If transcript not found
     """
-    file_name = job['file_name']
-    base_name = os.path.splitext(file_name)[0]
+    base_name = uuid
 
     edited_path = os.path.join(settings.transcript_edited_dir, f"{base_name}.json")
     original_path = os.path.join(settings.transcript_dir, f"{base_name}.json")

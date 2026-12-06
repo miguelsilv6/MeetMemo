@@ -87,7 +87,11 @@ def hash_session_token(token: str) -> str:
 
 class LoginRateLimiter:
     """
-    Blocks a client after too many failed logins within a sliding window.
+    Blocks a client after too many failed logins within a sliding window,
+    whatever usernames they were for.
+
+    A successful login forgets only the failures for that username, so
+    signing in to one's own account does not clear guesses at another's.
 
     In-memory, so it resets on restart; fine for the single-worker backend.
     """
@@ -101,12 +105,13 @@ class LoginRateLimiter:
         self.max_failures = max_failures
         self.window_seconds = window_seconds
         self._clock = clock
-        self._failures: dict[str, deque[float]] = defaultdict(deque)
+        # Per client: (time, username) of each recent failure.
+        self._failures: dict[str, deque[tuple[float, str]]] = defaultdict(deque)
 
-    def _prune(self, key: str) -> deque[float]:
+    def _prune(self, key: str) -> deque[tuple[float, str]]:
         failures = self._failures[key]
         cutoff = self._clock() - self.window_seconds
-        while failures and failures[0] <= cutoff:
+        while failures and failures[0][0] <= cutoff:
             failures.popleft()
         return failures
 
@@ -118,10 +123,17 @@ class LoginRateLimiter:
             return False
         return len(failures) >= self.max_failures
 
-    def record_failure(self, key: str) -> None:
-        """Count one failed attempt for ``key``."""
-        self._prune(key).append(self._clock())
+    def record_failure(self, key: str, username: str = "") -> None:
+        """Count one failed attempt by ``key`` (at ``username``)."""
+        self._prune(key).append((self._clock(), username.strip().casefold()))
 
-    def reset(self, key: str) -> None:
-        """Forget failures for ``key`` (after a successful login)."""
-        self._failures.pop(key, None)
+    def reset(self, key: str, username: str = "") -> None:
+        """Forget ``key``'s failures at ``username`` (after it signed in as them)."""
+        username = username.strip().casefold()
+        kept = deque(f for f in self._failures.pop(key, ()) if f[1] != username)
+        if kept:
+            self._failures[key] = kept
+
+
+# One limiter for every login route, so guesses cannot be split between them.
+login_rate_limiter = LoginRateLimiter()

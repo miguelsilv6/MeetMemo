@@ -25,6 +25,7 @@ from database import (
     ensure_tokens_schema,
     ensure_users_schema,
     init_database,
+    job_file_names,
 )
 from dependencies import close_http_client, get_http_client, init_http_client
 from dotenv import load_dotenv
@@ -40,6 +41,7 @@ from services.alignment_service import AlignmentService
 from services.audio_service import AudioService
 from services.cleanup_service import CleanupService
 from services.diarization_service import DiarizationService
+from services.job_files import rename_legacy_files
 from services.llm_tasks import LlmTaskQueue, LlmTaskRunner
 from services.pipeline import JobPipeline
 from services.project_queue import ProjectQueue
@@ -231,6 +233,9 @@ async def lifespan(fastapi_app: FastAPI):
         await ensure_tokens_schema(app_settings.tokens_timezone)
         await ensure_llm_tasks_schema()
         await ensure_cue_points_schema()
+        # Files stored under the user's file name are moved to UUID names
+        # (once), before anything looks them up by UUID.
+        rename_legacy_files(app_settings, await job_file_names())
         # Audios and projects from before user accounts have no owner: they are
         # deleted with their files, once.
         await purge_ownerless(app_settings)

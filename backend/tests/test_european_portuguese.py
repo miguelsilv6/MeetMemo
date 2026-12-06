@@ -223,7 +223,7 @@ def _settings(tmp_path, segments=None):
     transcript_dir = tmp_path / "transcripts"
     if not transcript_dir.exists():
         transcript_dir.mkdir()
-        (transcript_dir / "call.json").write_text(
+        (transcript_dir / f"{JOB['uuid']}.json").write_text(
             json.dumps(SEGMENTS if segments is None else segments), encoding="utf-8"
         )
     return SimpleNamespace(
@@ -316,7 +316,7 @@ def test_nothing_asked_yet_reads_as_none(tmp_path):
 def test_translation_ignores_a_cache_from_before_european_portuguese(tmp_path):
     client, _, settings = _client(tmp_path, "en")
     Path(settings.translation_dir).mkdir()
-    (Path(settings.translation_dir) / "call.pt.json").write_text(
+    (Path(settings.translation_dir) / f"{JOB['uuid']}.pt.json").write_text(
         json.dumps([{**SEGMENTS[0], "text": "Bom dia (Brasil)"}]), encoding="utf-8"
     )
 
@@ -340,10 +340,10 @@ def test_whole_transcript_is_sent_to_the_llm_in_small_blocks(tmp_path):
 
     assert translator.block_sizes == [15, 15, 10]
     assert (task["status"], task["progress_done"], task["progress_total"]) == ("done", 40, 40)
-    cached = json.loads((Path(settings.translation_dir) / "call.pt-PT.json").read_text())
+    cached = json.loads((Path(settings.translation_dir) / f"{JOB['uuid']}.pt-PT.json").read_text())
     assert [s["text"] for s in cached] == [f"PT: line {i}" for i in range(40)]
     assert cached[15]["start"] == 15.0  # timing and speaker are kept
-    assert not (Path(settings.translation_dir) / "call.pt-PT.partial.json").exists()
+    assert not (Path(settings.translation_dir) / f"{JOB['uuid']}.pt-PT.partial.json").exists()
 
 
 def test_a_failed_task_resumes_from_the_blocks_already_translated(tmp_path):
@@ -362,7 +362,7 @@ def test_a_failed_task_resumes_from_the_blocks_already_translated(tmp_path):
 
 def test_an_edited_transcript_starts_the_translation_over(tmp_path):
     settings = _settings(tmp_path, _numbered_segments(20))
-    transcript = Path(settings.transcript_dir) / "call.json"
+    transcript = Path(settings.transcript_dir) / f"{JOB['uuid']}.json"
 
     def edit_once(call):
         if call == 1:  # the user edits the transcript while block 1 is out
@@ -374,7 +374,7 @@ def test_an_edited_transcript_starts_the_translation_over(tmp_path):
     task = _run_translation(settings, translator=translator)
 
     assert task["status"] == "done"
-    cached = json.loads((Path(settings.translation_dir) / "call.pt-PT.json").read_text())
+    cached = json.loads((Path(settings.translation_dir) / f"{JOB['uuid']}.pt-PT.json").read_text())
     assert cached[0]["text"] == "PT: edited line"  # nothing stale was kept
     # The stale first block was dropped and sent again with the new text.
     assert translator.block_sizes == [15, 15, 5]
@@ -406,3 +406,24 @@ def test_translation_timeout_explains_what_to_change():
         "Translation service unavailable: The language model did not respond within "
         "180 seconds. Increase LLM_TIMEOUT if it needs more time."
     )
+
+
+def test_a_task_that_runs_too_long_stops_and_frees_the_worker(tmp_path, monkeypatch):
+    class SlowTranslator(_FakeTranslator):
+        async def translate_segments(self, segments):
+            await asyncio.sleep(1)
+            return await super().translate_segments(segments)
+
+    monkeypatch.setattr(llm_tasks, "TASK_TIMEOUT_SECONDS", 0.05)
+    task = _run_translation(_settings(tmp_path), translator=SlowTranslator())
+
+    assert (task["status"], task["error_code"]) == ("error", "timeout")
+
+
+def test_a_transcript_with_too_many_segments_is_refused():
+    from models import MAX_TRANSCRIPT_SEGMENTS, TranscriptUpdateRequest
+    from pydantic import ValidationError
+
+    TranscriptUpdateRequest(transcript=[{}] * MAX_TRANSCRIPT_SEGMENTS)
+    with pytest.raises(ValidationError):
+        TranscriptUpdateRequest(transcript=[{}] * (MAX_TRANSCRIPT_SEGMENTS + 1))
