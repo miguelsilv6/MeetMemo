@@ -79,6 +79,17 @@ logger = logging.getLogger(__name__)
 router = APIRouter(dependencies=[Depends(require_request_header), Depends(authorize_path)])
 
 
+async def _claim_step(
+    job_repo: JobRepository, uuid: str, required_state: str, step_state: str
+) -> None:
+    """Refuse a step the audio is not ready for, or one already started (409)."""
+    if not await job_repo.claim_step(uuid, required_state, step_state):
+        raise HTTPException(
+            status_code=409,
+            detail=f"This step can only start once the audio is {required_state}.",
+        )
+
+
 def _reject_project_job(job: dict) -> None:
     """Project audios are processed by the server-side queue, never step by step."""
     if job.get('project_uuid'):
@@ -451,6 +462,7 @@ async def start_transcription(  # pylint: disable=too-many-arguments,too-many-po
             uuid, audio_path, effective_model, effective_language, runtime, channels
         )
 
+    await _claim_step(job_repo, uuid, "uploaded", "transcribing")
     background_tasks.add_task(run)
 
     return WorkflowActionResponse(
@@ -509,6 +521,7 @@ async def start_diarization(
             uuid, audio_path, runtime.diarization_model, job.get("num_speakers")
         )
 
+    await _claim_step(job_repo, uuid, "transcribed", "diarizing")
     background_tasks.add_task(run)
 
     return WorkflowActionResponse(
@@ -553,7 +566,7 @@ async def start_alignment(
         raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
     _reject_project_job(job)
 
-    # Run alignment in background
+    await _claim_step(job_repo, uuid, "diarized", "aligning")
     background_tasks.add_task(alignment_service.align, uuid, uuid)
 
     return WorkflowActionResponse(

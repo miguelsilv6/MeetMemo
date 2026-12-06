@@ -9,6 +9,7 @@ from typing import Optional
 
 from database import (
     add_job,
+    claim_step,
     cleanup_old_jobs,
     delete_job,
     get_all_jobs,
@@ -117,6 +118,10 @@ class JobRepository:
                 model), which its timing is estimated and recorded by
         """
         await update_workflow_state(uuid, state, progress, step_model)
+
+    async def claim_step(self, uuid: str, required_state: str, step_state: str) -> bool:
+        """Start a step only from the state it follows; False if it cannot start."""
+        return await claim_step(uuid, required_state, step_state)
 
     async def set_step_model(self, uuid: str, step_model: str) -> None:
         """Another model did the step under way: its timing is kept under that one."""
