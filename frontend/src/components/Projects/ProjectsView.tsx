@@ -5,13 +5,15 @@ import { Clock, FolderOpen, FolderPlus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import ErrorAlert from '../Common/ErrorAlert';
 import { createProject, listProjects } from '../../services/projectsApi';
-import { daysUntil, expiresSoon, formatDateTime } from '../../utils/projectDates';
+import { daysUntil, expiresSoon, formatDateTime, neverExpires } from '../../utils/projectDates';
 import type { ProjectSummary } from '../../types/projects';
 
 interface ProjectsViewProps {
   onOpenProject: (uuid: string) => void;
   /** False for the administrator, who sees every project but creates none. */
   canCreate?: boolean;
+  /** Users with unlimited tokens may create projects that never expire. */
+  canSkipExpiry?: boolean;
 }
 
 const MAX_NAME = 200;
@@ -19,7 +21,11 @@ const MAX_REFERENCE = 100;
 const MAX_DESCRIPTION = 2000;
 
 /** Every project, and a form to create one. */
-export default function ProjectsView({ onOpenProject, canCreate = true }: ProjectsViewProps) {
+export default function ProjectsView({
+  onOpenProject,
+  canCreate = true,
+  canSkipExpiry = false,
+}: ProjectsViewProps) {
   const { t, i18n } = useTranslation();
   const [projects, setProjects] = useState<ProjectSummary[] | null>(null);
   const [retentionDays, setRetentionDays] = useState<number | null>(null);
@@ -28,6 +34,7 @@ export default function ProjectsView({ onOpenProject, canCreate = true }: Projec
   const [reference, setReference] = useState('');
   const [description, setDescription] = useState('');
   const [creating, setCreating] = useState(false);
+  const [noExpiry, setNoExpiry] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -55,6 +62,7 @@ export default function ProjectsView({ onOpenProject, canCreate = true }: Projec
         name: name.trim(),
         reference: reference.trim() || null,
         description: description.trim() || null,
+        ...(canSkipExpiry && noExpiry ? { never_expires: true } : {}),
       });
       onOpenProject(project.uuid);
     } catch (err) {
@@ -118,12 +126,21 @@ export default function ProjectsView({ onOpenProject, canCreate = true }: Projec
                     onChange={(e) => setDescription(e.target.value)}
                   />
                 </Form.Group>
+                {canSkipExpiry && (
+                  <Form.Check
+                    id="project-never-expires"
+                    className="mb-3"
+                    checked={noExpiry}
+                    onChange={(e) => setNoExpiry(e.target.checked)}
+                    label={t('projects.create.neverExpires')}
+                  />
+                )}
                 <div className="d-flex flex-wrap align-items-center gap-3">
                   <Button type="submit" variant="primary" disabled={creating || !name.trim()}>
                     <FolderPlus size={16} className="me-2" />
                     {creating ? t('projects.create.creating') : t('projects.create.submit')}
                   </Button>
-                  {retentionDays !== null && (
+                  {retentionDays !== null && !(canSkipExpiry && noExpiry) && (
                     <small className="text-muted">
                       <Clock size={14} className="me-1" />
                       {t('projects.create.retention', { count: retentionDays })}
@@ -187,9 +204,13 @@ export default function ProjectsView({ onOpenProject, canCreate = true }: Projec
                             {t('projects.list.errors', { count: project.error_count })}
                           </Badge>
                         )}
-                        <Badge bg={expiresSoon(project.expires_at) ? 'danger' : 'warning'}>
-                          {t('projects.expiry.badge', { count: daysUntil(project.expires_at) })}
-                        </Badge>
+                        {neverExpires(project.expires_at) ? (
+                          <Badge bg="secondary">{t('projects.expiry.neverBadge')}</Badge>
+                        ) : (
+                          <Badge bg={expiresSoon(project.expires_at) ? 'danger' : 'warning'}>
+                            {t('projects.expiry.badge', { count: daysUntil(project.expires_at) })}
+                          </Badge>
+                        )}
                       </div>
                     </div>
                   </button>

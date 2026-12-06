@@ -761,7 +761,8 @@
       "creating": "Creating…",
       "retention_zero": "The project and all its files are deleted automatically after {{count}} days.",
       "retention_one": "The project and all its files are deleted automatically after {{count}} day.",
-      "retention_other": "The project and all its files are deleted automatically after {{count}} days."
+      "retention_other": "The project and all its files are deleted automatically after {{count}} days.",
+      "neverExpires": "Never expires (the project is only deleted by hand)"
     },
     "list": {
       "title": "Active projects",
@@ -780,7 +781,9 @@
       "badge_other": "Expires in {{count}} days",
       "notice_zero": "This project and all its files (audios, transcripts, summaries and translations) will be deleted automatically on {{date}} (in {{count}} days).",
       "notice_one": "This project and all its files (audios, transcripts, summaries and translations) will be deleted automatically on {{date}} (in {{count}} day).",
-      "notice_other": "This project and all its files (audios, transcripts, summaries and translations) will be deleted automatically on {{date}} (in {{count}} days)."
+      "notice_other": "This project and all its files (audios, transcripts, summaries and translations) will be deleted automatically on {{date}} (in {{count}} days).",
+      "neverBadge": "Never expires",
+      "neverNotice": "This project never expires: it is only deleted when you delete it."
     },
     "upload": {
       "title": "Add audios",
@@ -1048,7 +1051,8 @@
     "saving": "Saving…",
     "mustBeLater": "The new date must be later than the current expiry.",
     "tooFar": "The new date can be at most 365 days from now.",
-    "failed": "Could not extend the expiry."
+    "failed": "Could not extend the expiry.",
+    "never": "never expires"
   },
   "eta": {
     "calculating": "Working out the time left…",

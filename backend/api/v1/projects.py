@@ -21,6 +21,7 @@ from dependencies import (
     get_audio_service,
     get_call_record_repository,
     get_project_repository,
+    get_user_repository,
 )
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, Field, field_validator
@@ -50,6 +51,12 @@ class ProjectRequest(BaseModel):
             value = value.strip()
             return value or None
         return value
+
+
+class NewProjectRequest(ProjectRequest):
+    """A new project: its details, and whether it never expires."""
+
+    never_expires: bool = False
 
 
 def get_project_service(
@@ -90,13 +97,24 @@ async def list_projects(
 
 @router.post("/projects", status_code=201)
 async def create_project(
-    body: ProjectRequest,
+    body: NewProjectRequest,
     principal: Principal = Depends(require_user),
     service: ProjectService = Depends(get_project_service),
+    users=Depends(get_user_repository),
 ) -> dict:
-    """Create a project; it expires after the retention set in the admin panel."""
+    """
+    Create a project; it expires after the retention set in the admin panel,
+    or never, if its user has unlimited tokens and asks for that.
+    """
+    if body.never_expires:
+        account = await users.get(principal.user_uuid)
+        if not (account and account.get("unlimited_tokens")):
+            raise HTTPException(
+                status_code=403,
+                detail="Only users with unlimited tokens may create projects that never expire.",
+            )
     return await service.create(
-        body.name, body.reference, body.description, principal.user_uuid
+        body.name, body.reference, body.description, principal.user_uuid, body.never_expires
     )
 
 

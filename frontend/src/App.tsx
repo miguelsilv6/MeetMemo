@@ -463,6 +463,7 @@ function App() {
         ) : projectsRoute ? (
           <ProjectsView
             canCreate={!me?.is_admin}
+            canSkipExpiry={!!me?.unlimited_tokens}
             onOpenProject={(uuid) => {
               window.location.hash = projectRoute(uuid);
             }}

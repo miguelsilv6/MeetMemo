@@ -15,7 +15,7 @@ import {
   retryProjectAudio,
   updateProject,
 } from '../../services/projectsApi';
-import { daysUntil, expiresSoon, formatDateTime } from '../../utils/projectDates';
+import { daysUntil, expiresSoon, formatDateTime, neverExpires } from '../../utils/projectDates';
 import type { ApiError } from '../../types/api';
 import type { ProjectAudio, ProjectDetail } from '../../types/projects';
 
@@ -185,6 +185,7 @@ export default function ProjectView({
   }
 
   const days = daysUntil(project.expires_at);
+  const never = neverExpires(project.expires_at);
 
   return (
     <Row className="justify-content-center">
@@ -275,17 +276,19 @@ export default function ProjectView({
 
             <Alert
               show
-              variant={expiresSoon(project.expires_at) ? 'danger' : 'warning'}
+              variant={never ? 'secondary' : expiresSoon(project.expires_at) ? 'danger' : 'warning'}
               className="mt-3 mb-0 d-flex align-items-start gap-2"
             >
               <Clock size={18} className="flex-shrink-0 mt-1" />
               <div className="flex-grow-1">
-                {t('projects.expiry.notice', {
-                  date: formatDateTime(project.expires_at, i18n.language),
-                  count: days,
-                })}
+                {never
+                  ? t('projects.expiry.neverNotice')
+                  : t('projects.expiry.notice', {
+                      date: formatDateTime(project.expires_at, i18n.language),
+                      count: days,
+                    })}
               </div>
-              {canExtend && (
+              {canExtend && !never && (
                 <Button
                   variant="outline-secondary"
                   size="sm"

@@ -8,7 +8,7 @@ import SpeakerCountSelect from '../Upload/SpeakerCountSelect';
 import { getPublicConfig, uploadCallRecord } from '../../services/api';
 import { uploadProjectAudios } from '../../services/projectsApi';
 import { exceedsUploadLimit } from '../../utils/uploadLimit';
-import { findProducts } from '../../utils/productFolders';
+import { droppedFiles, findProducts } from '../../utils/productFolders';
 import type { UploadResult } from '../../types/projects';
 
 export const AUDIO_ACCEPT = '.mp3,.wav,.m4a,.webm,.ogg,.flac,.aac';
@@ -132,7 +132,7 @@ export default function ProjectUploadCard({
 
   // A case folder (or one product folder): each audio of a __CLIENT__ folder
   // with its product's TranslatedPRI.xml.
-  const uploadFolder = (files: FileList) => {
+  const uploadFolder = (files: FileList | File[]) => {
     const products = findProducts(Array.from(files));
     if (products.length === 0) {
       setResults([
@@ -144,9 +144,12 @@ export default function ProjectUploadCard({
     uploadAll(products.map(({ audio, callRecord }) => ({ file: audio, callRecord })));
   };
 
-  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+  // A dropped folder is read like a chosen one (with its call records).
+  const handleDrop = async (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
-    if (e.dataTransfer.files.length > 0) uploadFiles(e.dataTransfer.files);
+    const { files, folder } = await droppedFiles(e.dataTransfer);
+    if (folder) uploadFolder(files);
+    else if (files.length > 0) uploadFiles(files);
   };
 
   const callRecordText = (result: ItemResult) => {

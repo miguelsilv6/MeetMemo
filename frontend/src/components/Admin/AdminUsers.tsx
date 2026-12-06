@@ -20,7 +20,7 @@ import {
 } from '../../services/adminApi';
 import { availableTokens, dailyRemaining } from '../../utils/tokens';
 import { jobRoute, projectRoute } from '../../hooks/useHashRoute';
-import { formatDateTime } from '../../utils/projectDates';
+import { formatDateTime, neverExpires } from '../../utils/projectDates';
 import type { AdminUser, TokenTransaction, UserContent } from '../../types/admin';
 import ExtendExpiryForm from '../Common/ExtendExpiryForm';
 
@@ -845,6 +845,9 @@ function ContentExpiry({
   onSave: (expiresAt: string) => Promise<void>;
 }) {
   const { t, i18n } = useTranslation();
+  if (neverExpires(expiresAt)) {
+    return <div className="small text-muted">{t('expiry.never')}</div>;
+  }
   if (extending) {
     return <ExtendExpiryForm currentExpiry={expiresAt} onSave={onSave} onCancel={onCancel} />;
   }
