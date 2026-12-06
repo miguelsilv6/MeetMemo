@@ -11,44 +11,6 @@ import aiofiles.os
 from pydub import AudioSegment
 
 
-def get_unique_filename(
-    directory: str,
-    desired_filename: str,
-    exclude_path: str = None
-) -> str:
-    """
-    Generate a unique filename by appending " (Copy)" if needed.
-
-    Args:
-        directory: Directory to check for existing files
-        desired_filename: The desired filename
-        exclude_path: Optional path to exclude from collision check
-
-    Returns:
-        A unique filename
-
-    Example:
-        >>> get_unique_filename("/tmp", "meeting.wav")
-        'meeting.wav'  # or 'meeting (Copy).wav' if exists
-    """
-    original_filename = desired_filename
-    filename = original_filename
-    file_path = os.path.join(directory, filename)
-
-    if os.path.exists(file_path) and file_path != exclude_path:
-        name, ext = os.path.splitext(original_filename)
-        filename = f"{name} (Copy){ext}"
-        file_path = os.path.join(directory, filename)
-
-        counter = 2
-        while os.path.exists(file_path) and file_path != exclude_path:
-            filename = f"{name} (Copy {counter}){ext}"
-            file_path = os.path.join(directory, filename)
-            counter += 1
-
-    return filename
-
-
 def calculate_file_hash(chunks: list[bytes]) -> str:
     """
     Calculate SHA256 hash of file content from chunks.

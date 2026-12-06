@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi import UploadFile
-from services.job_files import remove_job_files, translation_files
+from services.job_files import remove_job_files, rename_legacy_files, translation_files
 from services.project_service import ProjectService, audio_status, overall_progress
 from utils.asr_audio import asr_audio_path
 
@@ -106,24 +106,52 @@ def test_removing_a_job_deletes_every_file_it_produced(tmp_path):
     export = _touch(os.path.join(s.export_dir, "export.docx"))
     os.makedirs(os.path.dirname(asr_audio_path(s.upload_dir, "job1")))
     mine = [
-        _touch(os.path.join(s.upload_dir, "call.wav")),
+        _touch(os.path.join(s.upload_dir, "job1.wav")),
         _touch(asr_audio_path(s.upload_dir, "job1")),
-        _touch(os.path.join(s.transcript_dir, "call.json")),
-        _touch(os.path.join(s.transcript_edited_dir, "call.json")),
+        _touch(os.path.join(s.transcript_dir, "job1.json")),
+        _touch(os.path.join(s.transcript_edited_dir, "job1.json")),
         _touch(os.path.join(s.summary_dir, "job1.txt")),
-        _touch(os.path.join(s.translation_dir, "call.pt-PT.json")),
+        _touch(os.path.join(s.translation_dir, "job1.pt-PT.json")),
         export,
     ]
+    # Another job's files, even one whose audio the user named "job1.wav".
     other = [
-        _touch(os.path.join(s.upload_dir, "call2.wav")),
-        _touch(os.path.join(s.transcript_dir, "call.v2.json")),
-        _touch(os.path.join(s.translation_dir, "call.v2.pt-PT.json")),
+        _touch(os.path.join(s.upload_dir, "job10.wav")),
+        _touch(os.path.join(s.transcript_dir, "job10.json")),
+        _touch(os.path.join(s.translation_dir, "job10.pt-PT.json")),
     ]
 
-    removed = asyncio.run(remove_job_files(s, "job1", "call.wav", [export]))
+    removed = asyncio.run(remove_job_files(s, "job1", [export]))
 
     assert sorted(removed) == sorted(mine)
     assert all(os.path.exists(p) for p in other)
+
+
+def test_files_named_by_the_user_are_given_their_uuid_names_once(tmp_path):
+    s = _settings(tmp_path)
+    old = [
+        _touch(os.path.join(s.upload_dir, "call.wav")),
+        _touch(os.path.join(s.transcript_dir, "call.json")),
+        _touch(os.path.join(s.transcript_edited_dir, "call.json")),
+        _touch(os.path.join(s.translation_dir, "call.pt-PT.nllb.json")),
+    ]
+    # Two audios claiming one name: whose files these are cannot be told.
+    shared = [_touch(os.path.join(s.upload_dir, "x.wav")),
+              _touch(os.path.join(s.transcript_dir, "x.json"))]
+    jobs = [{"uuid": "j1", "file_name": "call.wav"},
+            {"uuid": "j2", "file_name": "x.wav"}, {"uuid": "j3", "file_name": "x.x"},
+            {"uuid": "j4", "file_name": "gone.wav"}, {"uuid": "j5", "file_name": "../a.wav"}]
+
+    assert rename_legacy_files(s, jobs) == 1
+    assert not any(os.path.exists(p) for p in old)
+    assert all(os.path.exists(p) for p in [
+        os.path.join(s.upload_dir, "j1.wav"),
+        os.path.join(s.transcript_dir, "j1.json"),
+        os.path.join(s.transcript_edited_dir, "j1.json"),
+        os.path.join(s.translation_dir, "j1.pt-PT.nllb.json"),
+    ])
+    assert all(os.path.exists(p) for p in shared)
+    assert rename_legacy_files(s, jobs) == 0  # nothing left to move
 
 
 # --- Uploads ---------------------------------------------------------------------
@@ -170,10 +198,10 @@ class FakeAudioService:
 
     async def upload_audio(self, job_uuid, file):
         data = await file.read()
-        name = file.filename
-        with open(os.path.join(self.settings.upload_dir, name), "wb") as f:
+        stored = f"{job_uuid}{os.path.splitext(file.filename)[1].lower()}"
+        with open(os.path.join(self.settings.upload_dir, stored), "wb") as f:
             f.write(data)
-        return name, f"hash-{data.decode()}"
+        return file.filename, stored, f"hash-{data.decode()}"
 
     async def convert_to_wav_async(self, source, target):
         self.converted.append((source, target))
@@ -197,9 +225,12 @@ def test_uploads_are_queued_once_per_project(tmp_path):
 
     assert [r["status"] for r in first] == ["queued", "queued", "rejected"]
     assert again[0]["status"] == "duplicate" and again[0]["detail"] == "a.wav"
-    # The mp3 was converted and only the WAV kept; the duplicate was not kept.
-    assert audio.converted == [("b.mp3", "b.wav")]
-    assert sorted(os.listdir(s.upload_dir)) == ["a.wav", "b.wav"]
+    # The mp3 was converted and only the WAV kept, under the job's UUID; the
+    # duplicate was not kept.
+    by_name = {j["file_name"]: uuid for uuid, j in repo.jobs.items()}
+    assert set(by_name) == {"a.wav", "b.wav"}
+    assert audio.converted == [(f"{by_name['b.wav']}.mp3", f"{by_name['b.wav']}.wav")]
+    assert sorted(os.listdir(s.upload_dir)) == sorted(f"{u}.wav" for u in by_name.values())
     assert {j["language"] for j in repo.jobs.values()} == {"pt"}
 
     # The same file is welcome in another project.
@@ -230,7 +261,7 @@ def test_files_written_after_an_audio_was_deleted_are_removed(tmp_path):
         async def run_remaining(self, job):
             # The audio is deleted mid-processing; the last step still writes.
             repo.jobs.pop(job["uuid"], None)
-            _touch(os.path.join(s.transcript_dir, "late.json"))
+            _touch(os.path.join(s.transcript_dir, "j1.json"))
 
     service = ProjectService(s, repo, runtime_settings=object(), pipeline=Pipeline())
     repo.jobs["j1"] = {"uuid": "j1", "project_uuid": "p1", "file_name": "late.wav",

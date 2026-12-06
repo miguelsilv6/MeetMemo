@@ -105,6 +105,13 @@ async def ownerless_rows() -> tuple[list[dict], list[str]]:
     return [dict(row) for row in jobs], [str(row["uuid"]) for row in projects]
 
 
+async def job_file_names() -> list[dict]:
+    """Every job's UUID and the file name the user gave its audio."""
+    async with get_db() as conn:
+        rows = await conn.fetch("SELECT uuid, file_name FROM jobs")
+    return [dict(row) for row in rows]
+
+
 async def require_owners() -> None:
     """Delete any remaining ownerless rows and make the owner columns mandatory."""
     async with get_db() as conn:

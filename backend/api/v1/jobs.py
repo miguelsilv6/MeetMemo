@@ -64,6 +64,7 @@ from services.eta import STEPS_LEFT, eta_fields, job_remaining, load_step_rates
 from services.expiry import job_expires_at
 from services.job_files import (
     asr_file_paths,
+    audio_path,
     derived_file_paths,
     remove_files,
     remove_job_files,
@@ -72,7 +73,6 @@ from services.pipeline import prepare_audio, resolve_transcription_options
 from services.runtime_settings_service import RuntimeSettingsService
 from services.transcription_service import TranscriptionService
 from utils.audio_info import wav_seconds
-from utils.file_utils import get_unique_filename
 
 logger = logging.getLogger(__name__)
 
@@ -118,13 +118,13 @@ async def create_job(
 
     try:
         # Upload and validate file
-        file_name, file_hash = await audio_service.upload_audio(job_uuid, file)
+        file_name, stored_name, file_hash = await audio_service.upload_audio(job_uuid, file)
+        file_path = os.path.join(settings.upload_dir, stored_name)
 
         # Check for duplicate
         existing_job = await audio_service.check_duplicate(file_hash, principal.user_uuid)
         if existing_job:
             # Remove duplicate upload
-            file_path = os.path.join(settings.upload_dir, file_name)
             if await aiofiles.os.path.exists(file_path):
                 await aiofiles.os.remove(file_path)
 
@@ -139,14 +139,12 @@ async def create_job(
             )
 
         # Convert to WAV if needed
-        file_path = os.path.join(settings.upload_dir, file_name)
-        if not file_name.lower().endswith(".wav"):
-            wav_file_name = f"{os.path.splitext(file_name)[0]}.wav"
+        if not stored_name.endswith(".wav"):
             try:
-                await audio_service.convert_to_wav_async(file_name, wav_file_name)
+                await audio_service.convert_to_wav_async(stored_name, f"{job_uuid}.wav")
                 if await aiofiles.os.path.exists(file_path):
                     await aiofiles.os.remove(file_path)
-                file_name = wav_file_name
+                file_name = f"{os.path.splitext(file_name)[0]}.wav"
             except Exception as e:
                 logger.error("Audio conversion failed: %s", e, exc_info=True)
                 raise HTTPException(
@@ -162,13 +160,13 @@ async def create_job(
                 principal.user_uuid, charge=True, num_speakers=num_speakers,
             )
         except InsufficientTokensError as e:
-            stored = os.path.join(settings.upload_dir, file_name)
+            stored = audio_path(settings, job_uuid)
             if await aiofiles.os.path.exists(stored):
                 await aiofiles.os.remove(stored)
             raise HTTPException(status_code=402, detail=NO_TOKENS_DETAIL) from e
         # Its length, for the estimate of how long it takes to process.
         await job_repo.set_audio_seconds(
-            job_uuid, wav_seconds(os.path.join(settings.upload_dir, file_name))
+            job_uuid, wav_seconds(audio_path(settings, job_uuid))
         )
         logger.info("Job %s created successfully with model=%s, language=%s", job_uuid, model, language)
 
@@ -286,16 +284,14 @@ async def rename_job(
     if not job:
         raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
 
-    new_name = request.file_name
-    unique_new_name = get_unique_filename(settings.upload_dir, new_name)
-
-    await job_repo.update_file_name(uuid, unique_new_name)
-    logger.info("Renamed job %s to %s", uuid, unique_new_name)
+    # Only the displayed name changes: the files on disk are named by the UUID.
+    await job_repo.update_file_name(uuid, request.file_name)
+    logger.info("Renamed job %s to %s", uuid, request.file_name)
 
     return RenameResponse(
         uuid=uuid,
         status="success",
-        new_name=unique_new_name
+        new_name=request.file_name
     )
 
 
@@ -311,7 +307,7 @@ async def delete_job(
     if not file_name:
         raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
 
-    await remove_job_files(settings, uuid, file_name, export_paths)
+    await remove_job_files(settings, uuid, export_paths)
     logger.info("Deleted job %s and associated files", uuid)
 
     return DeleteResponse(
@@ -397,7 +393,7 @@ async def _restarted(
         )
     uuid = str(job["uuid"])
     await remove_files(
-        [*derived_file_paths(settings, uuid, job["file_name"], export_paths),
+        [*derived_file_paths(settings, uuid, export_paths),
          *(extra_paths or [])],
         uuid,
     )
@@ -437,7 +433,7 @@ async def start_transcription(  # pylint: disable=too-many-arguments,too-many-po
         raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
     _reject_project_job(job)
 
-    file_path = os.path.join(settings.upload_dir, job['file_name'])
+    file_path = audio_path(settings, uuid)
 
     runtime_service = RuntimeSettingsService(settings)
     runtime = await runtime_service.get()
@@ -501,7 +497,7 @@ async def start_diarization(
         raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
     _reject_project_job(job)
 
-    file_path = os.path.join(settings.upload_dir, job['file_name'])
+    file_path = audio_path(settings, uuid)
 
     runtime = await RuntimeSettingsService(settings).get()
 
@@ -557,14 +553,8 @@ async def start_alignment(
         raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
     _reject_project_job(job)
 
-    file_name = os.path.splitext(job['file_name'])[0]
-
     # Run alignment in background
-    background_tasks.add_task(
-        alignment_service.align,
-        uuid,
-        file_name
-    )
+    background_tasks.add_task(alignment_service.align, uuid, uuid)
 
     return WorkflowActionResponse(
         uuid=uuid,

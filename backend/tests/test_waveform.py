@@ -167,7 +167,7 @@ def test_waveform_endpoint_returns_channel_envelopes_on_request(tmp_path):
     audio_api = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(audio_api)
 
-    _write_stereo_wav(tmp_path / "call.wav")
+    _write_stereo_wav(tmp_path / "1b4e28ba-2fa1-11d2-883f-0016d3cca427.wav")
 
     class FakeJobRepository:
         async def get(self, uuid):

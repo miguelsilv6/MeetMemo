@@ -75,7 +75,8 @@ async def _write_json(path: str, data) -> None:
 
 
 def base_name_of(job: dict) -> str:
-    return os.path.splitext(job["file_name"])[0]
+    """The name of the job's transcript and translation files: its UUID."""
+    return str(job["uuid"])
 
 
 async def read_transcript(settings, job: dict) -> tuple[str, str]:

@@ -99,8 +99,7 @@ def test_projects_against_real_postgres(monkeypatch, tmp_path):
         async def run_remaining(self, job):
             if job["file_name"] in self.fail:
                 raise ValueError("Unsupported model: evil")
-            base = os.path.splitext(job["file_name"])[0]
-            _touch(os.path.join(settings.transcript_dir, f"{base}.json"))
+            _touch(os.path.join(settings.transcript_dir, f"{job['uuid']}.json"))
             await database.update_workflow_state(str(job["uuid"]), "completed", 100)
 
     pipeline = Pipeline()
@@ -237,10 +236,9 @@ def test_projects_against_real_postgres(monkeypatch, tmp_path):
         run(database.update_workflow_state(second, "completed", 100))
 
         # --- Deleting one audio removes all its files ------------------------------
-        name = run(database.get_job(first))["file_name"]
-        base = os.path.splitext(name)[0]
+        base = first
         leftovers = [
-            os.path.join(settings.upload_dir, name),
+            os.path.join(settings.upload_dir, f"{first}.wav"),
             os.path.join(settings.transcript_dir, f"{base}.json"),
             _touch(os.path.join(settings.transcript_edited_dir, f"{base}.json")),
             _touch(os.path.join(settings.summary_dir, f"{first}.txt")),
@@ -261,8 +259,7 @@ def test_projects_against_real_postgres(monkeypatch, tmp_path):
         assert edited["name"] == "Caso 12-A" and edited["expires_at"] == project["expires_at"]
 
         # --- Expiry: hidden at once, then deleted in full ---------------------------
-        second_name = run(database.get_job(second))["file_name"]
-        second_audio = os.path.join(settings.upload_dir, second_name)
+        second_audio = os.path.join(settings.upload_dir, f"{second}.wav")
         assert os.path.exists(second_audio)
 
         async def expire():

@@ -76,7 +76,6 @@ class CleanupService:
                 await remove_job_files(
                     self.settings,
                     str(job["uuid"]),
-                    job.get("file_name", ""),
                     job.get("export_paths") or (),
                 )
 

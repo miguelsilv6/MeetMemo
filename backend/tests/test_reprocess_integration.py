@@ -126,9 +126,9 @@ def test_reprocessing_against_real_postgres(monkeypatch, tmp_path):
             run(database.update_workflow_state(job, "completed", 100))
             run(sql("UPDATE jobs SET status_code = 200, transcription_data = "
                     """'{"language": "en"}'::jsonb WHERE uuid = $1""", job))
-            base = Path(file_name).stem
+            base = job
             made = {
-                "audio": Path(settings.upload_dir, file_name),
+                "audio": Path(settings.upload_dir, f"{job}.wav"),
                 "transcript": Path(settings.transcript_dir, f"{base}.json"),
                 "edited": Path(settings.transcript_edited_dir, f"{base}.json"),
                 "summary": Path(settings.summary_dir, f"{job}.txt"),

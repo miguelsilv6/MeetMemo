@@ -68,7 +68,7 @@ async def _process_export_job_task(  # pylint: disable=too-many-arguments,too-ma
             return
 
         meeting_title = job['file_name']
-        base_name = os.path.splitext(meeting_title)[0]
+        base_name = job_uuid
 
         # Get transcript
         try:

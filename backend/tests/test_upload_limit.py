@@ -31,8 +31,10 @@ def _upload(size):
 
 
 def test_a_file_at_the_limit_is_accepted(tmp_path):
-    name, _ = asyncio.run(_service(tmp_path, 1).upload_audio("job1", _upload(MIB)))
-    assert (tmp_path / name).stat().st_size == MIB
+    name, stored, _ = asyncio.run(_service(tmp_path, 1).upload_audio("job1", _upload(MIB)))
+    # Stored under the job's UUID, never under the name the user gave.
+    assert (name, stored) == ("call.wav", "job1.wav")
+    assert (tmp_path / stored).stat().st_size == MIB
 
 
 def test_a_file_over_the_limit_is_refused_with_the_limit_in_the_message(tmp_path):
