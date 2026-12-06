@@ -406,3 +406,24 @@ def test_translation_timeout_explains_what_to_change():
         "Translation service unavailable: The language model did not respond within "
         "180 seconds. Increase LLM_TIMEOUT if it needs more time."
     )
+
+
+def test_a_task_that_runs_too_long_stops_and_frees_the_worker(tmp_path, monkeypatch):
+    class SlowTranslator(_FakeTranslator):
+        async def translate_segments(self, segments):
+            await asyncio.sleep(1)
+            return await super().translate_segments(segments)
+
+    monkeypatch.setattr(llm_tasks, "TASK_TIMEOUT_SECONDS", 0.05)
+    task = _run_translation(_settings(tmp_path), translator=SlowTranslator())
+
+    assert (task["status"], task["error_code"]) == ("error", "timeout")
+
+
+def test_a_transcript_with_too_many_segments_is_refused():
+    from models import MAX_TRANSCRIPT_SEGMENTS, TranscriptUpdateRequest
+    from pydantic import ValidationError
+
+    TranscriptUpdateRequest(transcript=[{}] * MAX_TRANSCRIPT_SEGMENTS)
+    with pytest.raises(ValidationError):
+        TranscriptUpdateRequest(transcript=[{}] * (MAX_TRANSCRIPT_SEGMENTS + 1))

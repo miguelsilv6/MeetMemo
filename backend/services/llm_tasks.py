@@ -51,6 +51,10 @@ TRANSLATION_BLOCK_SIZE = 15
 ENGINES = ("llm", "nllb")
 # How often a task starts over because its transcript keeps changing.
 MAX_RESTARTS = 5
+# Longest a task may hold the single worker, so one task cannot keep every
+# other user's tasks waiting. A translation stopped here resumes from the
+# blocks already translated when asked again.
+TASK_TIMEOUT_SECONDS = 30 * 60
 # How long an idle worker waits before looking at the queue again, in case a
 # wake-up was missed (new tasks normally wake it straight away).
 IDLE_POLL_SECONDS = 30
@@ -232,6 +236,11 @@ def classify_error(error: Exception) -> tuple[str, str]:
         if error.status_code == 502:
             return "unusable", detail
         return "internal", detail
+    if isinstance(error, TimeoutError):
+        return "timeout", (
+            f"The task took longer than {TASK_TIMEOUT_SECONDS // 60} minutes; "
+            "ask again to continue where it stopped."
+        )
     if isinstance(error, TranscriptMissingError):
         return "transcript_missing", "The audio has no transcript."
     if isinstance(error, TranscriptChangedError):
@@ -311,20 +320,23 @@ class LlmTaskRunner:
             await self.tasks.set_progress(task_id, done, total)
 
         try:
-            for attempt in range(MAX_RESTARTS):
-                try:
-                    if task["kind"] == "summary":
-                        await progress(0, 1)
-                        await summarize(
-                            self.settings, self.summary_service, job, task["params"] or {}
+            async with asyncio.timeout(TASK_TIMEOUT_SECONDS):
+                for attempt in range(MAX_RESTARTS):
+                    try:
+                        if task["kind"] == "summary":
+                            await progress(0, 1)
+                            await summarize(
+                                self.settings, self.summary_service, job, task["params"] or {}
+                            )
+                        else:
+                            await self._translate(job, task_engine(task), progress)
+                        break
+                    except TranscriptChangedError:
+                        if attempt == MAX_RESTARTS - 1:
+                            raise
+                        logger.info(
+                            "Task %s: transcript edited meanwhile, starting over", task_id
                         )
-                    else:
-                        await self._translate(job, task_engine(task), progress)
-                    break
-                except TranscriptChangedError:
-                    if attempt == MAX_RESTARTS - 1:
-                        raise
-                    logger.info("Task %s: transcript edited meanwhile, starting over", task_id)
             await self.tasks.finish(task_id)
         except asyncio.CancelledError:
             raise
