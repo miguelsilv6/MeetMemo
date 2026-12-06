@@ -149,7 +149,7 @@ def test_background_llm_tasks_against_real_postgres(monkeypatch, tmp_path):
             job_uuid = str(uuid_lib.uuid4())
             run(database.add_job(job_uuid, file_name, 200, f"h-{job_uuid}",
                                  user_uuid=users["ana"]))
-            Path(settings.transcript_dir, Path(file_name).stem + ".json").write_text(
+            Path(settings.transcript_dir, f"{job_uuid}.json").write_text(
                 json.dumps(SEGMENTS), encoding="utf-8"
             )
             return job_uuid
@@ -256,13 +256,13 @@ def test_background_llm_tasks_against_real_postgres(monkeypatch, tmp_path):
         nllb = client.get(f"{base}/transcripts/translation", headers=ana).json()
         assert (nllb["status"], nllb["engine"]) == ("cached", "nllb")
         assert nllb["segments"][0]["text"] == "NLLB: line 0"
-        assert Path(settings.translation_dir, "call.pt-PT.nllb.json").exists()
-        assert Path(settings.translation_dir, "call.pt-PT.json").exists()  # both kept
+        assert Path(settings.translation_dir, f"{job}.pt-PT.nllb.json").exists()
+        assert Path(settings.translation_dir, f"{job}.pt-PT.json").exists()  # both kept
 
         # Editing the transcript drops the translations of both engines.
         edited = client.patch(f"{base}/transcripts", headers=ana, json={"transcript": SEGMENTS})
         assert edited.status_code == 200, edited.text
-        assert not list(Path(settings.translation_dir).glob("call.*"))
+        assert not list(Path(settings.translation_dir).glob(f"{job}.*"))
 
         # --- A restart puts the task it interrupted back in the queue ----------
         client.post(f"/api/v1/jobs/{other}/transcripts/translate", headers=ana)

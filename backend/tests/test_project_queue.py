@@ -189,13 +189,13 @@ def test_the_pipeline_runs_only_the_remaining_steps(state, steps):
 
     assert [c[0] for c in calls if c[0] not in ("asr", "channels")] == steps
     if "transcribe" in steps:
-        assert ("transcribe", "uploads/call.v2.wav.asr", "large-v3", "pt") in calls
-        assert ("asr", "uploads/call.v2.wav", True, False) in calls
+        assert ("transcribe", "uploads/u1.wav.asr", "large-v3", "pt") in calls
+        assert ("asr", "uploads/u1.wav", True, False) in calls
     if "diarize" in steps:
         # The diarization model chosen in the admin panel.
         assert recorder.diarization_models == ["pyannote/speaker-diarization-community-1"]
     if "align" in steps:
-        assert ("align", "call.v2") in calls
+        assert ("align", "u1") in calls
 
 
 def _transcribe_with(channels, **runtime_changes):
@@ -211,7 +211,7 @@ def _transcribe_with(channels, **runtime_changes):
 def test_a_call_with_one_speaker_per_channel_is_transcribed_per_channel():
     split = {"mode": "split", "paths": ["a.ch0.wav", "a.ch1.wav"]}
     calls, recorder = _transcribe_with(split)
-    assert ("channels", "uploads/call.wav") in calls
+    assert ("channels", "uploads/u1.wav") in calls
     assert not any(c[0] == "asr" for c in calls)  # no mixed derivative needed
     assert recorder.transcribed_channels == split
 
@@ -219,7 +219,7 @@ def test_a_call_with_one_speaker_per_channel_is_transcribed_per_channel():
 def test_other_recordings_are_mixed_with_the_decision_kept():
     mono = {"mode": "mono", "reason": "both channels carry the same signal"}
     calls, recorder = _transcribe_with(mono)
-    assert ("transcribe", "uploads/call.wav.asr", "large-v3", None) in calls
+    assert ("transcribe", "uploads/u1.wav.asr", "large-v3", None) in calls
     assert recorder.transcribed_channels == mono
 
 

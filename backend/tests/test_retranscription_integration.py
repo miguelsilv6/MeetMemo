@@ -136,9 +136,9 @@ def test_retranscription_against_real_postgres(monkeypatch, tmp_path):
             run(sql("UPDATE jobs SET status_code = 200, transcription_data = "
                     """'{"language": "en", "language_probability": 0.41}'::jsonb """
                     "WHERE uuid = $1", job))
-            base = Path(file_name).stem
+            base = job
             made = {
-                "audio": Path(settings.upload_dir, file_name),
+                "audio": Path(settings.upload_dir, f"{job}.wav"),
                 "transcript": Path(settings.transcript_dir, f"{base}.json"),
                 "edited": Path(settings.transcript_edited_dir, f"{base}.json"),
                 "summary": Path(settings.summary_dir, f"{job}.txt"),

@@ -18,9 +18,9 @@ from access import ADMIN_COOKIE, client_key, cookie_values, token_state
 from admin_auth import (
     DUMMY_PASSWORD_HASH,
     MAX_PASSWORD_LENGTH,
-    LoginRateLimiter,
     hash_password,
     hash_session_token,
+    login_rate_limiter,
     password_problem,
     verify_password,
 )
@@ -63,7 +63,7 @@ router = APIRouter(prefix="/admin")
 SESSION_COOKIE = ADMIN_COOKIE
 CSRF_HEADER = "x-meetmemo-admin"
 
-_rate_limiter = LoginRateLimiter()
+_rate_limiter = login_rate_limiter
 
 
 class LoginRequest(BaseModel):
@@ -141,11 +141,11 @@ async def login(
     stored_hash = credentials["password_hash"] if username_ok else DUMMY_PASSWORD_HASH
     password_ok = await _verify_password(body.password, stored_hash)
     if not (username_ok and password_ok):
-        _rate_limiter.record_failure(client)
+        _rate_limiter.record_failure(client, body.username)
         logger.warning("Failed admin login from %s", client)
         raise HTTPException(status_code=401, detail="Invalid username or password.")
 
-    _rate_limiter.reset(client)
+    _rate_limiter.reset(client, body.username)
     await open_admin_session(
         request, response, users, repo, credentials["username"], settings.admin_session_hours
     )

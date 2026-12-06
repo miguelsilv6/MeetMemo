@@ -7,12 +7,12 @@ The step services are passed in rather than imported here, so this module
 does not load the ML libraries they depend on.
 """
 import logging
-import os
 from typing import Any, Optional
 
 from config import Settings
 from runtime_settings import RuntimeSettings, resolve_language
 
+from services.job_files import audio_path
 from services.runtime_settings_service import RuntimeSettingsService
 
 logger = logging.getLogger(__name__)
@@ -88,7 +88,7 @@ class JobPipeline:
         self.runtime_settings = runtime_settings or RuntimeSettingsService(settings)
 
     def _audio_path(self, job: dict) -> str:
-        return os.path.join(self.settings.upload_dir, job["file_name"])
+        return audio_path(self.settings, str(job["uuid"]))
 
     async def transcribe(self, job: dict) -> None:
         """Transcription step (the step records its own failure on the job)."""
@@ -115,8 +115,7 @@ class JobPipeline:
 
     async def align(self, job: dict) -> None:
         """Alignment step: speakers onto the transcript, saved as the transcript file."""
-        base_name = os.path.splitext(job["file_name"])[0]
-        await self.alignment_service.align(str(job["uuid"]), base_name)
+        await self.alignment_service.align(str(job["uuid"]), str(job["uuid"]))
 
     async def run_remaining(self, job: dict) -> None:
         """Run every step the audio still needs, from its current state."""

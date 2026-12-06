@@ -67,3 +67,28 @@ def test_rate_limiter_reset_clears_failures():
     assert limiter.is_blocked("ip")
     limiter.reset("ip")
     assert not limiter.is_blocked("ip")
+
+
+def test_signing_in_to_ones_own_account_does_not_clear_guesses_at_another():
+    limiter = LoginRateLimiter(max_failures=2, window_seconds=60, clock=FakeClock())
+    limiter.record_failure("ip", "victim")
+    limiter.reset("ip", "attacker")
+    limiter.record_failure("ip", "Victim ")
+    assert limiter.is_blocked("ip")
+    limiter.reset("ip", "victim")
+    assert not limiter.is_blocked("ip")
+
+
+def test_every_login_route_shares_one_limiter():
+    import importlib.util
+    from pathlib import Path
+
+    def load(name):
+        spec = importlib.util.spec_from_file_location(
+            f"{name}_api_shared_limiter", Path(__file__).resolve().parents[1] / "api" / "v1" / f"{name}.py"
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module._rate_limiter  # pylint: disable=protected-access
+
+    assert load("auth") is load("admin")

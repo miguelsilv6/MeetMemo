@@ -274,10 +274,16 @@ def test_tokens_against_real_postgres(monkeypatch, tmp_path):
         assert balance() == 4
         assert run(database.delete_job(solo)) == "solo.wav"
         assert balance() == 5
+        # A failure once the transcript exists keeps the token: the transcript stays.
+        late = str(uuid_lib.uuid4())
+        run(database.add_job(late, "tarde.wav", 202, "h-late", user_uuid=ana_uuid, charge=True))
+        for state in ("transcribing", "transcribed", "diarizing", "error"):
+            run(database.update_workflow_state(late, state, 0))
+        assert balance() == 4
 
         # --- Concurrent uploads never overspend -----------------------------------
         client.post(f"/api/v1/admin/users/{ana_uuid}/tokens", headers=admin_headers,
-                    json={"delta": -4})
+                    json={"delta": -3})
         assert balance() == 1
 
         async def race():

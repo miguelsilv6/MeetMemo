@@ -17,6 +17,7 @@ from dependencies import get_job_repository
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from repositories.job_repository import JobRepository
+from services.job_files import audio_path
 from utils.waveform import compute_waveform
 
 logger = logging.getLogger(__name__)
@@ -71,7 +72,7 @@ async def resolve_audio_file_path(
     if not job:
         raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
 
-    file_name = job['file_name']
+    file_name = os.path.basename(audio_path(settings, uuid))
 
     # Security: prevent path traversal attacks
     try:

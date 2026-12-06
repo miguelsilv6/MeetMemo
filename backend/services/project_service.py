@@ -15,7 +15,7 @@ from repositories.project_repository import ProjectRepository
 from utils.audio_info import wav_seconds
 
 from services.expiry import NEVER_EXPIRES
-from services.job_files import remove_job_files
+from services.job_files import audio_path, remove_job_files
 from services.runtime_settings_service import RuntimeSettingsService
 
 logger = logging.getLogger(__name__)
@@ -98,7 +98,7 @@ class ProjectService:
             await self.pipeline.run_remaining(job)
         finally:
             if not await self.repo.job_exists(str(job["uuid"])):
-                await remove_job_files(self.settings, str(job["uuid"]), job["file_name"])
+                await remove_job_files(self.settings, str(job["uuid"]))
                 logger.info("Removed files left by deleted audio %s", job["uuid"])
 
     async def create(  # pylint: disable=too-many-arguments,too-many-positional-arguments
@@ -162,8 +162,8 @@ class ProjectService:
         num_speakers: Optional[int] = None,
     ) -> dict:
         job_uuid = str(uuid_lib.uuid4())
-        file_name, file_hash = await self.audio_service.upload_audio(job_uuid, upload)
-        file_path = os.path.join(self.settings.upload_dir, file_name)
+        file_name, stored_name, file_hash = await self.audio_service.upload_audio(job_uuid, upload)
+        file_path = os.path.join(self.settings.upload_dir, stored_name)
 
         existing = await self.repo.find_job_by_hash(project_uuid, file_hash)
         if existing:
@@ -171,27 +171,26 @@ class ProjectService:
             return {"file_name": upload.filename, "status": "duplicate",
                     "uuid": str(existing["uuid"]), "detail": existing["file_name"]}
 
-        if not file_name.lower().endswith(".wav"):
-            wav_name = f"{os.path.splitext(file_name)[0]}.wav"
+        if not stored_name.endswith(".wav"):
             try:
-                await self.audio_service.convert_to_wav_async(file_name, wav_name)
+                await self.audio_service.convert_to_wav_async(stored_name, f"{job_uuid}.wav")
             finally:
                 if await aiofiles.os.path.exists(file_path):
                     await aiofiles.os.remove(file_path)
-            file_name = wav_name
+            file_name = f"{os.path.splitext(file_name)[0]}.wav"
 
         try:
             await self.repo.add_job(
                 job_uuid, project_uuid, file_name, file_hash, language, num_speakers
             )
         except InsufficientTokensError:
-            stored = os.path.join(self.settings.upload_dir, file_name)
+            stored = audio_path(self.settings, job_uuid)
             if await aiofiles.os.path.exists(stored):
                 await aiofiles.os.remove(stored)
             return {"file_name": upload.filename, "status": "no_tokens"}
         # Its length, for the estimate of when the queue gets to it and is done.
         await set_audio_seconds(
-            job_uuid, wav_seconds(os.path.join(self.settings.upload_dir, file_name))
+            job_uuid, wav_seconds(audio_path(self.settings, job_uuid))
         )
         logger.info("Queued %s in project %s as job %s", file_name, project_uuid, job_uuid)
         return {"file_name": upload.filename, "status": "queued", "uuid": job_uuid}
@@ -202,7 +201,7 @@ class ProjectService:
         if not files or not await self.repo.delete_job(project_uuid, job_uuid):
             return False
         await remove_job_files(
-            self.settings, job_uuid, files[0]["file_name"], files[0]["export_paths"]
+            self.settings, job_uuid, files[0]["export_paths"]
         )
         return True
 
@@ -213,7 +212,7 @@ class ProjectService:
             return False
         for job in files:
             await remove_job_files(
-                self.settings, str(job["uuid"]), job["file_name"], job["export_paths"]
+                self.settings, str(job["uuid"]), job["export_paths"]
             )
         logger.info("Deleted project %s and its %d audio(s)", project_uuid, len(files))
         return True
