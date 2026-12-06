@@ -19,7 +19,7 @@ services:
     restart: unless-stopped
 
   meetmemo-backend:
-    image: ghcr.io/notyusheng/meetmemo-backend:${IMAGE_TAG:-latest}
+    image: ghcr.io/miguelsilv6/meetmemo-backend:${IMAGE_TAG:-latest}
     container_name: meetmemo-backend
     restart: unless-stopped
     volumes:
@@ -74,7 +74,7 @@ services:
         condition: service_healthy
 
   meetmemo-frontend:
-    image: ghcr.io/notyusheng/meetmemo-frontend:${IMAGE_TAG:-latest}
+    image: ghcr.io/miguelsilv6/meetmemo-frontend:${IMAGE_TAG:-latest}
     container_name: meetmemo-frontend
     restart: unless-stopped
     # No external ports - accessed via nginx
