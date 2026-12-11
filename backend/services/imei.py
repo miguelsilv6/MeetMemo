@@ -145,19 +145,38 @@ def luhn_valid(digits: str) -> bool:
     return total % 10 == 0
 
 
+def check_digit(body: str) -> str:
+    """The Luhn check digit of an IMEI's first 14 digits (its 15th digit)."""
+    return next(d for d in "0123456789" if luhn_valid(body + d))
+
+
+def _digits(value: Optional[str]) -> str:
+    return re.sub(r"[\s-]", "", value or "")
+
+
 def analyse_imei(value: str) -> Optional[dict]:
-    """What an IMEI tells: its kind, TAC, serial, whether its check digit holds, the handset."""
-    digits = re.sub(r"[\s-]", "", value or "")
+    """
+    What an IMEI tells. The check digit is worked out first from the first 14
+    digits (Luhn), whatever the file gives as the 15th (networks often send a
+    0 there); then the handset is looked up by the TAC.
+    """
+    digits = _digits(value)
     if not digits.isdigit() or len(digits) not in _LENGTHS:
         return None
+    body = digits[:14]
+    computed = check_digit(body)
+    given = digits[14] if len(digits) == 15 else None
     tac = digits[:8]
     handset = _tac_database().get(tac)
     return {
         "imei": value,
         "kind": _LENGTHS[len(digits)],
+        "full_imei": body + computed,
+        "check_digit": computed,
+        "given_check_digit": given,
         "tac": tac,
         "serial": digits[8:14],
-        "check_digit_valid": luhn_valid(digits) if len(digits) == 15 else None,
+        "check_digit_valid": given == computed if given is not None else None,
         "software_version": digits[14:] if len(digits) == 16 else None,
         "brand": handset["brand"] or None if handset else None,
         "model": handset["model"] or None if handset else None,
@@ -186,3 +205,52 @@ def _imeis(data: dict) -> list[str]:
 def devices(data: dict) -> list[dict]:
     """The handsets of a parsed call record, one per distinct IMEI that reads as one."""
     return [info for info in map(analyse_imei, _imeis(data)) if info]
+
+
+def _phone_digits(value: Optional[str]) -> str:
+    """A number's digits without the international prefix ("+351..." and "00351..." → "351...")."""
+    digits = re.sub(r"\D", "", value or "")
+    return digits[2:] if (value or "").strip().startswith("00") else digits
+
+
+def _party_imei(value: Optional[str], party_type: str, participants: list[dict]) -> Optional[str]:
+    # shortcut: a De/Para of 14 to 16 digits is read as an IMEI (phone numbers seen
+    # have 12); if a 15-digit phone number turns up, check its participant's type instead.
+    if 14 <= len(_digits(value)) <= 16 and _digits(value).isdigit():
+        return value
+    number = _phone_digits(value)
+    own = next(
+        (p.get("Tipo_de_participante") for p in participants
+         if number and _phone_digits(p.get("Identificador_do_participante")) == number),
+        party_type,
+    )
+    return next(
+        (p.get("Identificador_do_participante") for p in participants
+         if str(p.get("Tipo_de_dados_do_participante", "")).strip().upper() in ("IMEI", "IMEISV")
+         and p.get("Tipo_de_participante") == own and p.get("Identificador_do_participante")),
+        None,
+    )
+
+
+def summary_with_imeis(data: dict) -> dict:
+    """
+    The record's summary with the IMEI of the caller ("De (IMEI)") and of the
+    callee ("Para (IMEI)"), as full IMEIs (check digit worked out). An IMEI is
+    the De or Para itself, or a participant typed IMEI of the same participant
+    type as that number (type 1 for De and 2 for Para when the number is not
+    among the participants). When De or Para is the IMEI, it is no longer shown
+    as a number.
+    """
+    summary = dict(data.get("summary") or {})
+    attributes = data.get("attributes") or {}
+    participants = [
+        e["attributes"] for e in data.get("elements", []) if e.get("tag") == "Participantes_do_produto"
+    ]
+    for key, attribute, party_type in (("caller", "De", "1"), ("callee", "Para", "2")):
+        value = attributes.get(attribute)
+        found = _party_imei(value, party_type, participants)
+        info = analyse_imei(found) if found else None
+        summary[f"{key}_imei"] = info["full_imei"] if info else None
+        if found and found == value:
+            summary[key] = None
+    return summary

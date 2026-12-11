@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import AudioPlayer from './AudioPlayer';
+import type { SpeakerSpan } from './AudioWaveform';
 import * as api from '../../services/api';
 
 vi.mock('../../services/api');
@@ -130,8 +131,8 @@ describe('AudioPlayer speed, zoom and shortcuts', () => {
     document.querySelectorAll('.modal.show').forEach((el) => el.remove());
   });
 
-  async function renderLoaded(duration = 120) {
-    const view = render(<AudioPlayer jobId="job1" />);
+  async function renderLoaded(duration = 120, speakerSpans?: SpeakerSpan[]) {
+    const view = render(<AudioPlayer jobId="job1" speakerSpans={speakerSpans} />);
     const audio = view.container.querySelector('audio') as HTMLAudioElement;
     makeCurrentTimeSettable(audio);
     setDuration(view.container, duration);
@@ -155,6 +156,24 @@ describe('AudioPlayer speed, zoom and shortcuts', () => {
     expect(audio.playbackRate).toBe(1.5);
     expect(localStorage.getItem('meetmemo-playback-rate')).toBe('1.5');
     expect(select.closest('.audio-speed')).toHaveClass('audio-speed-changed');
+  });
+
+  it('colours the waveform by speaker, and turns that off and on', async () => {
+    const spans = [{ start: 0, end: 30, color: '#1c64d6' }];
+    await renderLoaded(120, spans);
+    const toggle = screen.getByRole('button', { name: /Speaker colours/ });
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(localStorage.getItem('meetmemo-waveform-speaker-colors')).toBe('off');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('has no speaker colour toggle without a transcript', async () => {
+    await renderLoaded();
+    expect(screen.queryByRole('button', { name: /Speaker colours/ })).toBeNull();
   });
 
   it('starts at the remembered playback speed', async () => {

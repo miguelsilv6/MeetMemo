@@ -36,7 +36,7 @@ export default function Header({
             {t('app.name')}
             <span className="brand-tagline">{t('app.tagline')}</span>
           </div>
-          <div className="d-flex align-items-center gap-2">
+          <div className="d-flex align-items-center gap-3">
             {onOpenProjects && (
               <Button
                 variant={projectsActive ? 'primary' : 'outline-primary'}
@@ -52,7 +52,7 @@ export default function Header({
             )}
             <LanguageSwitcher />
             {me && !me.is_admin && (
-              <div className="header-account d-flex align-items-center gap-1">
+              <div className="header-account d-flex align-items-center gap-2">
                 <span className="header-account-name" title={me.username}>
                   <UserRound size={16} className="me-1" aria-hidden="true" />
                   {me.display_name || me.username}

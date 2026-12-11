@@ -13,6 +13,7 @@ import {
   Keyboard,
   Gauge,
   Headphones,
+  Palette,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import * as api from '../../services/api';
@@ -37,7 +38,7 @@ import useWaveformPeaks from '../../hooks/useWaveformPeaks';
 import useChannelRouting from '../../hooks/useChannelRouting';
 import type { ChannelMode } from '../../hooks/useChannelRouting';
 import AudioWaveform from './AudioWaveform';
-import type { RangePeaks } from './AudioWaveform';
+import type { RangePeaks, SpeakerSpan } from './AudioWaveform';
 
 // Resolution of the player's waveform, independent of audio length (and of
 // the zoom level: a zoomed view fetches this many peaks for its own range).
@@ -45,6 +46,7 @@ const WAVEFORM_BUCKETS = 800;
 // Wait for the view to settle (e.g. while panning) before fetching its peaks.
 const DETAIL_FETCH_DELAY_MS = 250;
 const PLAYBACK_RATE_STORAGE_KEY = 'meetmemo-playback-rate';
+const SPEAKER_COLORS_STORAGE_KEY = 'meetmemo-waveform-speaker-colors';
 
 const MAX_ZOOM = ZOOM_LEVELS[ZOOM_LEVELS.length - 1];
 
@@ -65,6 +67,23 @@ function storePlaybackRate(rate: number): void {
   }
 }
 
+/** Whether the waveform shows each speaker's colour (on unless turned off). */
+function readStoredSpeakerColors(): boolean {
+  try {
+    return localStorage.getItem(SPEAKER_COLORS_STORAGE_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+function storeSpeakerColors(on: boolean): void {
+  try {
+    localStorage.setItem(SPEAKER_COLORS_STORAGE_KEY, on ? 'on' : 'off');
+  } catch {
+    // Storage unavailable: the choice just isn't remembered.
+  }
+}
+
 export interface AudioPlayerHandle {
   seekTo: (time: number) => void;
 }
@@ -73,6 +92,8 @@ interface AudioPlayerProps {
   jobId: string | null;
   onTimeUpdate?: (time: number) => void;
   currentSegmentRef?: RefObject<AudioPlayerHandle | null>;
+  /** Who speaks when, to colour the waveform by speaker (a toggle shows with them). */
+  speakerSpans?: SpeakerSpan[];
 }
 
 type WaveformLayout = 'combined' | 'split';
@@ -93,7 +114,12 @@ const MUTED_CHANNELS: Record<ChannelMode, number[]> = { stereo: [], left: [1], r
  * panel toggled from the player). When the player scrolls out of view, a
  * compact copy of its main controls is pinned to the top of the page.
  */
-export default function AudioPlayer({ jobId, onTimeUpdate, currentSegmentRef }: AudioPlayerProps) {
+export default function AudioPlayer({
+  jobId,
+  onTimeUpdate,
+  currentSegmentRef,
+  speakerSpans = [],
+}: AudioPlayerProps) {
   const { t, i18n } = useTranslation();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const progressRef = useRef<HTMLDivElement | null>(null);
@@ -111,6 +137,13 @@ export default function AudioPlayer({ jobId, onTimeUpdate, currentSegmentRef }: 
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [channelMode, setChannelMode] = useState<ChannelMode>('stereo');
   const [waveformLayout, setWaveformLayout] = useState<WaveformLayout>('combined');
+  const [speakerColors, setSpeakerColors] = useState(readStoredSpeakerColors);
+  const toggleSpeakerColors = () => {
+    setSpeakerColors((on) => {
+      storeSpeakerColors(!on);
+      return !on;
+    });
+  };
   const [pinned, setPinned] = useState(false);
   const [pinnedTop, setPinnedTop] = useState(0);
   const playerRef = useRef<HTMLDivElement | null>(null);
@@ -520,6 +553,7 @@ export default function AudioPlayer({ jobId, onTimeUpdate, currentSegmentRef }: 
         onPan={panBy}
         laneHeight={laneHeight}
         markers={waveformMarkers}
+        speakerSpans={speakerColors ? speakerSpans : undefined}
       />
     );
 
@@ -676,6 +710,19 @@ export default function AudioPlayer({ jobId, onTimeUpdate, currentSegmentRef }: 
                 <div className="audio-tools d-flex flex-wrap align-items-center justify-content-center gap-3">
                   {renderSpeedSelect()}
                   {renderChannelSelect()}
+
+                  {speakerSpans.length > 0 && waveformPeaks && (
+                    <Button
+                      size="sm"
+                      variant={speakerColors ? 'primary' : 'outline-primary'}
+                      aria-pressed={speakerColors}
+                      onClick={toggleSpeakerColors}
+                      title={t('audioPlayer.speakerColorsHint')}
+                    >
+                      <Palette size={16} className="me-1" aria-hidden="true" />
+                      {t('audioPlayer.speakerColors')}
+                    </Button>
+                  )}
 
                   {isMultichannel && (
                     <div

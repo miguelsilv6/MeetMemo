@@ -7,18 +7,18 @@ export interface SpeakerColor {
   text: string;
 }
 
-// A curated palette of blue/purple hues with good contrast on white and dark
-// backgrounds, ordered so that colors next to each other are easy to tell apart
-// (a call between two speakers gets indigo and cyan).
+// Eight hues far apart from one another, so speakers are told apart in the
+// transcript and on the waveform even in calls with many of them; each is dark
+// enough for white text (contrast of at least 4.5:1).
 const SPEAKER_PALETTE: SpeakerColor[] = [
-  { bg: '#3b5bdb', text: '#fff' }, // indigo
-  { bg: '#0c8599', text: '#fff' }, // cyan
-  { bg: '#ae3ec9', text: '#fff' }, // purple
-  { bg: '#1c7ed6', text: '#fff' }, // blue
-  { bg: '#5f3dc4', text: '#fff' }, // deep violet
-  { bg: '#1098ad', text: '#fff' }, // teal-blue
-  { bg: '#862e9c', text: '#fff' }, // deep purple
-  { bg: '#7048e8', text: '#fff' }, // violet
+  { bg: '#1c64d6', text: '#fff' }, // blue
+  { bg: '#c2410c', text: '#fff' }, // orange
+  { bg: '#237032', text: '#fff' }, // green
+  { bg: '#c92a2a', text: '#fff' }, // red
+  { bg: '#7048e8', text: '#fff' }, // purple
+  { bg: '#8a5a2b', text: '#fff' }, // brown
+  { bg: '#c2255c', text: '#fff' }, // pink
+  { bg: '#0b7285', text: '#fff' }, // teal
 ];
 
 // Each speaker's place in the palette.

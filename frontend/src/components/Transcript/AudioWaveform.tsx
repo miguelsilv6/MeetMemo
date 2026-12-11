@@ -14,6 +14,13 @@ export interface RangePeaks {
   channelPeaks?: WaveformPeak[][] | null;
 }
 
+/** A stretch of the track drawn in a speaker's colour. */
+export interface SpeakerSpan {
+  start: number;
+  end: number;
+  color: string;
+}
+
 /** A marked instant drawn over the waveform (a cue point). */
 export interface WaveformMarker {
   id: number;
@@ -47,6 +54,8 @@ interface AudioWaveformProps {
   laneHeight?: number;
   /** Marked instants, drawn as clickable lines that seek to them. */
   markers?: WaveformMarker[];
+  /** Who speaks when: those stretches are drawn in the speaker's colour. */
+  speakerSpans?: SpeakerSpan[];
   className?: string;
 }
 
@@ -58,8 +67,12 @@ const SPLIT_LANE_HEIGHT = 64;
 const LANE_GAP = 6;
 const UNPLAYED_COLOR = 'rgba(148, 163, 184, 0.5)';
 const PLAYED_COLOR = '#2563eb';
+// Played but nobody speaking, while the speakers have their colours: grey, not a speaker's blue.
+const PLAYED_SILENCE_COLOR = '#64748b';
 const PLAYHEAD_COLOR = '#1e40af';
 const MUTED_ALPHA = 0.25;
+/** How strong a speaker's colour is on the part not played yet. */
+const UNPLAYED_SPEAKER_ALPHA = 0.4;
 /** Fraction of the visible range one wheel notch pans. */
 const PAN_STEP_RATIO = 0.1;
 
@@ -92,6 +105,7 @@ export default function AudioWaveform({
   onPan,
   laneHeight,
   markers = [],
+  speakerSpans = [],
   className = '',
 }: AudioWaveformProps) {
   const { t } = useTranslation();
@@ -152,9 +166,32 @@ export default function AudioWaveform({
       ctx.beginPath();
       ctx.rect(0, 0, playedX, laneSize);
       ctx.clip();
-      ctx.fillStyle = PLAYED_COLOR;
+      ctx.fillStyle = speakerSpans.length > 0 ? PLAYED_SILENCE_COLOR : PLAYED_COLOR;
       drawPeakBars(ctx, lanePeaks, CANVAS_WIDTH, laneSize);
       ctx.restore();
+
+      // Each speaker's stretch redrawn in their colour (faint until played).
+      for (const s of speakerSpans) {
+        const x0 = ((Math.max(s.start, viewStart) - viewStart) / span) * CANVAS_WIDTH;
+        const x1 = ((Math.min(s.end, end) - viewStart) / span) * CANVAS_WIDTH;
+        if (!(x1 > x0)) continue;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x0, 0, x1 - x0, laneSize);
+        ctx.clip();
+        ctx.clearRect(x0, 0, x1 - x0, laneSize);
+        ctx.fillStyle = s.color;
+        const alpha = ctx.globalAlpha;
+        ctx.globalAlpha = alpha * UNPLAYED_SPEAKER_ALPHA;
+        drawPeakBars(ctx, lanePeaks, CANVAS_WIDTH, laneSize);
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.rect(x0, 0, Math.max(0, Math.min(x1, playedX) - x0), laneSize);
+        ctx.clip();
+        ctx.clearRect(x0, 0, x1 - x0, laneSize);
+        drawPeakBars(ctx, lanePeaks, CANVAS_WIDTH, laneSize);
+        ctx.restore();
+      }
 
       ctx.restore();
     });
@@ -182,6 +219,8 @@ export default function AudioWaveform({
     viewRatio,
     playheadVisible,
     mutedKey,
+    speakerSpans,
+    span,
   ]);
 
   const timeFromClientX = useCallback(

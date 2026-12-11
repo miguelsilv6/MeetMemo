@@ -9,7 +9,6 @@ TITLE = "Dados da chamada"
 
 # (label, summary field), in the order shown.
 FIELDS = (
-    ("Produto", "product_id"),
     ("Nº de produto do alvo", "target_product_number"),
     ("Tipo", "product_type"),
     ("Protocolo", "protocol"),
@@ -18,13 +17,12 @@ FIELDS = (
     ("Duração", "duration_seconds"),
     ("Atendida às", "answered_at"),
     ("De", "caller"),
+    ("De (IMEI)", "caller_imei"),
     ("Para", "callee"),
+    ("Para (IMEI)", "callee_imei"),
     ("Direção", "direction"),
     ("Caso", "case"),
-    ("Subcaso", "subcase"),
     ("Alvo", "target"),
-    ("Número do alvo", "target_number"),
-    ("ID da interceção", "interception_id"),
 )
 
 

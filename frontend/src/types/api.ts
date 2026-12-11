@@ -262,7 +262,10 @@ export interface CallRecordSummary {
   answered_at: string | null;
   direction: string | null;
   caller: string | null;
+  /** The caller's IMEI, check digit worked out ("De (IMEI)"); added when the record is read. */
+  caller_imei?: string | null;
   callee: string | null;
+  callee_imei?: string | null;
   recorded: string | null;
   end_reason: string | null;
   case: string | null;
@@ -296,7 +299,12 @@ export interface CallRecordDevice {
   kind: 'imei' | 'imei_no_check_digit' | 'imeisv';
   tac: string;
   serial: string;
-  /** Whether its Luhn check digit holds; null when it has none (14 digits, IMEISV). */
+  /** The first 14 digits and the check digit worked out from them (Luhn). */
+  full_imei: string;
+  check_digit: string;
+  /** The 15th digit as the file gives it (null for 14 digits or an IMEISV). */
+  given_check_digit: string | null;
+  /** Whether the file's 15th digit is the worked-out one; null when it has none. */
   check_digit_valid: boolean | null;
   software_version: string | null;
   brand: string | null;

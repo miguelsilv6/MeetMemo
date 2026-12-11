@@ -293,7 +293,9 @@
     "waveformCombinedHint": "One waveform for both channels mixed",
     "waveformSplit": "Separate channels",
     "waveformSplitHint": "One waveform per channel (L on top, R below)",
-    "pinnedPlayer": "Audio player (pinned)"
+    "pinnedPlayer": "Audio player (pinned)",
+    "speakerColors": "Speaker colours",
+    "speakerColorsHint": "Colour the waveform by speaker (the same colours as the transcript)"
   },
   "loadingScreen": {
     "connectionError": "Connection Error",
@@ -992,7 +994,9 @@
       "target": "Target",
       "target_number": "Target number",
       "interception_id": "Interception ID",
-      "interception_criterion": "Interception criterion"
+      "interception_criterion": "Interception criterion",
+      "caller_imei": "From (IMEI)",
+      "callee_imei": "To (IMEI)"
     },
     "groups": {
       "participants": "Participants",
@@ -1019,20 +1023,21 @@
       "brand": "Brand",
       "model": "Model",
       "checkDigit": "Check digit",
-      "valid": "valid",
-      "invalid": "invalid",
       "unknown": "Unknown (TAC not in the database)",
       "source": "Brand and model from the TAC (the first 8 digits) in the Osmocom TAC database, looked up on the server: the IMEI is not sent to anyone. The database does not have every model.",
       "kind": {
         "imei_no_check_digit": "IMEI without check digit",
         "imeisv": "IMEISV"
-      }
+      },
+      "computed": "{{digit}} (worked out)",
+      "matches": "{{digit}} (worked out; same as the file)",
+      "differs": "{{digit}} (worked out; the file has {{given}})",
+      "inFile": "In the file: {{imei}}"
     },
     "map": {
       "title": "Cell location",
       "label": "Map of the call's cells",
-      "estimate": "Estimated place of the call",
-      "legend": "Blue: the cell and the area its antenna covers (a 120° sector along its azimuth, up to {{reach}} km). Red: the estimated place of the call (the centre of that sector). It is an estimate: the file does not give the distance to the antenna. Map © OpenStreetMap contributors."
+      "legend": "Blue: the cell and the area its antenna covers (a 120° sector along its azimuth, up to {{reach}} km). Map © OpenStreetMap contributors."
     }
   },
   "processingInfo": {
