@@ -1476,9 +1476,19 @@ button.kanban-add-column:hover {
 
 /* Brand mark and sign-in screen, as in Auditus. */
 .header-bar {
-  min-height: 52px;
-  padding: 6px 0;
-  gap: 1rem;
+  min-height: 60px;
+  padding: 10px 0;
+  gap: 1.5rem;
+}
+
+/* The account (name, tokens, password, sign out) set apart from the page buttons. */
+.header-account {
+  padding-left: 1rem;
+  border-left: 1px solid var(--mm-border);
+}
+
+.header-account .header-tokens {
+  margin-right: 0.25rem;
 }
 
 .app-header {
