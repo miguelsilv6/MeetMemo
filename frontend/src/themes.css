@@ -34,16 +34,12 @@
   --mm-radius-lg: 12px;
   --mm-shadow-1: 0 1px 2px rgb(16 24 40 / 0.05), 0 1px 3px rgb(16 24 40 / 0.08);
   --mm-focus-ring: rgb(47 91 211 / 0.28);
-  --mm-font: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
-  --mm-font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Menlo, monospace;
 
   /* The design system's own variables, so its components follow the tokens above. */
   --sgds-primary: var(--mm-primary);
   --sgds-primary-rgb: 47, 91, 211;
   --sgds-success: var(--mm-success);
   --sgds-danger: var(--mm-danger);
-  --sgds-font-sans-serif: var(--mm-font);
-  --sgds-font-monospace: var(--mm-font-mono);
   --sgds-body-color: var(--mm-text);
   --sgds-body-color-rgb: 17, 24, 39;
   --sgds-border-color: var(--mm-border-strong);
