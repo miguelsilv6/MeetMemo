@@ -293,7 +293,9 @@
     "waveformCombinedHint": "One waveform for both channels mixed",
     "waveformSplit": "Separate channels",
     "waveformSplitHint": "One waveform per channel (L on top, R below)",
-    "pinnedPlayer": "Audio player (pinned)"
+    "pinnedPlayer": "Audio player (pinned)",
+    "speakerColors": "Speaker colours",
+    "speakerColorsHint": "Colour the waveform by speaker (the same colours as the transcript)"
   },
   "loadingScreen": {
     "connectionError": "Connection Error",

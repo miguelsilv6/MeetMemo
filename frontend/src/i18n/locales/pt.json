@@ -293,7 +293,9 @@
     "waveformCombinedHint": "Uma waveform com os dois canais misturados",
     "waveformSplit": "Canais separados",
     "waveformSplitHint": "Uma waveform por canal (E em cima, D em baixo)",
-    "pinnedPlayer": "Leitor de áudio (fixo)"
+    "pinnedPlayer": "Leitor de áudio (fixo)",
+    "speakerColors": "Cores dos interlocutores",
+    "speakerColorsHint": "Pinta a forma de onda com a cor de cada interlocutor (a mesma da transcrição)"
   },
   "loadingScreen": {
     "connectionError": "Erro de Ligação",

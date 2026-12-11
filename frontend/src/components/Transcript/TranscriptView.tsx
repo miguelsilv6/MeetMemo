@@ -16,6 +16,7 @@ import MeetingInfoSidebar from './MeetingInfoSidebar';
 import SaveStatus, { SaveStatusBadge } from './SaveStatus';
 import type { SaveState } from '../../hooks/useTranscriptSaver';
 import AudioPlayer from './AudioPlayer';
+import { getSpeakerColor } from '../../utils/speakerColors';
 import type { AudioPlayerHandle } from './AudioPlayer';
 import { formatTime } from '../../utils/timeFormat';
 import { findActiveSegmentIndex } from '../../utils/activeSegment';
@@ -141,6 +142,17 @@ export default function TranscriptView({
   const [pendingDeleteIndex, setPendingDeleteIndex] = useState<number | null>(null);
   const audioPlayerRef = useRef<AudioPlayerHandle | null>(null);
 
+  // The waveform coloured by who speaks, in the transcript's speaker colours.
+  const speakerSpans = useMemo(
+    () =>
+      (transcript?.segments ?? []).map((s) => ({
+        start: s.start,
+        end: s.end,
+        color: getSpeakerColor(s.speaker).bg,
+      })),
+    [transcript]
+  );
+
   const speakers = useMemo(
     () => [...new Set((transcript?.segments ?? []).map((s) => s.speaker))],
     [transcript]
@@ -233,6 +245,7 @@ export default function TranscriptView({
         jobId={jobId}
         onTimeUpdate={handleTimeUpdate}
         currentSegmentRef={audioPlayerRef}
+        speakerSpans={speakerSpans}
       />
       <Row>
         <Col lg={8} xl={9} className="transcript-main-col">
