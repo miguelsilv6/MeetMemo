@@ -603,7 +603,8 @@
         "user_unlimited_on": "Tokens ilimitados ativados",
         "user_unlimited_off": "Tokens ilimitados desativados",
         "expiry_job": "Expiração de áudio prolongada",
-        "expiry_project": "Expiração de projeto prolongada"
+        "expiry_project": "Expiração de projeto prolongada",
+        "tac_database_updated": "Base TAC atualizada"
       }
     },
     "users": {
@@ -737,6 +738,21 @@
         "http": "O servidor respondeu com o erro HTTP {{status}}.",
         "other": "Erro inesperado: {{detail}}"
       }
+    },
+    "tac": {
+      "title": "Base de dados TAC (IMEI → equipamento)",
+      "update": "Atualizar da Osmocom",
+      "updating": "A descarregar…",
+      "updated": "Base TAC atualizada. Os IMEI passam a ser consultados nesta versão.",
+      "failed": "Não foi possível atualizar: {{reason}}",
+      "source": "Origem",
+      "sources": {
+        "bundled": "Cópia incluída na aplicação",
+        "osmocom": "Descarregada da Osmocom"
+      },
+      "downloaded": "em {{when}}, por {{who}}",
+      "entries": "TACs",
+      "hint": "O servidor descarrega a base de {{url}} e verifica-a antes de a usar. A Osmocom só a disponibiliza por HTTP (sem cifra) e a base é comunitária, com poucas atualizações recentes. A atualização fica no registo de auditoria com o SHA-256 do ficheiro."
     }
   },
   "projects": {

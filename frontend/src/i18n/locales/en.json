@@ -603,7 +603,8 @@
         "user_unlimited_on": "Unlimited tokens turned on",
         "user_unlimited_off": "Unlimited tokens turned off",
         "expiry_job": "Audio expiry extended",
-        "expiry_project": "Project expiry extended"
+        "expiry_project": "Project expiry extended",
+        "tac_database_updated": "TAC database updated"
       }
     },
     "users": {
@@ -737,6 +738,21 @@
         "http": "The server answered with HTTP error {{status}}.",
         "other": "Unexpected error: {{detail}}"
       }
+    },
+    "tac": {
+      "title": "TAC database (IMEI → handset)",
+      "update": "Update from Osmocom",
+      "updating": "Downloading…",
+      "updated": "TAC database updated. IMEIs are now looked up in this version.",
+      "failed": "Could not update: {{reason}}",
+      "source": "Source",
+      "sources": {
+        "bundled": "Copy shipped with the application",
+        "osmocom": "Downloaded from Osmocom"
+      },
+      "downloaded": "on {{when}}, by {{who}}",
+      "entries": "TACs",
+      "hint": "The server downloads the database from {{url}} and checks it before using it. Osmocom only serves it over HTTP (unencrypted), and the database is community-maintained, with few recent updates. The update is recorded in the audit trail with the file's SHA-256."
     }
   },
   "projects": {
