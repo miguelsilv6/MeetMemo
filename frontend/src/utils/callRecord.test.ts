@@ -83,23 +83,18 @@ describe('cellSites and cellCoverage', () => {
     ]);
   });
 
-  it('estimates the call inside the sector, towards the azimuth', () => {
+  it('covers a sector towards the azimuth', () => {
     const [site] = cellSites([cell('Célula Inicial')]);
-    const { area, estimate } = cellCoverage(site);
+    const area = cellCoverage(site);
     expect(area).toHaveLength(14); // the cell and 13 points of the arc
-    // 210°: south-west of the cell, about 551 m away (the sector's centroid).
-    expect(estimate[0]).toBeLessThan(site.lat);
-    expect(estimate[1]).toBeLessThan(site.lon);
-    const metres = Math.hypot(
-      (estimate[0] - site.lat) * 111195,
-      (estimate[1] - site.lon) * 111195 * Math.cos((site.lat * Math.PI) / 180)
-    );
-    expect(metres).toBeGreaterThan(540);
-    expect(metres).toBeLessThan(560);
+    // 210°: the arc's middle point is south-west of the cell.
+    const [lat, lon] = (area as [number, number][])[7];
+    expect(lat).toBeLessThan(site.lat);
+    expect(lon).toBeLessThan(site.lon);
   });
 
-  it('puts the estimate on a cell with no azimuth', () => {
+  it('has no sector for a cell with no azimuth', () => {
     const [site] = cellSites([cell('Célula Inicial', { Feixe_da_célula: '' })]);
-    expect(cellCoverage(site)).toEqual({ area: null, estimate: [site.lat, site.lon] });
+    expect(cellCoverage(site)).toBeNull();
   });
 });

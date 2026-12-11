@@ -43,7 +43,6 @@ const SIDEBAR_FIELDS: (keyof CallRecordSummary)[] = [
 
 /** The summary fields of the details, in order. */
 const DETAIL_FIELDS: (keyof CallRecordSummary)[] = [
-  'product_id',
   'target_product_number',
   'product_type',
   'product_subtype',
@@ -60,15 +59,12 @@ const DETAIL_FIELDS: (keyof CallRecordSummary)[] = [
   'recorded',
   'end_reason',
   'case',
-  'subcase',
   'target',
-  'target_number',
-  'interception_id',
   'interception_criterion',
 ];
 
 // The summary's phone numbers, shown without the Portuguese country code.
-const PHONE_FIELDS = new Set<keyof CallRecordSummary>(['caller', 'callee', 'target_number']);
+const PHONE_FIELDS = new Set<keyof CallRecordSummary>(['caller', 'callee']);
 
 function value(summary: CallRecordSummary, key: keyof CallRecordSummary): string | null {
   if (key === 'duration_seconds') return formatCallDuration(summary.duration_seconds);

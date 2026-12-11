@@ -1035,8 +1035,7 @@
     "map": {
       "title": "Localização da célula",
       "label": "Mapa das células da chamada",
-      "estimate": "Local estimado da chamada",
-      "legend": "Azul: a célula e a área que a sua antena cobre (setor de 120° no azimute, até {{reach}} km). Vermelho: o local estimado da chamada (o centro desse setor). É uma estimativa: o ficheiro não indica a distância à antena. Mapa © colaboradores do OpenStreetMap."
+      "legend": "Azul: a célula e a área que a sua antena cobre (setor de 120° no azimute, até {{reach}} km). Mapa © colaboradores do OpenStreetMap."
     }
   },
   "processingInfo": {

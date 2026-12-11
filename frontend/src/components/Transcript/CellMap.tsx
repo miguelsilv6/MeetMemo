@@ -17,8 +17,8 @@ function asText(text: string): HTMLElement {
 }
 
 /**
- * An OpenStreetMap map of the cells a call went through: each cell, the area
- * its antenna covers, and the estimated place of the call in it.
+ * An OpenStreetMap map of the cells a call went through: each cell and the area
+ * its antenna covers.
  */
 export default function CellMap({ sites }: { sites: CellSite[] }) {
   const { t } = useTranslation();
@@ -30,7 +30,7 @@ export default function CellMap({ sites }: { sites: CellSite[] }) {
     L.tileLayer(TILES, { attribution: ATTRIBUTION, maxZoom: 19 }).addTo(map);
     const bounds = L.latLngBounds([]);
     for (const site of sites) {
-      const { area, estimate } = cellCoverage(site);
+      const area = cellCoverage(site);
       const cell = L.circleMarker([site.lat, site.lon], { radius: 7, color: '#0d6efd' });
       cell.bindTooltip(
         asText(
@@ -49,9 +49,6 @@ export default function CellMap({ sites }: { sites: CellSite[] }) {
             fillOpacity: 0.12,
           });
       coverage.addTo(map);
-      L.circleMarker(estimate, { radius: 6, color: '#dc3545', fillOpacity: 0.9 })
-        .bindTooltip(asText(t('callRecord.map.estimate')))
-        .addTo(map);
       bounds.extend(coverage.getBounds());
     }
     map.fitBounds(bounds, { padding: [20, 20] });

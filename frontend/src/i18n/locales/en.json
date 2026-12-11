@@ -1035,8 +1035,7 @@
     "map": {
       "title": "Cell location",
       "label": "Map of the call's cells",
-      "estimate": "Estimated place of the call",
-      "legend": "Blue: the cell and the area its antenna covers (a 120° sector along its azimuth, up to {{reach}} km). Red: the estimated place of the call (the centre of that sector). It is an estimate: the file does not give the distance to the antenna. Map © OpenStreetMap contributors."
+      "legend": "Blue: the cell and the area its antenna covers (a 120° sector along its azimuth, up to {{reach}} km). Map © OpenStreetMap contributors."
     }
   },
   "processingInfo": {

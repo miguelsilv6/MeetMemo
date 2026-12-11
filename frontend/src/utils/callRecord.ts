@@ -98,21 +98,14 @@ function offset(lat: number, lon: number, bearing: number, distance: number): [n
 }
 
 /**
- * The area a sector cell covers (a 120° wedge of CELL_REACH_M along its
- * azimuth) and the estimated place of the call: the wedge's centroid. A cell
- * with no azimuth covers a circle, and the estimate is the cell itself.
+ * The area a sector cell covers: a 120° wedge of CELL_REACH_M along its
+ * azimuth (null for a cell with no azimuth, which covers a circle).
  */
-export function cellCoverage(site: CellSite): {
-  area: [number, number][] | null;
-  estimate: [number, number];
-} {
-  if (site.azimuth === null) return { area: null, estimate: [site.lat, site.lon] };
+export function cellCoverage(site: CellSite): [number, number][] | null {
+  if (site.azimuth === null) return null;
   const area: [number, number][] = [[site.lat, site.lon]];
   for (let step = -SECTOR_HALF_WIDTH; step <= SECTOR_HALF_WIDTH; step += 10) {
     area.push(offset(site.lat, site.lon, site.azimuth + step, CELL_REACH_M));
   }
-  // Centroid of a circular sector of half-angle α: 2·r·sin(α) / (3·α) from its apex.
-  const alpha = (SECTOR_HALF_WIDTH * Math.PI) / 180;
-  const centroid = (2 * CELL_REACH_M * Math.sin(alpha)) / (3 * alpha);
-  return { area, estimate: offset(site.lat, site.lon, site.azimuth, centroid) };
+  return area;
 }

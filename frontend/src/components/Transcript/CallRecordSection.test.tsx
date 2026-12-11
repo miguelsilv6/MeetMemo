@@ -63,7 +63,10 @@ describe('CallRecordSection', () => {
     fireEvent.click(await screen.findByRole('button', { name: /See all the data/ }));
     const details = await screen.findByTestId('call-record-details');
     expect(within(row(details, 'Case')).getByText('00000-25.0JGLSB')).toBeInTheDocument();
-    expect(within(row(details, 'Interception ID')).getByText('147277040')).toBeInTheDocument();
+    // Not among the fields shown (still under "Every field of the file").
+    for (const hidden of ['Product', 'Subcase', 'Target number', 'Interception ID']) {
+      expect(within(details).queryByRole('rowheader', { name: hidden })).toBeNull();
+    }
     for (const group of ['Participants', 'Cells', 'Events']) {
       expect(within(details).getByText(group)).toBeInTheDocument();
     }
