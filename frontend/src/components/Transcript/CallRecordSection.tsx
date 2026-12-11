@@ -32,7 +32,9 @@ const GROUPS = [
 /** The summary fields the sidebar shows, in order (the rest are in the details). */
 const SIDEBAR_FIELDS: (keyof CallRecordSummary)[] = [
   'caller',
+  'caller_imei',
   'callee',
+  'callee_imei',
   'start',
   'end',
   'duration_seconds',
@@ -52,7 +54,9 @@ const DETAIL_FIELDS: (keyof CallRecordSummary)[] = [
   'answered_at',
   'direction',
   'caller',
+  'caller_imei',
   'callee',
+  'callee_imei',
   'recorded',
   'end_reason',
   'case',
@@ -82,8 +86,11 @@ function DeviceTable({ devices }: { devices: CallRecordDevice[] }) {
   const { t } = useTranslation();
   const check = (device: CallRecordDevice) =>
     device.check_digit_valid === null
-      ? '—'
-      : t(device.check_digit_valid ? 'callRecord.devices.valid' : 'callRecord.devices.invalid');
+      ? t('callRecord.devices.computed', { digit: device.check_digit })
+      : t(device.check_digit_valid ? 'callRecord.devices.matches' : 'callRecord.devices.differs', {
+          digit: device.check_digit,
+          given: device.given_check_digit,
+        });
   return (
     <div className="table-responsive mb-1">
       <table className="table table-sm small mb-0">
@@ -100,7 +107,12 @@ function DeviceTable({ devices }: { devices: CallRecordDevice[] }) {
           {devices.map((device) => (
             <tr key={device.imei}>
               <td>
-                {device.imei}
+                {device.full_imei}
+                {device.full_imei !== device.imei && (
+                  <div className="text-muted">
+                    {t('callRecord.devices.inFile', { imei: device.imei })}
+                  </div>
+                )}
                 {device.kind !== 'imei' && (
                   <span className="text-muted">
                     {' '}

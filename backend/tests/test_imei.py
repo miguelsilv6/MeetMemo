@@ -42,3 +42,45 @@ def test_imeis_are_found_as_attributes_or_typed_participants():
         ],
     }
     assert [d["imei"] for d in devices(data)] == [IMEI, "490154203237518"]
+
+
+def test_the_check_digit_is_worked_out_before_the_lookup():
+    from services.imei import check_digit
+    assert check_digit("49015420323751") == "8"
+    # Sent with a 0 in place of its check digit, as networks often do: still the Oppo N1.
+    info = analyse_imei("356759041234560")
+    assert (info["full_imei"], info["check_digit"], info["given_check_digit"]) == (
+        IMEI, "9", "0"
+    )
+    assert info["check_digit_valid"] is False
+    assert (info["brand"], info["model"]) == ("Oppo", "N1")
+    short = analyse_imei("35675904123456")  # 14 digits, without one
+    assert (short["full_imei"], short["check_digit_valid"]) == (IMEI, None)
+
+
+def _record(de, para, participants=()):
+    return {
+        "attributes": {"De": de, "Para": para},
+        "summary": {"caller": de, "callee": para},
+        "elements": [{"tag": "Participantes_do_produto", "attributes": p} for p in participants],
+    }
+
+
+def test_the_caller_and_callee_imeis():
+    from services.imei import summary_with_imeis
+    participants = [
+        {"Tipo_de_participante": "1", "Tipo_de_dados_do_participante": "MSISDN",
+         "Identificador_do_participante": "351912052349"},
+        {"Tipo_de_participante": "1", "Tipo_de_dados_do_participante": "IMEI",
+         "Identificador_do_participante": "35675904123456"},
+        {"Tipo_de_participante": "2", "Tipo_de_dados_do_participante": "MSISDN",
+         "Identificador_do_participante": "351915592482"},
+    ]
+    summary = summary_with_imeis(_record("351912052349", "+351915592482", participants))
+    assert summary["caller"] == "351912052349" and summary["caller_imei"] == IMEI
+    assert summary["callee"] == "+351915592482" and summary["callee_imei"] is None
+
+    # The IMEI is the Para itself: shown as "Para (IMEI)", not as a number.
+    summary = summary_with_imeis(_record("351912052349", "356759041234560"))
+    assert (summary["callee"], summary["callee_imei"]) == (None, IMEI)
+    assert summary["caller_imei"] is None

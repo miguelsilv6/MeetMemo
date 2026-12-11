@@ -23,7 +23,7 @@ from services.call_record import (
     parse_call_record,
     sha256,
 )
-from services.imei import devices
+from services.imei import devices, summary_with_imeis
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +40,7 @@ def _with_match(record: dict, job: dict) -> dict:
     return {
         **record,
         "guid_matches_audio": guid_matches_audio(guid, job["file_name"]),
+        "data": {**data, "summary": summary_with_imeis(data)} if data else data,
         "devices": devices(data),
     }
 

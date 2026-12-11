@@ -156,3 +156,13 @@ def test_portuguese_numbers_lose_their_country_code_only():
     assert [national_number(n) for n in ("+34612345678", "35191205", "911111", None)] == [
         "+34612345678", "35191205", "911111", None
     ]
+
+
+def test_the_caller_and_callee_imeis_have_lines_of_their_own():
+    lines = call_record_lines({"caller": "351912052349", "caller_imei": "356759041234569",
+                               "callee_imei": "490154203237518"})
+    assert lines == [
+        ("De", "912052349"),
+        ("De (IMEI)", "356759041234569"),
+        ("Para (IMEI)", "490154203237518"),
+    ]

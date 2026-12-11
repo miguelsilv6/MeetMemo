@@ -24,6 +24,7 @@ from repositories.call_record_repository import CallRecordRepository, summary_co
 from repositories.export_repository import ExportRepository
 from repositories.job_repository import JobRepository
 from services.export_service import ExportService
+from services.imei import summary_with_imeis
 from services.summary_service import SummaryService
 from utils.file_utils import get_transcript_path
 from utils.formatters import format_transcript_for_llm
@@ -110,7 +111,7 @@ async def _process_export_job_task(  # pylint: disable=too-many-arguments,too-ma
         file_ext: str
 
         record = await CallRecordRepository().get(job_uuid)
-        call_record = record["data"].get("summary") if record else None
+        call_record = summary_with_imeis(record["data"]) if record else None
 
         if export_type == 'markdown':
             file_buffer = export_service.generate_summary_markdown_export(

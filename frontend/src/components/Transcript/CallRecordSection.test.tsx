@@ -81,16 +81,19 @@ describe('CallRecordSection', () => {
     );
   });
 
-  it('shows the handset its IMEI names', async () => {
+  it('shows the handset its IMEI names, with the check digit worked out', async () => {
     vi.mocked(api.getCallRecord).mockResolvedValue({
       ...CALL_RECORD,
       devices: [
         {
-          imei: '356759041234569',
+          imei: '356759041234560',
           kind: 'imei',
+          full_imei: '356759041234569',
+          check_digit: '9',
+          given_check_digit: '0',
           tac: '35675904',
           serial: '123456',
-          check_digit_valid: true,
+          check_digit_valid: false,
           software_version: null,
           brand: 'Oppo',
           model: 'N1',
@@ -103,7 +106,22 @@ describe('CallRecordSection', () => {
     fireEvent.click(await screen.findByRole('button', { name: /See all the data/ }));
     const details = await screen.findByTestId('call-record-details');
     const device = within(details).getByText('356759041234569').closest('tr') as HTMLElement;
-    expect(device).toHaveTextContent('35675904OppoN1valid');
+    expect(device).toHaveTextContent('In the file: 356759041234560');
+    expect(device).toHaveTextContent('35675904OppoN19 (worked out; the file has 0)');
+  });
+
+  it('gives the caller’s IMEI a line of its own', async () => {
+    vi.mocked(api.getCallRecord).mockResolvedValue({
+      ...CALL_RECORD,
+      data: {
+        ...CALL_RECORD.data,
+        summary: { ...CALL_RECORD.data.summary, caller_imei: '356759041234569' },
+      },
+    });
+    render(<CallRecordSection jobId="job1" />);
+
+    const line = (await screen.findByText('From (IMEI)')).parentElement as HTMLElement;
+    expect(line).toHaveTextContent('356759041234569');
   });
 
   it('warns when the file is not this audio’s', async () => {

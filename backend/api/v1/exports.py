@@ -21,6 +21,7 @@ from models import ExportRequest
 from repositories.call_record_repository import CallRecordRepository, summary_context
 from repositories.job_repository import JobRepository
 from services.export_service import ExportService
+from services.imei import summary_with_imeis
 from services.summary_service import SummaryService
 from utils.formatters import format_transcript_for_llm
 
@@ -107,7 +108,7 @@ async def _get_summary_content(
 async def _call_summary(records: CallRecordRepository, job_uuid: str):
     """The main fields of the audio's call record (None without one), for the export."""
     record = await records.get(job_uuid)
-    return record["data"].get("summary") if record else None
+    return summary_with_imeis(record["data"]) if record else None
 
 
 @router.post("/jobs/{uuid}/exports/markdown", status_code=200)
