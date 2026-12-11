@@ -48,8 +48,8 @@ describe('initializeSpeakerColors', () => {
 
   it('gives the two speakers of a call clearly different colors (indigo and cyan)', () => {
     initializeSpeakerColors(lines('SPEAKER_00', 'SPEAKER_01', 'SPEAKER_00'));
-    expect(getSpeakerColor('SPEAKER_00').bg).toBe('#3b5bdb');
-    expect(getSpeakerColor('SPEAKER_01').bg).toBe('#0c8599');
+    expect(getSpeakerColor('SPEAKER_00').bg).toBe('#1c64d6');
+    expect(getSpeakerColor('SPEAKER_01').bg).toBe('#c2410c');
   });
 
   it('never gives two speakers the same color, whatever their names', () => {

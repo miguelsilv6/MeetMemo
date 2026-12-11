@@ -159,7 +159,7 @@ describe('AudioPlayer speed, zoom and shortcuts', () => {
   });
 
   it('colours the waveform by speaker, and turns that off and on', async () => {
-    const spans = [{ start: 0, end: 30, color: '#3b5bdb' }];
+    const spans = [{ start: 0, end: 30, color: '#1c64d6' }];
     await renderLoaded(120, spans);
     const toggle = screen.getByRole('button', { name: /Speaker colours/ });
     expect(toggle).toHaveAttribute('aria-pressed', 'true');

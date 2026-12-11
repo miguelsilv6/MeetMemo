@@ -67,6 +67,8 @@ const SPLIT_LANE_HEIGHT = 64;
 const LANE_GAP = 6;
 const UNPLAYED_COLOR = 'rgba(148, 163, 184, 0.5)';
 const PLAYED_COLOR = '#2563eb';
+// Played but nobody speaking, while the speakers have their colours: grey, not a speaker's blue.
+const PLAYED_SILENCE_COLOR = '#64748b';
 const PLAYHEAD_COLOR = '#1e40af';
 const MUTED_ALPHA = 0.25;
 /** How strong a speaker's colour is on the part not played yet. */
@@ -164,7 +166,7 @@ export default function AudioWaveform({
       ctx.beginPath();
       ctx.rect(0, 0, playedX, laneSize);
       ctx.clip();
-      ctx.fillStyle = PLAYED_COLOR;
+      ctx.fillStyle = speakerSpans.length > 0 ? PLAYED_SILENCE_COLOR : PLAYED_COLOR;
       drawPeakBars(ctx, lanePeaks, CANVAS_WIDTH, laneSize);
       ctx.restore();
 
