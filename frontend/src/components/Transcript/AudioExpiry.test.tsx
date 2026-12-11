@@ -53,5 +53,7 @@ describe('AudioExpiry', () => {
     await waitFor(() => expect(adminApi.extendJobExpiry).toHaveBeenCalled());
     expect(vi.mocked(adminApi.extendJobExpiry).mock.calls[0][0]).toBe('j1');
     expect(await screen.findByText(formatDateTime(later, 'en'))).toBeInTheDocument();
+    // Let the window finish closing: its transition timer must not outlive the test's document.
+    await waitFor(() => expect(screen.queryByText('Extend expiry — call.wav')).toBeNull());
   });
 });
