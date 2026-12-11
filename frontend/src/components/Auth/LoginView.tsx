@@ -1,18 +1,21 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Alert, Button, Card, Form } from '@govtechsg/sgds-react';
-import { LogIn } from 'lucide-react';
+import { Alert, Button, Form } from '@govtechsg/sgds-react';
 import { useTranslation } from 'react-i18next';
+import LanguageSwitcher from '../LanguageSwitcher';
 import { login } from '../../services/authApi';
 import type { ApiError } from '../../types/api';
 import type { Me } from '../../types/auth';
 
 interface LoginViewProps {
   onSignedIn: (me: Me) => void;
+  /** A problem reaching the session, shown above the form. */
+  notice?: string | null;
 }
 
-/** Sign-in for user accounts (created by the administrator; there is no sign-up). */
-export default function LoginView({ onSignedIn }: LoginViewProps) {
+/** Sign-in for user accounts (created by the administrator; there is no sign-up):
+ *  a brand panel beside the form, as in Auditus. */
+export default function LoginView({ onSignedIn, notice = null }: LoginViewProps) {
   const { t } = useTranslation();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -38,12 +41,35 @@ export default function LoginView({ onSignedIn }: LoginViewProps) {
   };
 
   return (
-    <Card className="auth-card mx-auto">
-      <Card.Header>
-        <h1 className="h5 mb-0">{t('auth.login.title')}</h1>
-      </Card.Header>
-      <Card.Body>
-        <p className="text-muted small">{t('auth.login.intro')}</p>
+    <div className="login-screen">
+      <section className="login-brand">
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true" />
+          {t('app.name')}
+        </div>
+        <div>
+          <p className="login-lead">{t('auth.login.lead')}</p>
+          <ul>
+            <li>{t('auth.login.point1')}</li>
+            <li>{t('auth.login.point2')}</li>
+            <li>{t('auth.login.point3')}</li>
+          </ul>
+        </div>
+        <p className="small login-restricted">{t('auth.login.restricted')}</p>
+      </section>
+      <section className="login-form">
+        <div className="login-language">
+          <LanguageSwitcher />
+        </div>
+        <div>
+          <h1>{t('auth.login.heading')}</h1>
+          <p className="login-subtitle">{t('auth.login.intro')}</p>
+        </div>
+        {notice && (
+          <Alert show variant="danger" role="alert">
+            {notice}
+          </Alert>
+        )}
         {error && (
           <Alert show variant="danger" role="alert">
             {error}
@@ -71,11 +97,10 @@ export default function LoginView({ onSignedIn }: LoginViewProps) {
             />
           </Form.Group>
           <Button type="submit" variant="primary" className="w-100" disabled={submitting}>
-            <LogIn size={16} className="me-2" />
             {submitting ? t('auth.login.submitting') : t('auth.login.submit')}
           </Button>
         </Form>
-      </Card.Body>
-    </Card>
+      </section>
+    </div>
   );
 }

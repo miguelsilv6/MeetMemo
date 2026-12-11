@@ -1474,6 +1474,135 @@ button.kanban-add-column:hover {
   max-width: 440px;
 }
 
+/* Brand mark and sign-in screen, as in Auditus. */
+.header-bar {
+  min-height: 52px;
+  padding: 6px 0;
+  gap: 1rem;
+}
+
+.app-header {
+  box-shadow: var(--mm-shadow-1);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.brand-mark {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, var(--mm-primary), var(--mm-primary-hover));
+  box-shadow: inset 0 0 0 5px var(--mm-surface);
+  outline: 2px solid var(--mm-primary);
+  outline-offset: -2px;
+}
+
+.brand-tagline {
+  font-weight: 400;
+  letter-spacing: 0;
+  font-size: 13px;
+  color: var(--mm-text-muted);
+  padding-left: 10px;
+  border-left: 1px solid var(--mm-border);
+}
+
+@media (max-width: 767.98px) {
+  .brand-tagline {
+    display: none;
+  }
+}
+
+.login-screen {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 460px);
+}
+
+.login-brand {
+  background: radial-gradient(
+    120% 90% at 0% 0%,
+    color-mix(in srgb, var(--mm-primary) 35%, var(--mm-brand-bg)),
+    var(--mm-brand-bg)
+  );
+  color: var(--mm-brand-text);
+  padding: 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.login-brand .brand-mark {
+  box-shadow: inset 0 0 0 5px var(--mm-brand-bg);
+}
+
+.login-lead {
+  font-size: 26px;
+  line-height: 1.25;
+  max-width: 30ch;
+  font-weight: 500;
+  margin: 0;
+}
+
+.login-brand ul {
+  padding-left: 18px;
+  margin: 18px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 46ch;
+  color: color-mix(in srgb, var(--mm-brand-text) 75%, transparent);
+}
+
+.login-restricted {
+  margin: 0;
+  color: color-mix(in srgb, var(--mm-brand-text) 55%, transparent);
+}
+
+.login-form {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+  padding: 48px 40px;
+  background: var(--mm-surface);
+}
+
+.login-form h1 {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  margin: 0;
+}
+
+.login-subtitle {
+  color: var(--mm-text-muted);
+  margin: 4px 0 0;
+}
+
+.login-language {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+
+@media (max-width: 860px) {
+  .login-screen {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .login-brand {
+    display: none;
+  }
+}
+
 .header-account-name {
   display: inline-flex;
   align-items: center;

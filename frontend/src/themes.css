@@ -1,26 +1,152 @@
-/* MeetMemo colour tokens (the app has a single, light theme) */
+/* MeetMemo colour tokens, aligned with the Auditus look: slate neutrals, one blue
+   accent, semantic states kept apart from the accent (the app has a single, light theme). */
 :root {
-  --mm-bg: #f8fafc;
-  --mm-bg-subtle: #f8f9fa;
+  --mm-bg: #f4f6fa;
+  --mm-bg-subtle: #f1f4f9;
   --mm-surface: #ffffff;
-  --mm-surface-hover: #f8f9fa;
-  --mm-border: #dee2e6;
-  --mm-text: #212529;
-  --mm-text-muted: #6c757d;
+  --mm-surface-hover: #f1f4f9;
+  --mm-border: #e1e6ee;
+  --mm-border-strong: #c5cdd9;
+  --mm-text: #111827;
+  --mm-text-muted: #566173;
   --mm-header-bg: #ffffff;
-  --mm-footer-bg: #f8f9fa;
+  --mm-footer-bg: #f4f6fa;
 
   /* Primary accent */
-  --mm-primary: #0d6efd;
-  --mm-primary-hover: #0056d6;
-  --mm-primary-subtle: #e7f1ff;
+  --mm-primary: #2f5bd3;
+  --mm-primary-hover: #2347ab;
+  --mm-primary-subtle: #e8eefc;
 
   /* Semantic */
-  --mm-success: #198754;
-  --mm-danger: #dc3545;
-  --mm-warning: #ffc107;
+  --mm-success: #177245;
+  --mm-danger: #b42318;
+  --mm-warning: #965a00;
   /* Lines the speech model was unsure of (check them against the audio). */
-  --mm-low-confidence-bg: #fff8e6;
+  --mm-low-confidence-bg: #fdf1dc;
   --mm-low-confidence-border: #f59e0b;
-  --mm-info: #0dcaf0;
+  --mm-info: #0f71bb;
+
+  /* Brand panel of the sign-in screen */
+  --mm-brand-bg: #0f1b33;
+  --mm-brand-text: #dbe4f5;
+
+  --mm-radius: 8px;
+  --mm-radius-lg: 12px;
+  --mm-shadow-1: 0 1px 2px rgb(16 24 40 / 0.05), 0 1px 3px rgb(16 24 40 / 0.08);
+  --mm-focus-ring: rgb(47 91 211 / 0.28);
+  --mm-font: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  --mm-font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Menlo, monospace;
+
+  /* The design system's own variables, so its components follow the tokens above. */
+  --sgds-primary: var(--mm-primary);
+  --sgds-primary-rgb: 47, 91, 211;
+  --sgds-success: var(--mm-success);
+  --sgds-danger: var(--mm-danger);
+  --sgds-font-sans-serif: var(--mm-font);
+  --sgds-font-monospace: var(--mm-font-mono);
+  --sgds-body-color: var(--mm-text);
+  --sgds-body-color-rgb: 17, 24, 39;
+  --sgds-border-color: var(--mm-border-strong);
+  --sgds-border-radius: var(--mm-radius);
+  --sgds-border-radius-sm: 6px;
+  --sgds-border-radius-lg: var(--mm-radius-lg);
+  --sgds-link-color: var(--mm-primary);
+  --sgds-link-hover-color: var(--mm-primary-hover);
+}
+
+.btn-primary {
+  --sgds-btn-bg: var(--mm-primary);
+  --sgds-btn-border-color: var(--mm-primary);
+  --sgds-btn-hover-bg: var(--mm-primary-hover);
+  --sgds-btn-hover-border-color: var(--mm-primary-hover);
+  --sgds-btn-active-bg: var(--mm-primary-hover);
+  --sgds-btn-active-border-color: var(--mm-primary-hover);
+  --sgds-btn-disabled-bg: var(--mm-primary);
+  --sgds-btn-disabled-border-color: var(--mm-primary);
+  --sgds-btn-focus-shadow-rgb: 47, 91, 211;
+}
+
+.btn-outline-primary {
+  --sgds-btn-color: var(--mm-primary);
+  --sgds-btn-border-color: var(--mm-border-strong);
+  --sgds-btn-hover-color: var(--mm-primary);
+  --sgds-btn-hover-bg: var(--mm-primary-subtle);
+  --sgds-btn-hover-border-color: var(--mm-primary);
+  --sgds-btn-active-color: var(--mm-primary);
+  --sgds-btn-active-bg: var(--mm-primary-subtle);
+  --sgds-btn-active-border-color: var(--mm-primary);
+  --sgds-btn-disabled-color: var(--mm-primary);
+  --sgds-btn-disabled-border-color: var(--mm-border-strong);
+  --sgds-btn-focus-shadow-rgb: 47, 91, 211;
+}
+
+.btn {
+  font-weight: 500;
+  border-radius: var(--mm-radius);
+}
+
+.card {
+  border-color: var(--mm-border);
+  border-radius: var(--mm-radius-lg);
+  box-shadow: var(--mm-shadow-1);
+}
+
+.card > .card-header:first-child {
+  background: var(--mm-surface);
+  border-bottom-color: var(--mm-border);
+  border-radius: var(--mm-radius-lg) var(--mm-radius-lg) 0 0;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--mm-primary);
+  box-shadow: 0 0 0 3px var(--mm-focus-ring);
+}
+
+.form-check-input:checked {
+  background-color: var(--mm-primary);
+  border-color: var(--mm-primary);
+}
+
+.form-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mm-text-muted);
+}
+
+:focus-visible {
+  outline-color: var(--mm-primary);
+}
+
+::selection {
+  background: var(--mm-primary-subtle);
+}
+
+/* Plain buttons are neutral, as in Auditus; the accent is kept for the main action. */
+.btn-outline-secondary {
+  --sgds-btn-color: var(--mm-text);
+  --sgds-btn-bg: var(--mm-surface);
+  --sgds-btn-border-color: var(--mm-border-strong);
+  --sgds-btn-hover-color: var(--mm-text);
+  --sgds-btn-hover-bg: var(--mm-surface-hover);
+  --sgds-btn-hover-border-color: var(--mm-text-muted);
+  --sgds-btn-active-color: var(--mm-text);
+  --sgds-btn-active-bg: var(--mm-surface-hover);
+  --sgds-btn-active-border-color: var(--mm-text-muted);
+  --sgds-btn-disabled-color: var(--mm-text-muted);
+  --sgds-btn-disabled-border-color: var(--mm-border);
+  box-shadow: var(--mm-shadow-1);
+}
+
+.form-control,
+.form-select {
+  border-color: var(--mm-border-strong);
+  border-radius: var(--mm-radius);
+}
+
+.form-control:not(textarea),
+.form-select {
+  min-height: 38px;
+  padding-top: 6px;
+  padding-bottom: 6px;
 }

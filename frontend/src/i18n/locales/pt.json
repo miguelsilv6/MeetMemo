@@ -861,7 +861,13 @@
       "submit": "Entrar",
       "submitting": "A entrar…",
       "invalid": "Utilizador ou palavra-passe inválidos.",
-      "tooMany": "Demasiadas tentativas falhadas. Tenta novamente daqui a alguns minutos."
+      "tooMany": "Demasiadas tentativas falhadas. Tenta novamente daqui a alguns minutos.",
+      "heading": "Entrar",
+      "lead": "Transcrição e resumo de comunicações intercetadas, com o processamento no próprio servidor.",
+      "point1": "A transcrição e a identificação de interlocutores correm neste servidor.",
+      "point2": "Os projetos juntam os áudios e os registos de chamada (TranslatedPRI.xml) de cada processo.",
+      "point3": "As ações de administração ficam no registo de auditoria.",
+      "restricted": "Uso restrito a pessoal autorizado."
     },
     "forcedChange": {
       "title": "Escolhe uma nova palavra-passe",

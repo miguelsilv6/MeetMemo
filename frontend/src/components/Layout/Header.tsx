@@ -1,5 +1,5 @@
 import { Badge, Button, Container } from '@govtechsg/sgds-react';
-import { FileText, FolderOpen, KeyRound, LogOut, Shield, UserRound } from 'lucide-react';
+import { FolderOpen, KeyRound, LogOut, Shield, UserRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from '../LanguageSwitcher';
 import type { Me } from '../../types/auth';
@@ -30,17 +30,11 @@ export default function Header({
   return (
     <div className="app-header">
       <Container>
-        <div className="d-flex align-items-center justify-content-between py-3">
-          <div
-            className="d-flex align-items-center gap-3"
-            style={{ cursor: 'pointer' }}
-            onClick={onStartNewMeeting}
-          >
-            <FileText size={32} className="text-primary" />
-            <div>
-              <h4 className="mb-0">{t('app.name')}</h4>
-              <small className="text-muted">{t('app.tagline')}</small>
-            </div>
+        <div className="d-flex align-items-center justify-content-between header-bar">
+          <div className="brand" style={{ cursor: 'pointer' }} onClick={onStartNewMeeting}>
+            <span className="brand-mark" aria-hidden="true" />
+            {t('app.name')}
+            <span className="brand-tagline">{t('app.tagline')}</span>
           </div>
           <div className="d-flex align-items-center gap-2">
             {onOpenProjects && (

@@ -374,6 +374,15 @@ function App() {
   }
 
   // Everything, the admin panel included, needs a signed-in account.
+  if (!signedIn && session.state.status !== 'loading' && !me?.must_change_password) {
+    return (
+      <LoginView
+        onSignedIn={handleSignedIn}
+        notice={session.state.status === 'error' ? session.state.message : null}
+      />
+    );
+  }
+  // Still loading the session, or a temporary password to replace.
   if (!signedIn) {
     return (
       <div className="app">
@@ -381,7 +390,7 @@ function App() {
         <Container className="py-5">
           {session.state.status === 'loading' ? (
             <p className="text-center text-muted py-5">{t('common.loading')}</p>
-          ) : me?.must_change_password ? (
+          ) : (
             <Card className="auth-card mx-auto">
               <Card.Header>
                 <h1 className="h5 mb-0">{t('auth.forcedChange.title')}</h1>
@@ -398,15 +407,6 @@ function App() {
                 />
               </Card.Body>
             </Card>
-          ) : (
-            <>
-              {session.state.status === 'error' && (
-                <Alert show variant="danger" className="auth-card mx-auto">
-                  {session.state.message}
-                </Alert>
-              )}
-              <LoginView onSignedIn={handleSignedIn} />
-            </>
           )}
         </Container>
         <Footer />
