@@ -60,6 +60,12 @@ describe('LoginView', () => {
       await screen.findByText('Too many failed attempts. Try again in a few minutes.')
     ).toBeInTheDocument();
   });
+
+  it('shows a session problem passed by the app above the form', () => {
+    render(<LoginView onSignedIn={vi.fn()} notice="Server unreachable" />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Server unreachable');
+    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+  });
 });
 
 describe('useSession', () => {

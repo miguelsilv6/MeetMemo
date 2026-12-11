@@ -861,7 +861,13 @@
       "submit": "Sign in",
       "submitting": "Signing in…",
       "invalid": "Invalid username or password.",
-      "tooMany": "Too many failed attempts. Try again in a few minutes."
+      "tooMany": "Too many failed attempts. Try again in a few minutes.",
+      "heading": "Sign in",
+      "lead": "Transcription and summaries of intercepted communications, processed on this server.",
+      "point1": "Transcription and speaker identification run on this server.",
+      "point2": "Projects gather the audio files and call records (TranslatedPRI.xml) of each case.",
+      "point3": "Administration actions are kept in the audit log.",
+      "restricted": "Restricted to authorised personnel."
     },
     "forcedChange": {
       "title": "Choose a new password",
