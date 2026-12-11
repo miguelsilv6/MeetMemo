@@ -10,7 +10,10 @@ const segments: TranscriptSegmentType[] = [
   { speaker: 'SPEAKER_00', start: 4, end: 6, text: 'How are you' },
 ];
 
-function renderView(overrides: Partial<ComponentProps<typeof TranscriptView>> = {}) {
+function renderView(
+  overrides: Partial<ComponentProps<typeof TranscriptView>> = {},
+  { list = true } = {}
+) {
   const props = {
     transcript: { segments },
     selectedFile: { name: 'meeting.mp3' },
@@ -33,10 +36,19 @@ function renderView(overrides: Partial<ComponentProps<typeof TranscriptView>> = 
     handleUndo: vi.fn(),
     ...overrides,
   };
-  return { ...render(<TranscriptView {...props} />), props };
+  const view = render(<TranscriptView {...props} />);
+  // The view opens on the Kanban; most of these tests are about the list.
+  if (list) fireEvent.click(screen.getByTitle('List view'));
+  return { ...view, props };
 }
 
 describe('TranscriptView', () => {
+  it('opens on the Kanban view', () => {
+    renderView({}, { list: false });
+    expect(screen.getByTitle('Kanban view (drag between speakers)')).toHaveClass('btn-primary');
+    expect(screen.getByTitle('List view')).not.toHaveClass('btn-primary');
+  });
+
   it('shows "Generate AI Summary" before a summary has been generated', () => {
     renderView({ summary: null });
     expect(screen.getByText('Generate AI Summary')).toBeInTheDocument();

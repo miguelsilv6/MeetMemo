@@ -799,7 +799,8 @@
       "notice_one": "Este projeto e todos os seus ficheiros (áudios, transcrições, resumos e traduções) serão eliminados automaticamente em {{date}} (daqui a {{count}} dia).",
       "notice_other": "Este projeto e todos os seus ficheiros (áudios, transcrições, resumos e traduções) serão eliminados automaticamente em {{date}} (daqui a {{count}} dias).",
       "neverBadge": "Não expira",
-      "neverNotice": "Este projeto não expira: só é eliminado quando o apagares."
+      "neverNotice": "Este projeto não expira: só é eliminado quando o apagares.",
+      "neverSwitch": "Não expira"
     },
     "upload": {
       "title": "Adicionar áudios",
@@ -1106,5 +1107,18 @@
   },
   "loading": {
     "openingTranscript": "A abrir a transcrição…"
+  },
+  "notes": {
+    "title": "Observações",
+    "placeholder": "Notas tuas sobre este áudio (só tu e o administrador as veem).",
+    "save": "Guardar observações",
+    "saving": "A guardar…",
+    "saved": "Guardado",
+    "unsaved": "Alterações por guardar",
+    "failed": "Não foi possível guardar: {{reason}}"
+  },
+  "fileName": {
+    "edit": "Mudar o nome do ficheiro",
+    "label": "Nome do ficheiro"
   }
 }

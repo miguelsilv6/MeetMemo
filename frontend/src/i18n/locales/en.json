@@ -799,7 +799,8 @@
       "notice_one": "This project and all its files (audios, transcripts, summaries and translations) will be deleted automatically on {{date}} (in {{count}} day).",
       "notice_other": "This project and all its files (audios, transcripts, summaries and translations) will be deleted automatically on {{date}} (in {{count}} days).",
       "neverBadge": "Never expires",
-      "neverNotice": "This project never expires: it is only deleted when you delete it."
+      "neverNotice": "This project never expires: it is only deleted when you delete it.",
+      "neverSwitch": "Never expires"
     },
     "upload": {
       "title": "Add audios",
@@ -1106,5 +1107,18 @@
   },
   "loading": {
     "openingTranscript": "Opening the transcript…"
+  },
+  "notes": {
+    "title": "Notes",
+    "placeholder": "Your notes on this audio (only you and the administrator see them).",
+    "save": "Save notes",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "unsaved": "Unsaved changes",
+    "failed": "Could not save: {{reason}}"
+  },
+  "fileName": {
+    "edit": "Change the file name",
+    "label": "File name"
   }
 }

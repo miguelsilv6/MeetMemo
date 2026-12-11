@@ -3,7 +3,7 @@ Projects router: group several audios under one case, process them with the
 server-side queue, and delete everything when the project expires.
 """
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 from uuid import UUID
 
@@ -29,6 +29,7 @@ from repositories.call_record_repository import CallRecordRepository
 from repositories.project_repository import ProjectRepository
 from runtime_settings import AUTO_DETECT, WHISPER_LANGUAGE_CODES
 from services.eta import eta_fields, job_remaining, load_step_rates, queue_remaining
+from services.expiry import NEVER_EXPIRES
 from services.project_service import MAX_FILES_PER_UPLOAD, ProjectService, audio_status
 from services.runtime_settings_service import RuntimeSettingsService
 
@@ -73,6 +74,15 @@ def _queue(request: Request):
     return getattr(request.app.state, "project_queue", None)
 
 
+async def _require_unlimited(users, principal: Principal) -> None:
+    account = await users.get(principal.user_uuid)
+    if not (account and account.get("unlimited_tokens")):
+        raise HTTPException(
+            status_code=403,
+            detail="Only users with unlimited tokens may have projects that never expire.",
+        )
+
+
 async def _project_or_404(repo: ProjectRepository, project_uuid: UUID) -> dict:
     project = await repo.get(project_uuid)
     if not project:
@@ -107,12 +117,7 @@ async def create_project(
     or never, if its user has unlimited tokens and asks for that.
     """
     if body.never_expires:
-        account = await users.get(principal.user_uuid)
-        if not (account and account.get("unlimited_tokens")):
-            raise HTTPException(
-                status_code=403,
-                detail="Only users with unlimited tokens may create projects that never expire.",
-            )
+        await _require_unlimited(users, principal)
     return await service.create(
         body.name, body.reference, body.description, principal.user_uuid, body.never_expires
     )
@@ -189,6 +194,43 @@ async def update_project(
     project = await repo.update(project_uuid, body.name, body.reference, body.description)
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
+    return project
+
+
+class NeverExpiresRequest(BaseModel):
+    """Whether the project never expires."""
+
+    never_expires: bool
+
+
+@router.put("/projects/{project_uuid}/never-expires")
+async def set_project_never_expires(  # pylint: disable=too-many-arguments,too-many-positional-arguments
+    project_uuid: UUID,
+    body: NeverExpiresRequest,
+    principal: Principal = Depends(require_user),
+    repo: ProjectRepository = Depends(get_project_repository),
+    users=Depends(get_user_repository),
+    settings: Settings = Depends(get_settings),
+) -> dict:
+    """
+    Make an existing project never expire (users with unlimited tokens), or
+    expire again: then it gets the admin panel's retention, counted from now.
+    """
+    await _require_unlimited(users, principal)
+    await _project_or_404(repo, project_uuid)
+    if body.never_expires:
+        expires_at = NEVER_EXPIRES
+    else:
+        runtime = await RuntimeSettingsService(settings).get()
+        expires_at = datetime.now(timezone.utc) + timedelta(days=runtime.project_retention_days)
+    project = await repo.set_expiry(str(project_uuid), expires_at)
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    logger.info(
+        "Project %s %s by %s", project_uuid,
+        "set never to expire" if body.never_expires else f"set to expire {expires_at.isoformat()}",
+        principal.username,
+    )
     return project
 
 

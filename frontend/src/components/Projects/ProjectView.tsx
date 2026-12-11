@@ -13,6 +13,7 @@ import {
   deleteProjectAudio,
   getProject,
   retryProjectAudio,
+  setProjectNeverExpires,
   updateProject,
 } from '../../services/projectsApi';
 import { daysUntil, expiresSoon, formatDateTime, neverExpires } from '../../utils/projectDates';
@@ -28,6 +29,8 @@ interface ProjectViewProps {
   canUpload?: boolean;
   /** The administrator can keep the project until a later date. */
   canExtend?: boolean;
+  /** Users with unlimited tokens can make the project never expire (or expire again). */
+  canSkipExpiry?: boolean;
   /** The user's tokens left, and a way to refresh it after uploads and retries. */
   tokenBalance?: number | null;
   onBalanceChange?: () => void;
@@ -42,6 +45,7 @@ export default function ProjectView({
   projectUuid,
   canUpload = true,
   canExtend = false,
+  canSkipExpiry = false,
   tokenBalance = null,
   onBalanceChange,
   onBack,
@@ -187,6 +191,15 @@ export default function ProjectView({
   const days = daysUntil(project.expires_at);
   const never = neverExpires(project.expires_at);
 
+  const toggleNeverExpires = async (value: boolean) => {
+    try {
+      const saved = await setProjectNeverExpires(project.uuid, value);
+      setProject((current) => (current ? { ...current, expires_at: saved.expires_at } : current));
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
   return (
     <Row className="justify-content-center">
       <Col lg={10}>
@@ -288,6 +301,16 @@ export default function ProjectView({
                       count: days,
                     })}
               </div>
+              {canSkipExpiry && (
+                <Form.Check
+                  type="switch"
+                  id="project-never-expires-switch"
+                  className="flex-shrink-0 mb-0"
+                  checked={never}
+                  onChange={(e) => toggleNeverExpires(e.target.checked)}
+                  label={t('projects.expiry.neverSwitch')}
+                />
+              )}
               {canExtend && !never && (
                 <Button
                   variant="outline-secondary"

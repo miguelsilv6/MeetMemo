@@ -89,6 +89,8 @@ interface TranscriptViewProps {
   handleReprocess?: () => Promise<void>;
   /** The administrator: can keep an audio outside a project until a later date. */
   isAdmin?: boolean;
+  /** After the audio's file name was changed. */
+  onFileRenamed?: (name: string) => void;
 }
 
 export default function TranscriptView({
@@ -123,13 +125,14 @@ export default function TranscriptView({
   retrySaveAt = null,
   retrySave = () => {},
   isAdmin = false,
+  onFileRenamed,
   handleRetranscribe,
   retranscribeLanguage = null,
   handleReprocess,
 }: TranscriptViewProps) {
   const { t, i18n } = useTranslation();
   const [activeSegmentIndex, setActiveSegmentIndex] = useState(-1);
-  const [displayMode, setDisplayMode] = useState<TranscriptDisplayMode>('list');
+  const [displayMode, setDisplayMode] = useState<TranscriptDisplayMode>('kanban');
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIndices, setSelectedIndices] = useState<Set<number>>(new Set());
   const [bulkMoveTarget, setBulkMoveTarget] = useState('');
@@ -467,6 +470,7 @@ export default function TranscriptView({
             onRetranscribe={handleRetranscribe}
             retranscribeLanguage={retranscribeLanguage}
             onReprocess={handleReprocess}
+            onFileRenamed={onFileRenamed}
             isAdmin={isAdmin}
           />
         </Col>

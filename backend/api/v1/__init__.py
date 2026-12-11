@@ -15,6 +15,7 @@ from api.v1 import (
     exports,
     health,
     jobs,
+    notes,
     projects,
     speakers,
     summaries,
@@ -89,6 +90,11 @@ api_router.include_router(
 api_router.include_router(
     call_records.router,
     tags=["call-records"]
+)
+
+api_router.include_router(
+    notes.router,
+    tags=["notes"]
 )
 
 api_router.include_router(

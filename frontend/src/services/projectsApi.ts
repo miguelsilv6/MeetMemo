@@ -64,3 +64,15 @@ export async function retryProjectAudio(uuid: string, audioUuid: string): Promis
 export async function deleteProjectAudio(uuid: string, audioUuid: string): Promise<void> {
   await apiCall<void>(`/projects/${uuid}/audios/${audioUuid}`, { method: 'DELETE' });
 }
+
+/** Make a project never expire, or expire again (users with unlimited tokens). */
+export async function setProjectNeverExpires(
+  uuid: string,
+  neverExpires: boolean
+): Promise<Project> {
+  return apiCall<Project>(`/projects/${uuid}/never-expires`, {
+    method: 'PUT',
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ never_expires: neverExpires }),
+  });
+}
