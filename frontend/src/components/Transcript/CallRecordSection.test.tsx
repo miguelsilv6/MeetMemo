@@ -10,6 +10,13 @@ vi.mock('../../services/api', () => ({
   callRecordFileUrl: (uuid: string) => `/api/v1/jobs/${uuid}/call-record/file`,
 }));
 
+// Leaflet does not run in jsdom: the map shows the cells it is given.
+vi.mock('./CellMap', () => ({
+  default: ({ sites }: { sites: { id: string }[] }) => (
+    <div data-testid="cell-map">{sites.map((site) => site.id).join(',')}</div>
+  ),
+}));
+
 beforeEach(() => {
   vi.clearAllMocks();
 });
@@ -24,8 +31,9 @@ describe('CallRecordSection', () => {
 
     const section = await screen.findByTestId('call-record');
     expect(api.getCallRecord).toHaveBeenCalledWith('job1');
-    expect(within(row(section, 'From')).getByText('351912052349')).toBeInTheDocument();
-    expect(within(row(section, 'To')).getByText('+351915592482')).toBeInTheDocument();
+    // Portuguese numbers without their country code.
+    expect(within(row(section, 'From')).getByText('912052349')).toBeInTheDocument();
+    expect(within(row(section, 'To')).getByText('915592482')).toBeInTheDocument();
     expect(within(row(section, 'Start')).getByText('17-11-2026 20:31:50')).toBeInTheDocument();
     expect(within(row(section, 'Duration')).getByText('0:58')).toBeInTheDocument();
     expect(
@@ -60,6 +68,8 @@ describe('CallRecordSection', () => {
       expect(within(details).getByText(group)).toBeInTheDocument();
     }
     expect(within(details).getByText('-9.32859')).toBeInTheDocument();
+    expect(within(details).getByText('Cell location')).toBeInTheDocument();
+    expect(within(details).getByTestId('cell-map')).toBeInTheDocument();
     expect(within(details).getByText('Coordenada X da célula')).toBeInTheDocument();
     expect(within(details).getByText('Every field of the file (5)')).toBeInTheDocument();
     expect(within(details).getByText('Caminho do produto')).toBeInTheDocument();
@@ -69,6 +79,31 @@ describe('CallRecordSection', () => {
       'href',
       '/api/v1/jobs/job1/call-record/file'
     );
+  });
+
+  it('shows the handset its IMEI names', async () => {
+    vi.mocked(api.getCallRecord).mockResolvedValue({
+      ...CALL_RECORD,
+      devices: [
+        {
+          imei: '356759041234569',
+          kind: 'imei',
+          tac: '35675904',
+          serial: '123456',
+          check_digit_valid: true,
+          software_version: null,
+          brand: 'Oppo',
+          model: 'N1',
+          other_names: null,
+        },
+      ],
+    });
+    render(<CallRecordSection jobId="job1" />);
+
+    fireEvent.click(await screen.findByRole('button', { name: /See all the data/ }));
+    const details = await screen.findByTestId('call-record-details');
+    const device = within(details).getByText('356759041234569').closest('tr') as HTMLElement;
+    expect(device).toHaveTextContent('35675904OppoN1valid');
   });
 
   it('warns when the file is not this audio’s', async () => {
@@ -89,7 +124,7 @@ describe('CallRecordSection', () => {
       target: { files: [xml] },
     });
 
-    expect(await screen.findByText('351912052349')).toBeInTheDocument();
+    expect(await screen.findByText('912052349')).toBeInTheDocument();
     expect(api.uploadCallRecord).toHaveBeenCalledWith('job1', xml);
   });
 

@@ -114,6 +114,7 @@ def test_call_records_against_real_postgres(monkeypatch, tmp_path):
         assert record["source_name"] == "TranslatedPRI.xml"  # the name, not the path
         assert record["imported_by"] == "ana"
         assert record["guid_matches_audio"] is True
+        assert record["devices"] == []  # the sample has no IMEI
         assert record["history"] == []
         summary = record["data"]["summary"]
         assert (summary["caller"], summary["callee"], summary["duration_seconds"]) == (

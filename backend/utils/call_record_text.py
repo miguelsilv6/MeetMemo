@@ -2,6 +2,7 @@
 The main fields of an audio's call record (see services/call_record.py), as
 text for the exports and the summary.
 """
+import re
 from typing import Optional
 
 TITLE = "Dados da chamada"
@@ -27,6 +28,18 @@ FIELDS = (
 )
 
 
+# The phone numbers of the summary.
+PHONE_FIELDS = ("caller", "callee", "target_number")
+# A Portuguese number with its country code (351, +351 or 00351) and 9 digits.
+_PORTUGUESE = re.compile(r"(?:\+|00)?351(\d{9})")
+
+
+def national_number(value: Optional[str]) -> Optional[str]:
+    """A Portuguese number without its country code ("351912052349" → "912052349")."""
+    match = _PORTUGUESE.fullmatch(value.strip()) if value else None
+    return match.group(1) if match else value
+
+
 def format_duration(seconds: Optional[int]) -> Optional[str]:
     """58 → "0:58"; 3725 → "1:02:05"."""
     if seconds is None:
@@ -45,6 +58,8 @@ def call_record_lines(summary: Optional[dict]) -> list[tuple[str, str]]:
         value = summary.get(key)
         if key == "duration_seconds":
             value = format_duration(value)
+        elif key in PHONE_FIELDS:
+            value = national_number(value)
         if value not in (None, ""):
             lines.append((label, str(value)))
     return lines
@@ -73,8 +88,8 @@ def call_record_prompt(summary: Optional[dict]) -> str:
     if not summary:
         return ""
     parts = [
-        ("De", summary.get("caller")),
-        ("Para", summary.get("callee")),
+        ("De", national_number(summary.get("caller"))),
+        ("Para", national_number(summary.get("callee"))),
         ("Início", summary.get("start")),
         ("Duração", format_duration(summary.get("duration_seconds"))),
     ]

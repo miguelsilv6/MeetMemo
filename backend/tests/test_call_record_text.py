@@ -33,7 +33,7 @@ def test_durations_read_like_a_clock():
 
 def test_the_lines_follow_the_record_and_skip_what_it_lacks():
     lines = dict(call_record_lines(SUMMARY))
-    assert lines["De"] == "351912052349" and lines["Para"] == "+351915592482"
+    assert lines["De"] == "912052349" and lines["Para"] == "915592482"  # without +351
     assert lines["Duração"] == "0:58" and lines["Atendida às"] == "17-11-2026 20:32:10"
     assert lines["Caso"] == "00000-25.0JGLSB"
     assert call_record_lines({"caller": "1", "callee": None}) == [("De", "1")]
@@ -52,7 +52,7 @@ def test_the_exports_start_with_the_call():
     transcript = generate_transcript_markdown(
         "call.wav", TRANSCRIPT, "hoje", SETTINGS, call_record=SUMMARY).getvalue().decode()
     assert transcript.index("## Dados da chamada") < transcript.index("## Transcript")
-    assert "- **De:** 351912052349" in transcript
+    assert "- **De:** 912052349" in transcript
     summary = generate_summary_markdown(
         "call.wav", "Resumo.", TRANSCRIPT, "hoje", SETTINGS, call_record=SUMMARY
     ).getvalue().decode()
@@ -69,14 +69,14 @@ def test_the_word_export_has_a_table_of_the_call():
     assert "Dados da chamada" in headings
     [table] = document.tables
     rows = {row.cells[0].text: row.cells[1].text for row in table.rows}
-    assert rows["Para"] == "+351915592482" and rows["Duração"] == "0:58"
+    assert rows["Para"] == "915592482" and rows["Duração"] == "0:58"
     assert not Document(generate_transcript_docx(
         "call.wav", TRANSCRIPT, "hoje", SETTINGS)).tables
 
 
 def test_the_summary_is_told_only_who_called_whom_when_and_how_long():
     prompt = call_record_prompt(SUMMARY)
-    assert prompt == ("Dados da chamada — De: 351912052349; Para: +351915592482; "
+    assert prompt == ("Dados da chamada — De: 912052349; Para: 915592482; "
                       "Início: 17-11-2026 20:31:50; Duração: 0:58.")
     for kept_out in ("00000-25.0JGLSB", "111222333", "147277040", "268-01"):
         assert kept_out not in prompt
@@ -94,7 +94,7 @@ def test_the_summary_prompt_carries_the_call_before_the_transcript():
     asyncio.run(SummaryService(client, _fake_settings()).summarize(
         TEXT, call_context=call_record_prompt(SUMMARY)))
     _, user = _messages(client)
-    assert user.index("De: 351912052349") < user.index(TEXT)
+    assert user.index("De: 912052349") < user.index(TEXT)
 
     asyncio.run(SummaryService(client, _fake_settings()).summarize(TEXT))
     _, user = _messages(client)
@@ -144,3 +144,15 @@ def test_a_summary_does_not_fail_when_the_call_record_cannot_be_read(monkeypatch
 
     monkeypatch.setattr(call_record_repository, "CallRecordRepository", Broken)
     assert asyncio.run(call_record_repository.summary_context("j1")) is None
+
+
+def test_portuguese_numbers_lose_their_country_code_only():
+    from utils.call_record_text import national_number
+
+    assert [national_number(n) for n in ("351912052349", "+351915592482", "00351211234567")] == [
+        "912052349", "915592482", "211234567"
+    ]
+    # Other countries, short numbers and nothing stay as they are.
+    assert [national_number(n) for n in ("+34612345678", "35191205", "911111", None)] == [
+        "+34612345678", "35191205", "911111", None
+    ]
