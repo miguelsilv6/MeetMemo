@@ -1,11 +1,25 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Modal } from '@govtechsg/sgds-react';
 import { AlertTriangle, Download, FileText, Phone, Upload } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import * as api from '../../services/api';
 import { formatDateTime } from '../../utils/projectDates';
-import { columnsOf, elementsOf, fieldLabel, formatCallDuration } from '../../utils/callRecord';
-import type { CallRecord, CallRecordElement, CallRecordSummary } from '../../types/api';
+import {
+  PHONE_ATTRIBUTES,
+  cellSites,
+  columnsOf,
+  elementsOf,
+  fieldLabel,
+  formatCallDuration,
+  nationalNumber,
+} from '../../utils/callRecord';
+import CellMap from './CellMap';
+import type {
+  CallRecord,
+  CallRecordDevice,
+  CallRecordElement,
+  CallRecordSummary,
+} from '../../types/api';
 
 // The groups of child elements the details show, by their tag in the file.
 const GROUPS = [
@@ -49,10 +63,64 @@ const DETAIL_FIELDS: (keyof CallRecordSummary)[] = [
   'interception_criterion',
 ];
 
+// The summary's phone numbers, shown without the Portuguese country code.
+const PHONE_FIELDS = new Set<keyof CallRecordSummary>(['caller', 'callee', 'target_number']);
+
 function value(summary: CallRecordSummary, key: keyof CallRecordSummary): string | null {
   if (key === 'duration_seconds') return formatCallDuration(summary.duration_seconds);
   const raw = summary[key];
-  return raw === null || raw === undefined || raw === '' ? null : String(raw);
+  if (raw === null || raw === undefined || raw === '') return null;
+  return PHONE_FIELDS.has(key) ? nationalNumber(String(raw)) : String(raw);
+}
+
+/** An attribute of the file as shown: phone numbers without the Portuguese country code. */
+function attributeValue(name: string, raw: string | undefined): string {
+  return PHONE_ATTRIBUTES.has(name) ? nationalNumber(raw ?? '') : (raw ?? '');
+}
+
+function DeviceTable({ devices }: { devices: CallRecordDevice[] }) {
+  const { t } = useTranslation();
+  const check = (device: CallRecordDevice) =>
+    device.check_digit_valid === null
+      ? '—'
+      : t(device.check_digit_valid ? 'callRecord.devices.valid' : 'callRecord.devices.invalid');
+  return (
+    <div className="table-responsive mb-1">
+      <table className="table table-sm small mb-0">
+        <thead>
+          <tr>
+            <th scope="col">IMEI</th>
+            <th scope="col">TAC</th>
+            <th scope="col">{t('callRecord.devices.brand')}</th>
+            <th scope="col">{t('callRecord.devices.model')}</th>
+            <th scope="col">{t('callRecord.devices.checkDigit')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {devices.map((device) => (
+            <tr key={device.imei}>
+              <td>
+                {device.imei}
+                {device.kind !== 'imei' && (
+                  <span className="text-muted">
+                    {' '}
+                    ({t(`callRecord.devices.kind.${device.kind}`)})
+                  </span>
+                )}
+              </td>
+              <td>{device.tac}</td>
+              <td>{device.brand ?? t('callRecord.devices.unknown')}</td>
+              <td>
+                {device.model ?? '—'}
+                {device.other_names && <span className="text-muted"> ({device.other_names})</span>}
+              </td>
+              <td>{check(device)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }
 
 function ElementTable({ elements }: { elements: CallRecordElement[] }) {
@@ -73,7 +141,7 @@ function ElementTable({ elements }: { elements: CallRecordElement[] }) {
           {elements.map((element, index) => (
             <tr key={index}>
               {columns.map((column) => (
-                <td key={column}>{element.attributes[column] ?? ''}</td>
+                <td key={column}>{attributeValue(column, element.attributes[column])}</td>
               ))}
             </tr>
           ))}
@@ -96,6 +164,8 @@ function CallRecordDetails({
 }) {
   const { t, i18n } = useTranslation();
   const { summary, elements, attributes } = record.data;
+  const sites = useMemo(() => cellSites(elements), [elements]);
+  const devices = record.devices ?? [];
   return (
     <Modal show={show} onHide={onHide} size="xl" scrollable>
       <Modal.Header closeButton>
@@ -115,6 +185,19 @@ function CallRecordDetails({
             ))}
           </tbody>
         </table>
+        {devices.length > 0 && (
+          <section className="mb-3">
+            <h6>{t('callRecord.devices.title')}</h6>
+            <DeviceTable devices={devices} />
+            <p className="small text-muted mb-0">{t('callRecord.devices.source')}</p>
+          </section>
+        )}
+        {sites.length > 0 && (
+          <section className="mb-3">
+            <h6>{t('callRecord.map.title')}</h6>
+            {show && <CellMap sites={sites} />}
+          </section>
+        )}
         {GROUPS.map(([group, tag]) => {
           const found = elementsOf(elements, tag);
           if (found.length === 0) return null;
@@ -136,7 +219,7 @@ function CallRecordDetails({
                   <th scope="row" className="fw-normal text-muted w-50">
                     {fieldLabel(name)}
                   </th>
-                  <td>{field}</td>
+                  <td>{attributeValue(name, field)}</td>
                 </tr>
               ))}
             </tbody>

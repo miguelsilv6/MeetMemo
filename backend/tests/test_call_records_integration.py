@@ -48,7 +48,7 @@ def test_call_records_against_real_postgres(monkeypatch, tmp_path):
     from repositories.user_repository import UserRepository
     from services.user_service import UserService
 
-    routers = {name: _load(name) for name in ("auth", "call_records", "projects")}
+    routers = {name: _load(name) for name in ("auth", "call_records", "notes", "projects")}
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -104,6 +104,15 @@ def test_call_records_against_real_postgres(monkeypatch, tmp_path):
             return client.put(url, headers=headers,
                               files={"file": (name, content, "application/xml")})
 
+        # --- The owner's notes ("Observações") -----------------------------------------
+        notes_url = f"/api/v1/jobs/{job}/notes"
+        assert client.get(notes_url, headers=ana).json() == {"notes": ""}
+        saved = client.put(notes_url, headers=ana, json={"notes": "Fala de um encontro às 21h."})
+        assert saved.json() == {"notes": "Fala de um encontro às 21h."}
+        assert client.get(notes_url, headers=ana).json() == saved.json()
+        too_long = {"notes": "x" * 20_001}
+        assert client.put(notes_url, headers=ana, json=too_long).status_code == 422
+
         # --- Nothing yet --------------------------------------------------------------
         assert client.get(url, headers=ana).status_code == 404
 
@@ -114,6 +123,7 @@ def test_call_records_against_real_postgres(monkeypatch, tmp_path):
         assert record["source_name"] == "TranslatedPRI.xml"  # the name, not the path
         assert record["imported_by"] == "ana"
         assert record["guid_matches_audio"] is True
+        assert record["devices"] == []  # the sample has no IMEI
         assert record["history"] == []
         summary = record["data"]["summary"]
         assert (summary["caller"], summary["callee"], summary["duration_seconds"]) == (
@@ -146,6 +156,7 @@ def test_call_records_against_real_postgres(monkeypatch, tmp_path):
 
         # --- Another user sees nothing; the administrator may replace it --------------
         assert client.get(url, headers=rui).status_code == 404
+        assert client.get(f"/api/v1/jobs/{job}/notes", headers=rui).status_code == 404
         assert upload(rui, SAMPLE).status_code == 404
         other = SAMPLE.replace(b'GUID="E153C371F8FC8B168A67E7DA3347B76D"', b'GUID="ABCDEF"')
         replaced = upload(admin, other).json()

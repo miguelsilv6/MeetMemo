@@ -1,5 +1,7 @@
 import AudioExpiry from './AudioExpiry';
 import CallRecordSection from './CallRecordSection';
+import EditableFileName from './EditableFileName';
+import JobNotes from './JobNotes';
 import EtaText from '../Common/EtaText';
 import { useState } from 'react';
 import { Alert, Card, Button, Badge } from '@govtechsg/sgds-react';
@@ -41,6 +43,8 @@ interface MeetingInfoSidebarProps {
   onReprocess?: () => Promise<void>;
   /** The administrator: can keep an audio outside a project until a later date. */
   isAdmin?: boolean;
+  /** After the audio's file name was changed. */
+  onFileRenamed?: (name: string) => void;
 }
 
 export default function MeetingInfoSidebar({
@@ -56,6 +60,7 @@ export default function MeetingInfoSidebar({
   retranscribeLanguage = null,
   onReprocess,
   isAdmin = false,
+  onFileRenamed,
 }: MeetingInfoSidebarProps) {
   const { t } = useTranslation();
   const [showRetranscribe, setShowRetranscribe] = useState(false);
@@ -94,8 +99,14 @@ export default function MeetingInfoSidebar({
         <div className="meeting-info mb-4">
           <div className="info-item mb-3">
             <small className="text-muted">{t('meetingInfo.fileName')}</small>
-            <div>{selectedFile?.name || t('common.unknown')}</div>
+            <EditableFileName
+              key={jobId ?? 'none'}
+              jobId={jobId}
+              name={selectedFile?.name || t('common.unknown')}
+              onRenamed={onFileRenamed}
+            />
           </div>
+          {jobId && <JobNotes key={`notes-${jobId}`} jobId={jobId} />}
           {jobId && (
             <AudioExpiry
               key={jobId}

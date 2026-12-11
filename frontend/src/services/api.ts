@@ -565,3 +565,26 @@ export async function startAlignment(uuid: string): Promise<unknown> {
 export function getAudioUrl(uuid: string): string {
   return `${API_BASE_URL}/jobs/${uuid}/audio`;
 }
+
+/** Rename an audio: only the name shown changes (its files are named by its UUID). */
+export async function renameJob(uuid: string, fileName: string): Promise<{ new_name: string }> {
+  return await apiCall<{ new_name: string }>(`/jobs/${uuid}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ file_name: fileName }),
+  });
+}
+
+/** The user's notes ("Observações") on an audio. */
+export async function getJobNotes(uuid: string): Promise<string> {
+  return (await apiCall<{ notes: string }>(`/jobs/${uuid}/notes`)).notes;
+}
+
+export async function saveJobNotes(uuid: string, notes: string): Promise<string> {
+  const saved = await apiCall<{ notes: string }>(`/jobs/${uuid}/notes`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ notes }),
+  });
+  return saved.notes;
+}

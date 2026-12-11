@@ -603,7 +603,8 @@
         "user_unlimited_on": "Unlimited tokens turned on",
         "user_unlimited_off": "Unlimited tokens turned off",
         "expiry_job": "Audio expiry extended",
-        "expiry_project": "Project expiry extended"
+        "expiry_project": "Project expiry extended",
+        "tac_database_updated": "TAC database updated"
       }
     },
     "users": {
@@ -737,6 +738,21 @@
         "http": "The server answered with HTTP error {{status}}.",
         "other": "Unexpected error: {{detail}}"
       }
+    },
+    "tac": {
+      "title": "TAC database (IMEI → handset)",
+      "update": "Update from Osmocom",
+      "updating": "Downloading…",
+      "updated": "TAC database updated. IMEIs are now looked up in this version.",
+      "failed": "Could not update: {{reason}}",
+      "source": "Source",
+      "sources": {
+        "bundled": "Copy shipped with the application",
+        "osmocom": "Downloaded from Osmocom"
+      },
+      "downloaded": "on {{when}}, by {{who}}",
+      "entries": "TACs",
+      "hint": "The server downloads the database from {{url}} and checks it before using it. Osmocom only serves it over HTTP (unencrypted), and the database is community-maintained, with few recent updates. The update is recorded in the audit trail with the file's SHA-256."
     }
   },
   "projects": {
@@ -783,7 +799,8 @@
       "notice_one": "This project and all its files (audios, transcripts, summaries and translations) will be deleted automatically on {{date}} (in {{count}} day).",
       "notice_other": "This project and all its files (audios, transcripts, summaries and translations) will be deleted automatically on {{date}} (in {{count}} days).",
       "neverBadge": "Never expires",
-      "neverNotice": "This project never expires: it is only deleted when you delete it."
+      "neverNotice": "This project never expires: it is only deleted when you delete it.",
+      "neverSwitch": "Never expires"
     },
     "upload": {
       "title": "Add audios",
@@ -990,6 +1007,26 @@
       "imported": "call data imported",
       "failed": "call data not imported: {{reason}}",
       "notAttached": "call data not attached (the audio already existed)"
+    },
+    "devices": {
+      "title": "Handset (IMEI)",
+      "brand": "Brand",
+      "model": "Model",
+      "checkDigit": "Check digit",
+      "valid": "valid",
+      "invalid": "invalid",
+      "unknown": "Unknown (TAC not in the database)",
+      "source": "Brand and model from the TAC (the first 8 digits) in the Osmocom TAC database, looked up on the server: the IMEI is not sent to anyone. The database does not have every model.",
+      "kind": {
+        "imei_no_check_digit": "IMEI without check digit",
+        "imeisv": "IMEISV"
+      }
+    },
+    "map": {
+      "title": "Cell location",
+      "label": "Map of the call's cells",
+      "estimate": "Estimated place of the call",
+      "legend": "Blue: the cell and the area its antenna covers (a 120° sector along its azimuth, up to {{reach}} km). Red: the estimated place of the call (the centre of that sector). It is an estimate: the file does not give the distance to the antenna. Map © OpenStreetMap contributors."
     }
   },
   "processingInfo": {
@@ -1070,5 +1107,18 @@
   },
   "loading": {
     "openingTranscript": "Opening the transcript…"
+  },
+  "notes": {
+    "title": "Notes",
+    "placeholder": "Your notes on this audio (only you and the administrator see them).",
+    "save": "Save notes",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "unsaved": "Unsaved changes",
+    "failed": "Could not save: {{reason}}"
+  },
+  "fileName": {
+    "edit": "Change the file name",
+    "label": "File name"
   }
 }

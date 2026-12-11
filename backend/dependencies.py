@@ -112,6 +112,12 @@ def get_llm_task_repository():
     return LlmTaskRepository()
 
 
+def get_tac_repository():
+    """Get TacRepository instance (the downloaded TAC database)."""
+    from repositories.tac_repository import TacRepository
+    return TacRepository()
+
+
 def get_call_record_repository():
     """Get CallRecordRepository instance (an audio's TranslatedPRI.xml)."""
     from repositories.call_record_repository import CallRecordRepository

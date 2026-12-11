@@ -169,8 +169,17 @@ def test_projects_against_real_postgres(monkeypatch, tmp_path):
         assert datetime.fromisoformat(kept.json()["expires_at"]).year == 9999
         far = datetime(2100, 1, 1, tzinfo=timezone.utc)
         assert kept.json()["uuid"] not in run(repo.expired(far))
-        assert client.delete(f"/api/v1/projects/{kept.json()['uuid']}").status_code == 204
+        # An existing project is made to expire again, and to never expire.
+        toggle = f"/api/v1/projects/{kept.json()['uuid']}/never-expires"
+        off = client.put(toggle, json={"never_expires": False})
+        assert off.status_code == 200, off.text
+        expected = datetime.now(timezone.utc) + timedelta(days=7)
+        assert abs((datetime.fromisoformat(off.json()["expires_at"]) - expected).total_seconds()) < 60
+        on = client.put(toggle, json={"never_expires": True}).json()
+        assert datetime.fromisoformat(on["expires_at"]).year == 9999
         run(UserRepository().set_unlimited_tokens(owner["uuid"], False))
+        assert client.put(toggle, json={"never_expires": True}).status_code == 403
+        assert client.delete(f"/api/v1/projects/{kept.json()['uuid']}").status_code == 204
 
         listing = client.get("/api/v1/projects").json()
         assert listing["retention_days"] == 7

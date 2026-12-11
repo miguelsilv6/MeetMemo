@@ -23,6 +23,7 @@ from services.call_record import (
     parse_call_record,
     sha256,
 )
+from services.imei import devices
 
 logger = logging.getLogger(__name__)
 
@@ -30,9 +31,17 @@ router = APIRouter(dependencies=[Depends(require_request_header), Depends(author
 
 
 def _with_match(record: dict, job: dict) -> dict:
-    """The record as the page shows it: whether its GUID names the audio."""
-    guid = (record.get("data") or {}).get("summary", {}).get("guid")
-    return {**record, "guid_matches_audio": guid_matches_audio(guid, job["file_name"])}
+    """
+    The record as the page shows it: whether its GUID names the audio, and the
+    handsets its IMEIs name (worked out on reading, so older imports get them too).
+    """
+    data = record.get("data") or {}
+    guid = data.get("summary", {}).get("guid")
+    return {
+        **record,
+        "guid_matches_audio": guid_matches_audio(guid, job["file_name"]),
+        "devices": devices(data),
+    }
 
 
 @router.get("/jobs/{uuid}/call-record")

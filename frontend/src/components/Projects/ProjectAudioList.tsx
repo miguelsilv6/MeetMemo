@@ -7,7 +7,7 @@ import SortOrderSelect from '../Common/SortOrderSelect';
 import { formatDateTime } from '../../utils/projectDates';
 import { sortByDate, useSortOrder } from '../../utils/sortOrder';
 import EtaText from '../Common/EtaText';
-import { formatCallDuration } from '../../utils/callRecord';
+import { formatCallDuration, nationalNumber } from '../../utils/callRecord';
 
 const SORT_STORAGE_KEY = 'meetmemo-project-audios-sort';
 
@@ -78,8 +78,8 @@ export default function ProjectAudioList({
                 <small className="d-block text-muted" data-testid="audio-call">
                   <Phone size={12} className="me-1" />
                   {t('callRecord.listLine', {
-                    caller: audio.call.caller ?? '?',
-                    callee: audio.call.callee ?? '?',
+                    caller: nationalNumber(audio.call.caller) ?? '?',
+                    callee: nationalNumber(audio.call.callee) ?? '?',
                   })}
                   {audio.call.start && ` · ${audio.call.start}`}
                   {audio.call.duration_seconds !== null &&

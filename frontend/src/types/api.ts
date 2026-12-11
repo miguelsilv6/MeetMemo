@@ -290,6 +290,20 @@ export interface CallRecordHistoryEntry {
   replaced_at: string;
 }
 
+/** A handset of a call record: an IMEI, checked and looked up by its TAC. */
+export interface CallRecordDevice {
+  imei: string;
+  kind: 'imei' | 'imei_no_check_digit' | 'imeisv';
+  tac: string;
+  serial: string;
+  /** Whether its Luhn check digit holds; null when it has none (14 digits, IMEISV). */
+  check_digit_valid: boolean | null;
+  software_version: string | null;
+  brand: string | null;
+  model: string | null;
+  other_names: string | null;
+}
+
 /** An audio's call record: the TranslatedPRI.xml imported with it. */
 export interface CallRecord {
   source_name: string;
@@ -299,6 +313,8 @@ export interface CallRecord {
   history: CallRecordHistoryEntry[];
   /** Whether the record's GUID names the audio; null when it has none. */
   guid_matches_audio: boolean | null;
+  /** The handsets its IMEIs name (looked up offline by TAC). */
+  devices?: CallRecordDevice[];
   data: {
     attributes: Record<string, string>;
     elements: CallRecordElement[];

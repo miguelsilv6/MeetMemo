@@ -104,7 +104,7 @@ class ProjectRepository:
         return dict(row) if row else None
 
     async def set_expiry(self, uuid: str, expires_at: datetime) -> Optional[dict]:
-        """Give an unexpired project a new expiry date (the administrator extends it)."""
+        """Give an unexpired project a new expiry date (extended, or set never to expire)."""
         async with get_db() as conn:
             row = await conn.fetchrow(
                 f"""UPDATE projects SET expires_at = $2

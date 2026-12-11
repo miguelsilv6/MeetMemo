@@ -38,7 +38,7 @@ describe('ProjectAudioList call data', () => {
     );
 
     const [line] = screen.getAllByTestId('audio-call');
-    expect(line).toHaveTextContent('351912052349 → +351915592482 · 17-11-2026 20:31:50 · 0:58');
+    expect(line).toHaveTextContent('912052349 → 915592482 · 17-11-2026 20:31:50 · 0:58');
     expect(screen.getAllByTestId('audio-call')).toHaveLength(1); // not for the other audio
   });
 });
