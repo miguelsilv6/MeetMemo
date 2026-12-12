@@ -788,8 +788,7 @@
       "notice_one": "This project and all its files (audios, transcripts, summaries and translations) will be deleted automatically on {{date}} (in {{count}} day).",
       "notice_other": "This project and all its files (audios, transcripts, summaries and translations) will be deleted automatically on {{date}} (in {{count}} days).",
       "neverBadge": "Never expires",
-      "neverNotice": "This project never expires: it is only deleted when you delete it.",
-      "neverSwitch": "Never expires"
+      "neverNotice": "This project never expires: it is only deleted when you delete it."
     },
     "upload": {
       "title": "Add audios",
