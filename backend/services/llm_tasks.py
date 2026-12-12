@@ -320,7 +320,8 @@ class LlmTaskRunner:
             await self.tasks.set_progress(task_id, done, total)
 
         try:
-            async with asyncio.timeout(TASK_TIMEOUT_SECONDS):
+            # LLM_TIMEOUT=0 (a slow model on CPU): no limit on the task either.
+            async with asyncio.timeout(TASK_TIMEOUT_SECONDS if self.settings.llm_timeout else None):
                 for attempt in range(MAX_RESTARTS):
                     try:
                         if task["kind"] == "summary":

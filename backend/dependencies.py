@@ -55,7 +55,7 @@ async def init_http_client(settings: Optional[Settings] = None) -> None:
     if settings is None:
         settings = get_settings()
 
-    _http_client = httpx.AsyncClient(timeout=settings.llm_timeout)
+    _http_client = httpx.AsyncClient(timeout=settings.llm_timeout or None)  # 0: no limit
 
 
 async def close_http_client() -> None:

@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     llm_api_url: str
     llm_model_name: str
     llm_api_key: str | None = None
+    # Seconds per LLM request; 0 means no limit (also lifts the 30-minute cap on a summary or translation task).
     llm_timeout: float = 60.0
 
     # Hardware Configuration
