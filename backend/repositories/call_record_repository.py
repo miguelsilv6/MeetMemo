@@ -34,12 +34,8 @@ class CallRecordRepository:
         return _row(row)
 
     async def summary(self, job_uuid: str) -> Optional[dict]:
-        """The main fields of the audio's call record, or None without one."""
-        async with get_db() as conn:
-            value = await conn.fetchval(
-                "SELECT data->'summary' FROM call_records WHERE job_uuid = $1", job_uuid
-            )
-        return json.loads(value) if isinstance(value, str) else value
+        """The main fields of the audio's call record (IMEIs worked out), or None without one."""
+        return (await self.summaries([job_uuid])).get(str(job_uuid))
 
     async def get_content(self, job_uuid: str) -> Optional[tuple[str, bytes]]:
         """The file as imported: (its name, its bytes), or None."""
@@ -79,18 +75,24 @@ class CallRecordRepository:
         return _row(row)
 
     async def summaries(self, job_uuids: list[str]) -> dict[str, dict]:
-        """The summary of each of these audios' call records, by UUID (those that have one)."""
+        """
+        The summary of each of these audios' call records, by UUID (those that
+        have one), with the IMEIs worked out: a De or Para that is an IMEI is
+        not shown as a number.
+        """
+        # pylint: disable-next=import-outside-toplevel
+        from services.imei import summary_with_imeis
+
         if not job_uuids:
             return {}
         async with get_db() as conn:
             rows = await conn.fetch(
-                """SELECT job_uuid, data->'summary' AS summary FROM call_records
-                   WHERE job_uuid = ANY($1::uuid[])""",
+                "SELECT job_uuid, data FROM call_records WHERE job_uuid = ANY($1::uuid[])",
                 job_uuids,
             )
         return {
-            str(row["job_uuid"]): (
-                json.loads(row["summary"]) if isinstance(row["summary"], str) else row["summary"]
+            str(row["job_uuid"]): summary_with_imeis(
+                json.loads(row["data"]) if isinstance(row["data"], str) else row["data"]
             )
             for row in rows
         }

@@ -34,12 +34,14 @@ export function columnsOf(elements: CallRecordElement[]): string[] {
 
 // A Portuguese number with its country code (351, +351 or 00351) and 9 digits.
 const PORTUGUESE = /^(?:\+|00)?351(\d{9})$/;
+// What may surround or split a number as a network writes it ("tel:", spaces, dashes...).
+const SEPARATORS = /^tel:|[\s\-.()/]/gi;
 
-/** A Portuguese number without its country code ("351912052349" → "912052349"). */
+/** A Portuguese number without its country code ("351 912 052 349" → "912052349"). */
 export function nationalNumber(value: string): string;
 export function nationalNumber(value: string | null | undefined): string | null | undefined;
 export function nationalNumber(value: string | null | undefined) {
-  return value ? (PORTUGUESE.exec(value.trim())?.[1] ?? value) : value;
+  return value ? (PORTUGUESE.exec(value.replace(SEPARATORS, ''))?.[1] ?? value) : value;
 }
 
 /** The file's attributes that hold phone numbers (an IMEI never looks like one). */

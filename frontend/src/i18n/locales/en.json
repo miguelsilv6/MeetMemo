@@ -998,7 +998,9 @@
       "interception_id": "Interception ID",
       "interception_criterion": "Interception criterion",
       "caller_imei": "From (IMEI)",
-      "callee_imei": "To (IMEI)"
+      "callee_imei": "To (IMEI)",
+      "caller_device": "From (handset)",
+      "callee_device": "To (handset)"
     },
     "groups": {
       "participants": "Participants",
@@ -1039,7 +1041,8 @@
     "map": {
       "title": "Cell location",
       "label": "Map of the call's cells",
-      "legend": "Blue: the cell and the area its antenna covers (a 120° sector along its azimuth, up to {{reach}} km). Map © OpenStreetMap contributors."
+      "legend": "Blue: the cell and the area its antenna covers (a 120° sector along its azimuth, up to {{reach}} km). Map © OpenStreetMap contributors.",
+      "open": "Open map"
     }
   },
   "processingInfo": {
@@ -1128,7 +1131,9 @@
     "saving": "Saving…",
     "saved": "Saved",
     "unsaved": "Unsaved changes",
-    "failed": "Could not save: {{reason}}"
+    "failed": "Could not save: {{reason}}",
+    "add": "Add notes",
+    "edit": "Edit notes"
   },
   "fileName": {
     "edit": "Change the file name",

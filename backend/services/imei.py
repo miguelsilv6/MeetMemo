@@ -239,7 +239,9 @@ def summary_with_imeis(data: dict) -> dict:
     the De or Para itself, or a participant typed IMEI of the same participant
     type as that number (type 1 for De and 2 for Para when the number is not
     among the participants). When De or Para is the IMEI, it is no longer shown
-    as a number.
+    as a number: the MSISDN of that participant type is, if the file has one.
+    The handset's brand and model, when the TAC database knows them, are in
+    caller_device and callee_device.
     """
     summary = dict(data.get("summary") or {})
     attributes = data.get("attributes") or {}
@@ -251,6 +253,18 @@ def summary_with_imeis(data: dict) -> dict:
         found = _party_imei(value, party_type, participants)
         info = analyse_imei(found) if found else None
         summary[f"{key}_imei"] = info["full_imei"] if info else None
+        device = " ".join(v for v in (info and (info["brand"], info["model"])) or () if v)
+        summary[f"{key}_device"] = device or None
         if found and found == value:
-            summary[key] = None
+            summary[key] = _party_number(party_type, participants)
     return summary
+
+
+def _party_number(party_type: str, participants: list[dict]) -> Optional[str]:
+    """The phone number (MSISDN) of a participant type, when De or Para is its IMEI."""
+    return next(
+        (p.get("Identificador_do_participante") for p in participants
+         if str(p.get("Tipo_de_dados_do_participante", "")).strip().upper() == "MSISDN"
+         and p.get("Tipo_de_participante") == party_type and p.get("Identificador_do_participante")),
+        None,
+    )

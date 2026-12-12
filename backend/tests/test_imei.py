@@ -84,3 +84,14 @@ def test_the_caller_and_callee_imeis():
     summary = summary_with_imeis(_record("351912052349", "356759041234560"))
     assert (summary["callee"], summary["callee_imei"]) == (None, IMEI)
     assert summary["caller_imei"] is None
+
+
+def test_an_imei_as_de_gives_way_to_its_number_and_names_the_handset():
+    from services.imei import summary_with_imeis
+    participants = [
+        {"Tipo_de_participante": "1", "Tipo_de_dados_do_participante": "MSISDN",
+         "Identificador_do_participante": "351912052349"},
+    ]
+    summary = summary_with_imeis(_record("356759041234560", "351915592482", participants))
+    assert (summary["caller"], summary["caller_imei"]) == ("351912052349", IMEI)
+    assert summary["caller_device"] == "Oppo N1" and summary["callee_device"] is None

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Modal } from '@govtechsg/sgds-react';
-import { AlertTriangle, Download, FileText, Phone, Upload } from 'lucide-react';
+import { AlertTriangle, Download, FileText, MapPin, Phone, Upload } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import * as api from '../../services/api';
 import { formatDateTime } from '../../utils/projectDates';
@@ -12,6 +12,7 @@ import {
   fieldLabel,
   formatCallDuration,
   nationalNumber,
+  type CellSite,
 } from '../../utils/callRecord';
 import CellMap from './CellMap';
 import type {
@@ -33,8 +34,10 @@ const GROUPS = [
 const SIDEBAR_FIELDS: (keyof CallRecordSummary)[] = [
   'caller',
   'caller_imei',
+  'caller_device',
   'callee',
   'callee_imei',
+  'callee_device',
   'start',
   'end',
   'duration_seconds',
@@ -54,8 +57,10 @@ const DETAIL_FIELDS: (keyof CallRecordSummary)[] = [
   'direction',
   'caller',
   'caller_imei',
+  'caller_device',
   'callee',
   'callee_imei',
+  'callee_device',
   'recorded',
   'end_reason',
   'case',
@@ -164,15 +169,18 @@ function CallRecordDetails({
   jobId,
   show,
   onHide,
+  onReplace,
+  busy,
 }: {
   record: CallRecord;
   jobId: string;
   show: boolean;
   onHide: () => void;
+  onReplace: () => void;
+  busy: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const { summary, elements, attributes } = record.data;
-  const sites = useMemo(() => cellSites(elements), [elements]);
   const devices = record.devices ?? [];
   return (
     <Modal show={show} onHide={onHide} size="xl" scrollable>
@@ -198,12 +206,6 @@ function CallRecordDetails({
             <h6>{t('callRecord.devices.title')}</h6>
             <DeviceTable devices={devices} />
             <p className="small text-muted mb-0">{t('callRecord.devices.source')}</p>
-          </section>
-        )}
-        {sites.length > 0 && (
-          <section className="mb-3">
-            <h6>{t('callRecord.map.title')}</h6>
-            {show && <CellMap sites={sites} />}
           </section>
         )}
         {GROUPS.map(([group, tag]) => {
@@ -258,10 +260,39 @@ function CallRecordDetails({
         </ul>
       </Modal.Body>
       <Modal.Footer>
+        <Button variant="outline-secondary" disabled={busy} onClick={onReplace}>
+          <Upload size={16} className="me-1" />
+          {t('callRecord.replace')}
+        </Button>
         <a className="btn btn-outline-secondary" href={api.callRecordFileUrl(jobId)} download>
           <Download size={16} className="me-1" />
           {t('callRecord.download')}
         </a>
+        <Button variant="outline-secondary" onClick={onHide}>
+          {t('common.close')}
+        </Button>
+      </Modal.Footer>
+    </Modal>
+  );
+}
+
+function CellMapModal({
+  sites,
+  show,
+  onHide,
+}: {
+  sites: CellSite[];
+  show: boolean;
+  onHide: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Modal show={show} onHide={onHide} size="lg">
+      <Modal.Header closeButton>
+        <Modal.Title>{t('callRecord.map.title')}</Modal.Title>
+      </Modal.Header>
+      <Modal.Body>{show && <CellMap sites={sites} />}</Modal.Body>
+      <Modal.Footer>
         <Button variant="outline-secondary" onClick={onHide}>
           {t('common.close')}
         </Button>
@@ -281,6 +312,7 @@ export default function CallRecordSection({ jobId }: { jobId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
+  const [showMap, setShowMap] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -312,6 +344,9 @@ export default function CallRecordSection({ jobId }: { jobId: string }) {
     }
   };
 
+  const elements = record?.data.elements;
+  const sites = useMemo(() => cellSites(elements ?? []), [elements]);
+
   if (record === undefined) return null;
   const summary = record?.data.summary;
 
@@ -330,6 +365,12 @@ export default function CallRecordSection({ jobId }: { jobId: string }) {
             </Alert>
           )}
           <dl className="call-record-fields small mb-1 mt-1">
+            {summary.target_product_number && (
+              <div className="d-flex gap-2 fw-bold">
+                <dt>{t('callRecord.fields.target_product_number')}</dt>
+                <dd className="mb-0 text-break">{summary.target_product_number}</dd>
+              </div>
+            )}
             {SIDEBAR_FIELDS.filter((key) => value(summary, key) !== null).map((key) => (
               <div key={key} className="d-flex gap-2">
                 <dt className="fw-normal text-muted">{t(`callRecord.fields.${key}`)}</dt>
@@ -342,23 +383,22 @@ export default function CallRecordSection({ jobId }: { jobId: string }) {
               <FileText size={14} className="me-1" />
               {t('callRecord.showAll')}
             </Button>
-            <Button
-              variant="link"
-              size="sm"
-              className="p-0"
-              disabled={busy}
-              onClick={() => inputRef.current?.click()}
-            >
-              <Upload size={14} className="me-1" />
-              {t('callRecord.replace')}
-            </Button>
+            {sites.length > 0 && (
+              <Button variant="link" size="sm" className="p-0" onClick={() => setShowMap(true)}>
+                <MapPin size={14} className="me-1" />
+                {t('callRecord.map.open')}
+              </Button>
+            )}
           </div>
           <CallRecordDetails
             record={record}
             jobId={jobId}
             show={showDetails}
             onHide={() => setShowDetails(false)}
+            onReplace={() => inputRef.current?.click()}
+            busy={busy}
           />
+          <CellMapModal sites={sites} show={showMap} onHide={() => setShowMap(false)} />
         </>
       ) : (
         <div className="small">

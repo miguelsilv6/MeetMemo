@@ -998,7 +998,9 @@
       "interception_id": "ID da interceção",
       "interception_criterion": "Critério de interceção",
       "caller_imei": "De (IMEI)",
-      "callee_imei": "Para (IMEI)"
+      "callee_imei": "Para (IMEI)",
+      "caller_device": "De (equipamento)",
+      "callee_device": "Para (equipamento)"
     },
     "groups": {
       "participants": "Participantes",
@@ -1039,7 +1041,8 @@
     "map": {
       "title": "Localização da célula",
       "label": "Mapa das células da chamada",
-      "legend": "Azul: a célula e a área que a sua antena cobre (setor de 120° no azimute, até {{reach}} km). Mapa © colaboradores do OpenStreetMap."
+      "legend": "Azul: a célula e a área que a sua antena cobre (setor de 120° no azimute, até {{reach}} km). Mapa © colaboradores do OpenStreetMap.",
+      "open": "Abrir mapa"
     }
   },
   "processingInfo": {
@@ -1128,7 +1131,9 @@
     "saving": "A guardar…",
     "saved": "Guardado",
     "unsaved": "Alterações por guardar",
-    "failed": "Não foi possível guardar: {{reason}}"
+    "failed": "Não foi possível guardar: {{reason}}",
+    "add": "Adicionar observações",
+    "edit": "Editar observações"
   },
   "fileName": {
     "edit": "Mudar o nome do ficheiro",

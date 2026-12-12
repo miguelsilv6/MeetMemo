@@ -264,8 +264,11 @@ export interface CallRecordSummary {
   caller: string | null;
   /** The caller's IMEI, check digit worked out ("De (IMEI)"); added when the record is read. */
   caller_imei?: string | null;
+  /** The caller's handset ("Brand Model") from its IMEI's TAC, when the database knows it. */
+  caller_device?: string | null;
   callee: string | null;
   callee_imei?: string | null;
+  callee_device?: string | null;
   recorded: string | null;
   end_reason: string | null;
   case: string | null;
