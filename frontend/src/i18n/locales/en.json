@@ -739,7 +739,9 @@
         "unreachable": "Connection refused or host unreachable.",
         "http": "The server answered with HTTP error {{status}}.",
         "other": "Unexpected error: {{detail}}"
-      }
+      },
+      "litellm": "LiteLLM (gateway)",
+      "routesTo": "Sent to"
     },
     "tac": {
       "title": "TAC database (IMEI → handset)",

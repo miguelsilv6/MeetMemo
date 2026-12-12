@@ -114,6 +114,31 @@ describe('AdminLlmStatus', () => {
     }
   });
 
+  it('shows a LiteLLM gateway and where the configured model is sent', async () => {
+    vi.mocked(adminApi.getLlmStatus).mockResolvedValue({
+      ...ollama,
+      url: 'http://litellm:4000',
+      configured_model: 'meetmemo-llm',
+      server: 'litellm',
+      version: null,
+      model_loaded: null,
+      loaded_models: null,
+      available_models: [
+        {
+          name: 'meetmemo-llm',
+          size: null,
+          routes_to: 'ollama_chat/qwen2.5:14b @ http://ollama:11434',
+        },
+      ],
+    });
+    render(<AdminLlmStatus active onUnauthorized={vi.fn()} />);
+
+    expect(await screen.findByText('LiteLLM (gateway)')).toBeInTheDocument();
+    expect(screen.getByText('Sent to').parentElement).toHaveTextContent(
+      'Sent to ollama_chat/qwen2.5:14b @ http://ollama:11434'
+    );
+  });
+
   it('says what an OpenAI-compatible server cannot tell', async () => {
     vi.mocked(adminApi.getLlmStatus).mockResolvedValue({
       ...ollama,

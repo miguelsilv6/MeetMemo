@@ -1,0 +1,25 @@
+# LiteLLM as the gateway between MeetMemo and Ollama (docker compose --profile litellm).
+#
+# MeetMemo asks for the model "meetmemo-llm" (LLM_MODEL_NAME) on LiteLLM's
+# OpenAI-compatible API; LiteLLM sends it to the Ollama model named in
+# LITELLM_OLLAMA_MODEL, on the Ollama server at OLLAMA_API_BASE. Change the
+# model in .env, not here.
+#
+# For a Qwen3 model, give it a name with "qwen3" in it (e.g. meetmemo-qwen3, and
+# the same in LLM_MODEL_NAME): MeetMemo recognises Qwen3 by the name and turns
+# its reasoning off, which keeps answers from coming back empty.
+model_list:
+  - model_name: meetmemo-llm
+    litellm_params:
+      model: os.environ/LITELLM_OLLAMA_MODEL
+      api_base: os.environ/OLLAMA_API_BASE
+
+litellm_settings:
+  # No usage data sent to LiteLLM's makers; the server works without internet.
+  telemetry: false
+  # Summaries and translations are long: let a slow local model answer.
+  request_timeout: 600
+
+general_settings:
+  # Every request must carry this key (MeetMemo sends it as LLM_API_KEY).
+  master_key: os.environ/LITELLM_MASTER_KEY
