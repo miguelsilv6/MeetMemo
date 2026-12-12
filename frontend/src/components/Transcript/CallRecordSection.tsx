@@ -122,10 +122,7 @@ function DeviceTable({ devices }: { devices: CallRecordDevice[] }) {
                 )}
               </td>
               <td>{device.tac}</td>
-              <td>
-                {device.brand ?? t('callRecord.devices.unknown')}
-                {device.source === 'imeicheck.com' && <span className="text-muted"> *</span>}
-              </td>
+              <td>{device.brand ?? t('callRecord.devices.unknown')}</td>
               <td>
                 {device.model ?? '—'}
                 {device.other_names && <span className="text-muted"> ({device.other_names})</span>}
@@ -208,10 +205,13 @@ function CallRecordDetails({
           <section className="mb-3">
             <h6>{t('callRecord.devices.title')}</h6>
             <DeviceTable devices={devices} />
-            <p className="small text-muted mb-0">{t('callRecord.devices.source')}</p>
-            {devices.some((device) => device.source === 'imeicheck.com') && (
-              <p className="small text-muted mb-0">{t('callRecord.devices.online')}</p>
-            )}
+            <p className="small text-muted mb-0">
+              {t(
+                devices.some((device) => device.source)
+                  ? 'callRecord.devices.online'
+                  : 'callRecord.devices.source'
+              )}
+            </p>
           </section>
         )}
         {GROUPS.map(([group, tag]) => {

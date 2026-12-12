@@ -742,21 +742,6 @@
       },
       "litellm": "LiteLLM (gateway)",
       "routesTo": "Sent to"
-    },
-    "tac": {
-      "title": "TAC database (IMEI → handset)",
-      "update": "Update from Osmocom",
-      "updating": "Downloading…",
-      "updated": "TAC database updated. IMEIs are now looked up in this version.",
-      "failed": "Could not update: {{reason}}",
-      "source": "Source",
-      "sources": {
-        "bundled": "Copy shipped with the application",
-        "osmocom": "Downloaded from Osmocom"
-      },
-      "downloaded": "on {{when}}, by {{who}}",
-      "entries": "TACs",
-      "hint": "The server downloads the database from {{url}} and checks it before using it. Osmocom only serves it over HTTP (unencrypted), and the database is community-maintained, with few recent updates. The update is recorded in the audit trail with the file's SHA-256."
     }
   },
   "projects": {
@@ -1027,8 +1012,8 @@
       "brand": "Brand",
       "model": "Model",
       "checkDigit": "Check digit",
-      "unknown": "Unknown (TAC not in the database)",
-      "source": "Brand and model from the TAC (the first 8 digits) in the Osmocom TAC database, looked up on the server. The database does not have every model.",
+      "unknown": "Unknown",
+      "source": "Brand and model by the TAC (the first 8 digits), looked up at imeicheck.com when the server has the API key set (IMEI_LOOKUP_API_KEY).",
       "kind": {
         "imei_no_check_digit": "IMEI without check digit",
         "imeisv": "IMEISV"
@@ -1037,7 +1022,7 @@
       "matches": "{{digit}} (worked out; same as the file)",
       "differs": "{{digit}} (worked out; the file has {{given}})",
       "inFile": "In the file: {{imei}}",
-      "online": "* Source: imeicheck.com (looked up online when the local database does not know the TAC; the IMEI was sent to it)."
+      "online": "Source: imeicheck.com (the IMEI was sent to it for the brand and model)."
     },
     "map": {
       "title": "Cell location",

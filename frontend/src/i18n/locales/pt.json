@@ -742,21 +742,6 @@
       },
       "litellm": "LiteLLM (gateway)",
       "routesTo": "Encaminhado para"
-    },
-    "tac": {
-      "title": "Base de dados TAC (IMEI → equipamento)",
-      "update": "Atualizar da Osmocom",
-      "updating": "A descarregar…",
-      "updated": "Base TAC atualizada. Os IMEI passam a ser consultados nesta versão.",
-      "failed": "Não foi possível atualizar: {{reason}}",
-      "source": "Origem",
-      "sources": {
-        "bundled": "Cópia incluída na aplicação",
-        "osmocom": "Descarregada da Osmocom"
-      },
-      "downloaded": "em {{when}}, por {{who}}",
-      "entries": "TACs",
-      "hint": "O servidor descarrega a base de {{url}} e verifica-a antes de a usar. A Osmocom só a disponibiliza por HTTP (sem cifra) e a base é comunitária, com poucas atualizações recentes. A atualização fica no registo de auditoria com o SHA-256 do ficheiro."
     }
   },
   "projects": {
@@ -1027,8 +1012,8 @@
       "brand": "Marca",
       "model": "Modelo",
       "checkDigit": "Dígito de controlo",
-      "unknown": "Desconhecido (TAC não está na base)",
-      "source": "Marca e modelo pelo TAC (os 8 primeiros dígitos) na base de dados TAC da Osmocom, consultada no servidor. A base não tem todos os modelos.",
+      "unknown": "Desconhecido",
+      "source": "Marca e modelo pelo TAC (os 8 primeiros dígitos), consultados em imeicheck.com quando o servidor tem a chave da API configurada (IMEI_LOOKUP_API_KEY).",
       "kind": {
         "imei_no_check_digit": "IMEI sem dígito de controlo",
         "imeisv": "IMEISV"
@@ -1037,7 +1022,7 @@
       "matches": "{{digit}} (calculado; igual ao do ficheiro)",
       "differs": "{{digit}} (calculado; o ficheiro tem {{given}})",
       "inFile": "No ficheiro: {{imei}}",
-      "online": "* Fonte: imeicheck.com (consultado online quando a base local não conhece o TAC; o IMEI foi enviado a esse serviço)."
+      "online": "Fonte: imeicheck.com (o IMEI foi enviado a esse serviço para obter a marca e o modelo)."
     },
     "map": {
       "title": "Localização da célula",

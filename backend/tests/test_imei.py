@@ -1,8 +1,10 @@
-"""IMEIs of a call record: found wherever the file puts them, checked, and looked up offline."""
+"""IMEIs of a call record: found wherever the file puts them, checked, and looked up online."""
 from services.imei import analyse_imei, devices, luhn_valid
 
-# The Oppo N1's TAC (in the Osmocom database), serial 123456, check digit 9.
+# TAC 35675904, serial 123456, check digit 9.
 IMEI = "356759041234569"
+# What the online lookup kept for it with the record.
+ONLINE = {IMEI: {"brand": "Oppo", "model": "N1", "name": "N1"}}
 
 
 def test_the_check_digit_is_verified():
@@ -10,11 +12,13 @@ def test_the_check_digit_is_verified():
     assert not luhn_valid("490154203237519")
 
 
-def test_an_imei_names_its_handset():
-    info = analyse_imei(IMEI)
+def test_an_imei_names_its_handset_once_looked_up():
+    info = analyse_imei(IMEI, ONLINE)
     assert (info["kind"], info["tac"], info["serial"]) == ("imei", "35675904", "123456")
     assert info["check_digit_valid"] is True
-    assert (info["brand"], info["model"]) == ("Oppo", "N1")
+    assert (info["brand"], info["model"], info["other_names"]) == ("Oppo", "N1", None)
+    assert info["source"] == "imeicheck.com"
+    assert analyse_imei(IMEI)["brand"] is None  # not looked up: unknown
 
 
 def test_imeisv_and_unknown_or_bad_values():
@@ -48,7 +52,7 @@ def test_the_check_digit_is_worked_out_before_the_lookup():
     from services.imei import check_digit
     assert check_digit("49015420323751") == "8"
     # Sent with a 0 in place of its check digit, as networks often do: still the Oppo N1.
-    info = analyse_imei("356759041234560")
+    info = analyse_imei("356759041234560", ONLINE)
     assert (info["full_imei"], info["check_digit"], info["given_check_digit"]) == (
         IMEI, "9", "0"
     )
@@ -92,7 +96,8 @@ def test_an_imei_as_de_gives_way_to_its_number_and_names_the_handset():
         {"Tipo_de_participante": "1", "Tipo_de_dados_do_participante": "MSISDN",
          "Identificador_do_participante": "351912052349"},
     ]
-    summary = summary_with_imeis(_record("356759041234560", "351915592482", participants))
+    record = {**_record("356759041234560", "351915592482", participants), "online_handsets": ONLINE}
+    summary = summary_with_imeis(record)
     assert (summary["caller"], summary["caller_imei"]) == ("351912052349", IMEI)
     assert summary["caller_device"] == "Oppo N1" and summary["callee_device"] is None
 
@@ -102,12 +107,12 @@ def _client(handler):
     return httpx.AsyncClient(transport=httpx.MockTransport(handler))
 
 
-def test_an_unknown_tac_is_looked_up_online_once_and_kept_with_the_record():
+def test_an_imei_is_looked_up_online_once_and_kept_with_the_record():
     import asyncio
 
     import httpx
     from services.imei import add_online_lookups, devices, summary_with_imeis
-    unknown = "99999901123456"  # a TAC not in the bundled database
+    unknown = "99999901123456"
     asked = []
 
     def answer(request):
@@ -121,9 +126,8 @@ def test_an_unknown_tac_is_looked_up_online_once_and_kept_with_the_record():
     assert len(full) == 15 and full.startswith(unknown) and asked[0]["key"] == "k"
     assert data["online_handsets"][full]["brand"] == "Samsung"
     assert summary_with_imeis(data)["caller_device"] == "Samsung SM-S928B"
-    # Already looked up: not asked again; a known TAC is never sent.
+    # Already looked up: not asked again.
     assert asyncio.run(add_online_lookups(data, _client(answer), "k")) is False
-    assert asyncio.run(add_online_lookups(_record(IMEI, "x"), _client(answer), "k")) is False
     assert len(asked) == 1
     data["attributes"]["IMEI"] = unknown  # also among devices()
     assert devices(data)[0]["source"] == "imeicheck.com"

@@ -4,7 +4,6 @@ import { ArrowLeft, LogOut, Shield } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import AdminSettingsForm from './AdminSettingsForm';
 import AdminLlmStatus from './AdminLlmStatus';
-import AdminTacDatabase from './AdminTacDatabase';
 import type { SettingsTabStatus } from './AdminSettingsForm';
 import AdminTabs from './AdminTabs';
 import { ADMIN_PANEL_ID, adminTabId, isAdminTab } from '../../constants/adminTabs';
@@ -177,11 +176,6 @@ export default function AdminView({
             />
             <div hidden={activeTab !== 'system'}>
               <AdminLlmStatus active={activeTab === 'system'} onUnauthorized={showLogin} />
-              <AdminTacDatabase
-                active={activeTab === 'system'}
-                onUnauthorized={showLogin}
-                onChanged={refreshAudit}
-              />
             </div>
             <div hidden={activeTab !== 'users'}>
               <AdminUsers
