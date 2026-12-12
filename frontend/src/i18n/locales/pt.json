@@ -312,10 +312,6 @@
     "reload": "Recarregar Aplicação",
     "goHome": "Voltar ao Início"
   },
-  "languageSwitcher": {
-    "switchToEnglish": "Switch to English",
-    "switchToPortuguese": "Mudar para Português"
-  },
   "errors": {
     "mergeSegments": "Falha ao juntar as falas",
     "network": "Não foi possível ligar ao servidor. Verifica a tua ligação à internet.",
@@ -1123,5 +1119,9 @@
   "fileName": {
     "edit": "Mudar o nome do ficheiro",
     "label": "Nome do ficheiro"
+  },
+  "theme": {
+    "toDark": "Modo escuro",
+    "toLight": "Modo claro"
   }
 }
