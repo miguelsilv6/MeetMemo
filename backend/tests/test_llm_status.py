@@ -81,6 +81,24 @@ def test_another_openai_compatible_server_reports_its_models():
     assert status["model_loaded"] is None
 
 
+def test_a_litellm_gateway_names_where_each_model_goes():
+    routes = {
+        "/health/liveliness": "I'm alive!",
+        "/v1/models": {"data": [{"id": "meetmemo-llm"}]},
+        "/v1/model/info": {"data": [{"model_name": "meetmemo-llm", "litellm_params": {
+            "model": "ollama_chat/qwen2.5:14b", "api_base": "http://user:secret@ollama:11434"}}]},
+    }
+    status = _run(routes, _settings("meetmemo-llm", url="http://litellm:4000", key="sk-1"))
+
+    assert (status["reachable"], status["server"], status["model_available"]) == (
+        True, "litellm", True
+    )
+    assert status["available_models"][0]["routes_to"] == (
+        "ollama_chat/qwen2.5:14b @ http://ollama:11434"  # no credentials shown
+    )
+    assert status["loaded_models"] is None
+
+
 def test_a_server_that_is_down_or_slow_is_reported():
     down = _run({"/api/version": httpx.ConnectError("refused"),
                  "/v1/models": httpx.ConnectError("refused")}, _settings())

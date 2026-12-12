@@ -83,6 +83,30 @@ services:
     networks:
       - meetmemo-network
 
+  # Optional gateway between MeetMemo and Ollama: docker compose --profile litellm up -d
+  # (see docs/CONFIGURATION.md, "LiteLLM as gateway"). Only reachable inside the
+  # compose network; MeetMemo then uses LLM_API_URL=http://litellm:4000.
+  litellm:
+    image: ghcr.io/berriai/litellm:${LITELLM_IMAGE_TAG:-main-stable}
+    container_name: meetmemo-litellm
+    profiles: ["litellm"]
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    volumes:
+      - ./litellm/config.yaml:/app/config.yaml:ro
+    environment:
+      # Required: LiteLLM refuses to start without it. MeetMemo sends it as LLM_API_KEY.
+      - LITELLM_MASTER_KEY
+      - LITELLM_OLLAMA_MODEL=${LITELLM_OLLAMA_MODEL:-ollama_chat/qwen2.5:14b}
+      - OLLAMA_API_BASE=${OLLAMA_API_BASE:-http://host.docker.internal:11434}
+      # No downloads at start (model price list) and no admin web UI.
+      - LITELLM_LOCAL_MODEL_COST_MAP=True
+      - DISABLE_ADMIN_UI=True
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - meetmemo-network
+    restart: unless-stopped
+
   nginx:
     build:
       context: ./nginx

@@ -149,6 +149,8 @@ export interface LlmModel {
   size: number | null;
   parameter_size?: string | null;
   quantization?: string | null;
+  /** Behind LiteLLM: the model and server the name is sent to ("ollama_chat/qwen2.5:14b @ http://..."). */
+  routes_to?: string | null;
 }
 
 /** A model Ollama holds in memory right now. */
@@ -164,8 +166,8 @@ export interface LlmStatus {
   url: string;
   configured_model: string;
   reachable: boolean;
-  /** "ollama", "openai" (another OpenAI-compatible server), or null if unreachable. */
-  server: 'ollama' | 'openai' | null;
+  /** "ollama", "litellm" (a gateway), "openai" (another OpenAI-compatible server), or null. */
+  server: 'ollama' | 'litellm' | 'openai' | null;
   version: string | null;
   latency_ms: number | null;
   model_available: boolean | null;

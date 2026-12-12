@@ -184,16 +184,51 @@ LLM_API_URL=http://localhost:1234
 LLM_MODEL_NAME=qwen2.5-14b-instruct
 LLM_API_KEY=
 
-# Ollama with OpenAI compatibility
-LLM_API_URL=http://localhost:11434/v1
+# Ollama with OpenAI compatibility (no /v1: MeetMemo adds /v1/chat/completions)
+LLM_API_URL=http://localhost:11434
 LLM_MODEL_NAME=llama3
 LLM_API_KEY=
 
 # OpenAI
-LLM_API_URL=https://api.openai.com/v1
+LLM_API_URL=https://api.openai.com
 LLM_MODEL_NAME=gpt-4
 LLM_API_KEY=sk-...
 ```
+
+### LiteLLM as gateway to Ollama
+
+[LiteLLM](https://github.com/BerriAI/litellm) can sit between MeetMemo and
+Ollama: MeetMemo talks to LiteLLM's OpenAI-compatible API with a key, and
+LiteLLM forwards each request to Ollama. The compose files include it as an
+optional service (profile `litellm`), reachable only inside the compose
+network. Its configuration is `litellm/config.yaml`: MeetMemo asks for the
+model `meetmemo-llm`, which LiteLLM sends to `LITELLM_OLLAMA_MODEL`.
+
+```bash
+# .env
+LITELLM_MASTER_KEY=sk-<random>               # e.g. sk-$(openssl rand -hex 32)
+LITELLM_OLLAMA_MODEL=ollama_chat/qwen2.5:14b # ollama_chat/<model as in `ollama list`>
+OLLAMA_API_BASE=http://host.docker.internal:11434  # Ollama on the host
+
+LLM_API_URL=http://litellm:4000
+LLM_MODEL_NAME=meetmemo-llm
+LLM_API_KEY=sk-<the same value as LITELLM_MASTER_KEY>
+```
+
+```bash
+docker compose --profile litellm up -d
+```
+
+- LiteLLM refuses to start without `LITELLM_MASTER_KEY`, and rejects
+  requests without it (HTTP 401).
+- It downloads nothing at start (`LITELLM_LOCAL_MODEL_COST_MAP=True`), sends no
+  telemetry (`telemetry: false`) and its admin web UI is off. For an offline
+  server, pull the image beforehand and pin it with `LITELLM_IMAGE_TAG`.
+- For a Qwen3 model, give it a name containing `qwen3` in `config.yaml` and in
+  `LLM_MODEL_NAME` (see below): MeetMemo recognises Qwen3 by the name.
+- The admin panel's System tab shows "LiteLLM (gateway)" and which Ollama model
+  the configured name is sent to. What Ollama has loaded in memory is not
+  visible through the gateway.
 
 ### Timeout Settings
 

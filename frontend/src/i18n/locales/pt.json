@@ -739,7 +739,9 @@
         "unreachable": "Ligação recusada ou servidor inacessível.",
         "http": "O servidor respondeu com o erro HTTP {{status}}.",
         "other": "Erro inesperado: {{detail}}"
-      }
+      },
+      "litellm": "LiteLLM (gateway)",
+      "routesTo": "Encaminhado para"
     },
     "tac": {
       "title": "Base de dados TAC (IMEI → equipamento)",

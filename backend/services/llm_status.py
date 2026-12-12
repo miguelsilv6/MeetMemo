@@ -5,8 +5,10 @@ configured for summaries and translations and whether the server has it, and
 
 Only status endpoints are called, each with a short timeout: nothing is
 generated, so checking never makes Ollama load a model. Ollama is recognised
-by /api/version; any other OpenAI-compatible server (llama.cpp, vLLM, ...)
-is asked for /v1/models only, and what is loaded is then unknown.
+by /api/version; a LiteLLM gateway by /health/liveliness, and asked which
+model each of its names is sent to (/v1/model/info); any other
+OpenAI-compatible server (llama.cpp, vLLM, ...) is asked for /v1/models only.
+Behind a gateway, what is loaded is unknown.
 """
 import time
 from typing import Any
@@ -75,6 +77,29 @@ async def llm_status(client, settings) -> dict[str, Any]:
         response.raise_for_status()
         return response.json()
 
+    async def is_litellm() -> bool:
+        try:
+            return "alive" in str(await get("/health/liveliness")).lower()
+        except Exception:  # pylint: disable=broad-exception-caught
+            return False
+
+    async def litellm_routes() -> dict[str, str]:
+        """Each LiteLLM model name and where it goes ("ollama_chat/qwen2.5:14b @ http://...")."""
+        try:
+            info = await get("/v1/model/info")
+        except Exception:  # pylint: disable=broad-exception-caught
+            return {}
+        routes = {}
+        for model in info.get("data", []):
+            params = model.get("litellm_params") or {}
+            target = params.get("model")
+            if model.get("model_name") and target:
+                api_base = params.get("api_base")
+                routes[model["model_name"]] = (
+                    f"{target} @ {display_url(api_base)}" if api_base else target
+                )
+        return routes
+
     started = time.monotonic()
     try:
         version = await get("/api/version")
@@ -110,12 +135,14 @@ async def llm_status(client, settings) -> dict[str, Any]:
                 for model in status["loaded_models"]
             )
         else:
+            litellm = await is_litellm()
             models = await get("/v1/models")
             status["latency_ms"] = round((time.monotonic() - started) * 1000)
-            status["server"] = "openai"
+            status["server"] = "litellm" if litellm else "openai"
+            routes = await litellm_routes() if litellm else {}
             status["available_models"] = [
                 {"name": model.get("id"), "size": None, "parameter_size": None,
-                 "quantization": None}
+                 "quantization": None, "routes_to": routes.get(model.get("id"))}
                 for model in models.get("data", [])
             ]
         status["reachable"] = True

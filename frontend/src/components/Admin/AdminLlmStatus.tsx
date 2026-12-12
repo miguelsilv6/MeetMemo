@@ -70,6 +70,10 @@ export default function AdminLlmStatus({ active, onUnauthorized }: AdminLlmStatu
       </Badge>
     );
 
+  const configuredRoute = status?.available_models.find(
+    (model) => model.name === status.configured_model
+  )?.routes_to;
+
   return (
     <Card className="mb-4" data-testid="llm-status">
       <Card.Header className="d-flex justify-content-between align-items-center">
@@ -105,9 +109,11 @@ export default function AdminLlmStatus({ active, onUnauthorized }: AdminLlmStatu
               <dd className="col-sm-8">
                 {status.server === 'ollama'
                   ? t('admin.llm.ollama', { version: status.version ?? '?' })
-                  : status.server === 'openai'
-                    ? t('admin.llm.openai')
-                    : '—'}
+                  : status.server === 'litellm'
+                    ? t('admin.llm.litellm')
+                    : status.server === 'openai'
+                      ? t('admin.llm.openai')
+                      : '—'}
               </dd>
               <dt className="col-sm-4">{t('admin.llm.url')}</dt>
               <dd className="col-sm-8">
@@ -123,6 +129,11 @@ export default function AdminLlmStatus({ active, onUnauthorized }: AdminLlmStatu
                   'danger'
                 )}
                 {yesNo(status.model_loaded, t('admin.llm.loaded'), t('admin.llm.notLoaded'))}
+                {configuredRoute && (
+                  <div className="small text-muted mt-1">
+                    {t('admin.llm.routesTo')} <code>{configuredRoute}</code>
+                  </div>
+                )}
               </dd>
             </dl>
 
@@ -172,6 +183,12 @@ export default function AdminLlmStatus({ active, onUnauthorized }: AdminLlmStatu
                       {model.parameter_size && ` · ${model.parameter_size}`}
                       {model.quantization && ` · ${model.quantization}`}
                       {model.size !== null && ` · ${formatBytes(model.size)}`}
+                      {model.routes_to && (
+                        <>
+                          {' → '}
+                          <code>{model.routes_to}</code>
+                        </>
+                      )}
                     </li>
                   ))}
                 </ul>
