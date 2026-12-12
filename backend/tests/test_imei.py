@@ -104,6 +104,7 @@ def _client(handler):
 
 def test_an_unknown_tac_is_looked_up_online_once_and_kept_with_the_record():
     import asyncio
+
     import httpx
     from services.imei import add_online_lookups, devices, summary_with_imeis
     unknown = "99999901123456"  # a TAC not in the bundled database
@@ -130,6 +131,7 @@ def test_an_unknown_tac_is_looked_up_online_once_and_kept_with_the_record():
 
 def test_the_online_lookup_without_a_key_or_an_answer():
     import asyncio
+
     import httpx
     from services.imei import add_online_lookups, lookup_online
     data = _record("99999901123456", "x")
