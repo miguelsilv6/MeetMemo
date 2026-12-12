@@ -123,6 +123,11 @@ def test_call_records_against_real_postgres(monkeypatch, tmp_path):
         assert record["source_name"] == "TranslatedPRI.xml"  # the name, not the path
         assert record["imported_by"] == "ana"
         assert record["guid_matches_audio"] is True
+        # Renamed (twice): the GUID is still checked against the name it was uploaded with.
+        for name in ("Chamada 2414", "Chamada do alvo"):
+            run(database.update_file_name(job, name))
+        assert client.get(url, headers=ana).json()["guid_matches_audio"] is True
+        assert run(database.get_job(job))["original_file_name"] == GUID_NAME
         assert record["devices"] == []  # the sample has no IMEI
         assert record["history"] == []
         summary = record["data"]["summary"]

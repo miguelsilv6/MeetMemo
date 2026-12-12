@@ -128,7 +128,8 @@ TOKENS_SCHEMA_PATHS = [
                  "010_retranscription.sql",
                  # Not about tokens, but jobs columns every install needs at startup.
                  "011_num_speakers.sql", "013_job_expiry.sql", "014_eta.sql",
-                 "015_call_records.sql", "017_job_notes.sql", "018_drop_tac_database.sql")
+                 "015_call_records.sql", "017_job_notes.sql", "018_drop_tac_database.sql",
+                 "019_original_file_name.sql")
 ]
 
 DEFAULT_TOKENS_TIMEZONE = "Europe/Lisbon"
@@ -366,8 +367,8 @@ async def get_job(uuid: str) -> Optional[dict]:
     """Get job by UUID."""
     async with get_db() as conn:
         row = await conn.fetchrow(
-            """SELECT uuid, file_name, status_code, processing_stage, error_message,
-                      file_hash, workflow_state, current_step_progress,
+            """SELECT uuid, file_name, original_file_name, status_code, processing_stage,
+                      error_message, file_hash, workflow_state, current_step_progress,
                       transcription_data, diarization_data, model_name, language, created_at,
                       project_uuid, user_uuid, num_speakers, expires_at,
                       audio_seconds, step_started_at, step_model,
@@ -449,8 +450,11 @@ async def update_file_name(uuid: str, new_file_name: str) -> bool:
     """Update job file name."""
     async with get_db() as conn:
         result = await conn.execute(
+            # The name it had before its first rename is kept: the call record's
+            # GUID is checked against it.
             """UPDATE jobs
-               SET file_name = $1
+               SET original_file_name = COALESCE(original_file_name, file_name),
+                   file_name = $1
                WHERE uuid = $2""",
             new_file_name, uuid
         )

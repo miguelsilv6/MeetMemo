@@ -40,7 +40,9 @@ def _with_match(record: dict, job: dict) -> dict:
     guid = data.get("summary", {}).get("guid")
     return {
         **record,
-        "guid_matches_audio": guid_matches_audio(guid, job["file_name"]),
+        "guid_matches_audio": guid_matches_audio(
+            guid, job.get("original_file_name") or job["file_name"]
+        ),
         "data": {**data, "summary": summary_with_imeis(data)} if data else data,
         "devices": devices(data),
     }
