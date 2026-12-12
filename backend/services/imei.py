@@ -100,10 +100,23 @@ def _all_party_imeis(data: dict) -> list[str]:
     attributes = data.get("attributes") or {}
     found = list(_imeis(data))
     for name in ("De", "Para"):
-        value = attributes.get(name)
-        if value and 14 <= len(_digits(value)) <= 16 and _digits(value).isdigit():
-            found.append(value)
+        found += [part for part in _parts(attributes.get(name)) if _is_imei(part)]
     return found
+
+
+def _parts(value: Optional[str]) -> list[str]:
+    """
+    The identities a De or Para holds: one, or several joined by ';' or ','
+    ("35854732960508;351911161047": the IMEI and the number).
+    """
+    return [part.strip() for part in re.split(r"[;,|]", value or "") if part.strip()]
+
+
+def _is_imei(value: str) -> bool:
+    # shortcut: 14 to 16 digits read as an IMEI (phone numbers seen have 12);
+    # if a 15-digit phone number turns up, check its participant's type instead.
+    digits = _digits(value)
+    return digits.isdigit() and 14 <= len(digits) <= 16
 
 
 ONLINE_SOURCE = "imeicheck.com"
@@ -168,11 +181,11 @@ def _phone_digits(value: Optional[str]) -> str:
 
 
 def _party_imei(value: Optional[str], party_type: str, participants: list[dict]) -> Optional[str]:
-    # shortcut: a De/Para of 14 to 16 digits is read as an IMEI (phone numbers seen
-    # have 12); if a 15-digit phone number turns up, check its participant's type instead.
-    if 14 <= len(_digits(value)) <= 16 and _digits(value).isdigit():
-        return value
-    number = _phone_digits(value)
+    parts = _parts(value)
+    own_imei = next((part for part in parts if _is_imei(part)), None)
+    if own_imei:
+        return own_imei
+    number = _phone_digits(parts[0] if parts else None)
     own = next(
         (p.get("Tipo_de_participante") for p in participants
          if number and _phone_digits(p.get("Identificador_do_participante")) == number),
@@ -192,8 +205,9 @@ def summary_with_imeis(data: dict) -> dict:
     callee ("Para (IMEI)"), as full IMEIs (check digit worked out). An IMEI is
     the De or Para itself, or a participant typed IMEI of the same participant
     type as that number (type 1 for De and 2 for Para when the number is not
-    among the participants). When De or Para is the IMEI, it is no longer shown
-    as a number: the MSISDN of that participant type is, if the file has one.
+    among the participants). When De or Para is the IMEI, or holds it next to
+    the number ("IMEI;number"), the IMEI is not shown as a number: the number
+    is, or else the MSISDN of that participant type, if the file has one.
     The handset's brand and model, when looked up online, are in
     caller_device and callee_device.
     """
@@ -210,8 +224,10 @@ def summary_with_imeis(data: dict) -> dict:
         summary[f"{key}_imei"] = info["full_imei"] if info else None
         device = " ".join(v for v in (info and (info["brand"], info["model"])) or () if v)
         summary[f"{key}_device"] = device or None
-        if found and found == value:
-            summary[key] = _party_number(party_type, participants)
+        parts = _parts(value)
+        if any(_is_imei(part) for part in parts):
+            numbers = [part for part in parts if not _is_imei(part)]
+            summary[key] = ";".join(numbers) or _party_number(party_type, participants)
     return summary
 
 
