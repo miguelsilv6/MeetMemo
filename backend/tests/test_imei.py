@@ -148,3 +148,25 @@ def test_the_online_lookup_without_a_key_or_an_answer():
     # A failed lookup is not kept: it is asked again next time.
     assert asyncio.run(add_online_lookups(data, _client(lambda r: httpx.Response(429)), "k")) is False
     assert data["online_handsets"] == {}
+
+
+def test_a_de_holding_the_imei_and_the_number():
+    import asyncio
+
+    import httpx
+    from services.imei import add_online_lookups, summary_with_imeis
+    data = _record("35675904123456;351911161047", "351915592482")
+    summary = summary_with_imeis(data)
+    assert (summary["caller"], summary["caller_imei"]) == ("351911161047", IMEI)
+    assert summary["callee"] == "351915592482" and summary["callee_imei"] is None
+    # The IMEI is looked up online too.
+    asked = []
+
+    def answer(request):
+        asked.append(request.url.params["imei"])
+        return httpx.Response(200, json={"status": "succes", "object": {
+            "brand": "Oppo", "model": "N1", "name": "N1"}})
+
+    assert asyncio.run(add_online_lookups(data, _client(answer), "k")) is True
+    assert asked == [IMEI]
+    assert summary_with_imeis(data)["caller_device"] == "Oppo N1"
