@@ -51,6 +51,7 @@ class _Client:
 
     async def post(self, url, headers=None, json=None, timeout=None):
         self.payloads.append(json)
+        self.timeouts = getattr(self, "timeouts", []) + [timeout]
         return _Response(self.message, self.finish_reason)
 
 
@@ -185,3 +186,13 @@ def test_cached_summaries_from_before_are_unwrapped_when_read(tmp_path):
 
     assert cached.startswith("# Resumo da Reunião")
     assert "```" not in cached
+
+
+def test_llm_timeout_zero_means_no_limit():
+    """On a CPU-only server the model may take as long as it needs (LLM_TIMEOUT=0)."""
+    client = _Client("Resumo.")
+    settings = _settings("llama3.1:8b")
+    asyncio.run(SummaryService(client, settings).summarize(TRANSCRIPT))
+    settings.llm_timeout = 0
+    asyncio.run(SummaryService(client, settings).summarize(TRANSCRIPT))
+    assert client.timeouts == [60.0, None]

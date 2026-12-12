@@ -24,7 +24,7 @@ cp example.env .env
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `LLM_API_KEY` | API key for LLM service | Empty (none) |
-| `LLM_TIMEOUT` | Seconds to wait for each LLM response (summary, translation); raise it for a local model on CPU | `60` |
+| `LLM_TIMEOUT` | Seconds to wait for each LLM response (summary, translation); raise it for a local model on CPU; `0` = no limit | `60` |
 | `NLLB_MODEL` | Model of the offline translation engine (NLLB-200, selected in the admin panel): Meta's Hugging Face repository, downloaded on first use and converted locally for CTranslate2 | `facebook/nllb-200-distilled-600M` |
 | `NLLB_DEVICE` | Where NLLB-200 runs: `auto` (the GPU if there is one), `cpu` or `cuda` | `auto` |
 | `POSTGRES_PASSWORD` | PostgreSQL password | `changeme` |
@@ -238,6 +238,13 @@ rebuild the backend. A local model on CPU may need several minutes:
 ```bash
 LLM_TIMEOUT=180
 ```
+
+`LLM_TIMEOUT=0` removes the limit: each request waits as long as the model
+needs, and a summary or translation task is no longer stopped after 30
+minutes. Gateways and proxies keep their own limits: raise the
+`request_timeout` of a LiteLLM server too. A summary generated during a
+synchronous export still ends at nginx's 600 s `proxy_read_timeout`, so
+generate the summary first and export afterwards.
 
 ### Reasoning ("thinking") models
 

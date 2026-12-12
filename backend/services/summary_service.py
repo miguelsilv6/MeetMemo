@@ -261,7 +261,7 @@ A gravação é demasiado curta para gerar um resumo detalhado da reunião."""
                 url,
                 headers=headers,
                 json=payload,
-                timeout=self.settings.llm_timeout
+                timeout=self.settings.llm_timeout or None  # 0: no limit
             )
             response.raise_for_status()
             summary, finish_reason = _read_completion(response.json())
@@ -338,7 +338,7 @@ A gravação é demasiado curta para gerar um resumo detalhado da reunião."""
                 url,
                 headers=headers,
                 json=payload,
-                timeout=self.settings.llm_timeout
+                timeout=self.settings.llm_timeout or None  # 0: no limit
             )
             response.raise_for_status()
             content, finish_reason = _read_completion(response.json())

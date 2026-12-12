@@ -230,6 +230,7 @@ def _settings(tmp_path, segments=None):
         transcript_dir=str(transcript_dir),
         transcript_edited_dir=str(tmp_path / "edited"),
         translation_dir=str(tmp_path / "translations"),
+        llm_timeout=60.0,
     )
 
 
@@ -427,3 +428,18 @@ def test_a_transcript_with_too_many_segments_is_refused():
     TranscriptUpdateRequest(transcript=[{}] * MAX_TRANSCRIPT_SEGMENTS)
     with pytest.raises(ValidationError):
         TranscriptUpdateRequest(transcript=[{}] * (MAX_TRANSCRIPT_SEGMENTS + 1))
+
+
+def test_llm_timeout_zero_lifts_the_task_cap(tmp_path, monkeypatch):
+    """LLM_TIMEOUT=0 (a model on CPU): the task may run as long as the model needs."""
+    class SlowTranslator(_FakeTranslator):
+        async def translate_segments(self, segments):
+            await asyncio.sleep(0.2)
+            return await super().translate_segments(segments)
+
+    monkeypatch.setattr(llm_tasks, "TASK_TIMEOUT_SECONDS", 0.05)
+    settings = _settings(tmp_path)
+    settings.llm_timeout = 0
+    task = _run_translation(settings, translator=SlowTranslator())
+
+    assert task["status"] == "done"
