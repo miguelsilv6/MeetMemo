@@ -29,7 +29,7 @@
     "diarization": "diarização"
   },
   "upload": {
-    "title": "Iniciar a Transcrição da Tua Comunicação",
+    "title": "Inicia a transcrição da tua comunicação",
     "subtitle": "Carrega uma gravação para obteres uma transcrição com IA e identificação de interlocutores"
   },
   "fileUpload": {
@@ -144,7 +144,7 @@
   "meetingInfo": {
     "title": "Informação da Comunicação",
     "fileName": "Nome do Ficheiro",
-    "duration": "Duração",
+    "duration": "Duração da fala (transcrição)",
     "language": "Idioma",
     "detectedLanguage": "Idioma Detetado",
     "confidenceTitle": "Confiança reportada pelo modelo de reconhecimento de voz",
@@ -788,8 +788,7 @@
       "notice_one": "Este projeto e todos os seus ficheiros (áudios, transcrições, resumos e traduções) serão eliminados automaticamente em {{date}} (daqui a {{count}} dia).",
       "notice_other": "Este projeto e todos os seus ficheiros (áudios, transcrições, resumos e traduções) serão eliminados automaticamente em {{date}} (daqui a {{count}} dias).",
       "neverBadge": "Não expira",
-      "neverNotice": "Este projeto não expira: só é eliminado quando o apagares.",
-      "neverSwitch": "Não expira"
+      "neverNotice": "Este projeto não expira: só é eliminado quando o apagares."
     },
     "upload": {
       "title": "Adicionar áudios",
