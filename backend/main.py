@@ -36,13 +36,11 @@ from repositories.export_repository import ExportRepository
 from repositories.job_repository import JobRepository
 from repositories.llm_task_repository import LlmTaskRepository
 from repositories.project_repository import ProjectRepository
-from repositories.tac_repository import TacRepository
 from repositories.user_repository import UserRepository
 from services.alignment_service import AlignmentService
 from services.audio_service import AudioService
 from services.cleanup_service import CleanupService
 from services.diarization_service import DiarizationService
-from services.imei import use_downloaded
 from services.job_files import rename_legacy_files
 from services.llm_tasks import LlmTaskQueue, LlmTaskRunner
 from services.pipeline import JobPipeline
@@ -235,12 +233,6 @@ async def lifespan(fastapi_app: FastAPI):
         await ensure_tokens_schema(app_settings.tokens_timezone)
         await ensure_llm_tasks_schema()
         await ensure_cue_points_schema()
-        # The TAC database the administrator downloaded, if any, replaces the bundled one.
-        try:
-            entries = use_downloaded(await TacRepository().content())
-            logger.info("TAC database: %d TACs", entries)
-        except Exception as e:  # pylint: disable=broad-exception-caught
-            logger.error("Using the bundled TAC database: %s", e, exc_info=True)
         # Files stored under the user's file name are moved to UUID names
         # (once), before anything looks them up by UUID.
         rename_legacy_files(app_settings, await job_file_names())

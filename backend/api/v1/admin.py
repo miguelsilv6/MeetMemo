@@ -8,7 +8,6 @@ only its SHA-256. State-changing requests must also carry a custom header,
 which a cross-site form cannot send.
 """
 import asyncio
-import hashlib
 import hmac
 import logging
 from datetime import datetime
@@ -31,7 +30,6 @@ from dependencies import (
     get_http_client,
     get_job_repository,
     get_project_repository,
-    get_tac_repository,
     get_token_repository,
     get_user_repository,
 )
@@ -41,7 +39,6 @@ from pydantic import BaseModel, Field, field_validator
 from repositories.admin_repository import AdminRepository
 from repositories.job_repository import JobRepository
 from repositories.project_repository import ProjectRepository
-from repositories.tac_repository import TacRepository
 from repositories.token_repository import NegativeBalanceError, TokenRepository
 from repositories.user_repository import UsernameTakenError, UserRepository
 from runtime_settings import (
@@ -51,14 +48,6 @@ from runtime_settings import (
     RuntimeSettings,
 )
 from services.expiry import extension_error, job_expires_at
-from services.imei import (
-    OSMOCOM_EXPORT_URL,
-    TacDatabaseError,
-    bundled_status,
-    download_osmocom,
-    trim_osmocom_export,
-    use_downloaded,
-)
 from services.llm_status import llm_status
 from services.processing_info import processing_info
 from services.runtime_settings_service import RuntimeSettingsService
@@ -655,45 +644,3 @@ async def user_token_history(
         "daily_token_quota": user["daily_token_quota"],
         "transactions": await tokens.history(str(user_uuid), limit),
     }
-
-
-@router.get("/tac-database")
-async def tac_database_status(
-    _admin: dict = Depends(require_admin),
-    tacs: TacRepository = Depends(get_tac_repository),
-) -> dict:
-    """The TAC database IMEIs are looked up in: the bundled copy or the last download."""
-    return await tacs.status() or bundled_status()
-
-
-@router.post("/tac-database/update", dependencies=[Depends(require_admin_header)])
-async def update_tac_database(
-    admin: dict = Depends(require_admin),
-    repo: AdminRepository = Depends(get_admin_repository),
-    tacs: TacRepository = Depends(get_tac_repository),
-) -> dict:
-    """
-    Download the TAC database from Osmocom and look IMEIs up in it from now on.
-
-    The download is checked (Osmocom's export, enough TACs) before it replaces
-    anything; its SHA-256 goes in the audit trail.
-    """
-    before = await tacs.status() or bundled_status()
-    try:
-        raw = await download_osmocom()
-        content, entries = trim_osmocom_export(raw)
-    except TacDatabaseError as e:
-        logger.warning("TAC database update by %s failed: %s", admin["username"], e)
-        raise HTTPException(status_code=502, detail=str(e)) from e
-    digest = hashlib.sha256(raw).hexdigest()
-    status = await tacs.save(content, entries, digest, OSMOCOM_EXPORT_URL, admin["username"])
-    use_downloaded(content)
-    await repo.record_audit(
-        admin["username"], "tac_database_updated",
-        {"entries": before["entries"], "sha256": before["sha256"]},
-        {"entries": entries, "sha256": digest},
-    )
-    logger.info(
-        "Admin %s updated the TAC database: %d TACs, sha256 %s", admin["username"], entries, digest
-    )
-    return status

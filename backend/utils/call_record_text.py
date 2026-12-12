@@ -18,8 +18,10 @@ FIELDS = (
     ("Atendida às", "answered_at"),
     ("De", "caller"),
     ("De (IMEI)", "caller_imei"),
+    ("De (equipamento)", "caller_device"),
     ("Para", "callee"),
     ("Para (IMEI)", "callee_imei"),
+    ("Para (equipamento)", "callee_device"),
     ("Direção", "direction"),
     ("Caso", "case"),
     ("Alvo", "target"),
@@ -32,9 +34,13 @@ PHONE_FIELDS = ("caller", "callee", "target_number")
 _PORTUGUESE = re.compile(r"(?:\+|00)?351(\d{9})")
 
 
+# What may surround or split a number as a network writes it ("tel:", spaces, dashes...).
+_SEPARATORS = re.compile(r"^tel:|[\s\-.()/]", re.IGNORECASE)
+
+
 def national_number(value: Optional[str]) -> Optional[str]:
-    """A Portuguese number without its country code ("351912052349" → "912052349")."""
-    match = _PORTUGUESE.fullmatch(value.strip()) if value else None
+    """A Portuguese number without its country code ("351 912 052 349" → "912052349")."""
+    match = _PORTUGUESE.fullmatch(_SEPARATORS.sub("", value)) if value else None
     return match.group(1) if match else value
 
 

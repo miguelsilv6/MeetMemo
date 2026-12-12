@@ -39,6 +39,9 @@ describe('CallRecordSection', () => {
     expect(
       within(row(section, 'Answered at')).getByText('17-11-2026 20:32:10')
     ).toBeInTheDocument();
+    // The product number leads, in bold.
+    expect(row(section, 'Target product no.')).toHaveClass('fw-bold');
+    expect(within(section).queryByRole('button', { name: /Replace XML/ })).toBeNull();
     // The case and the target are kept for the details.
     expect(within(section).queryByText('00000-25.0JGLSB')).toBeNull();
     expect(within(section).queryByText(/does not match/)).toBeNull();
@@ -71,8 +74,8 @@ describe('CallRecordSection', () => {
       expect(within(details).getByText(group)).toBeInTheDocument();
     }
     expect(within(details).getByText('-9.32859')).toBeInTheDocument();
-    expect(within(details).getByText('Cell location')).toBeInTheDocument();
-    expect(within(details).getByTestId('cell-map')).toBeInTheDocument();
+    expect(within(details).queryByTestId('cell-map')).toBeNull(); // the map has its own window
+    expect(screen.getByRole('button', { name: /Replace XML/ })).toBeInTheDocument();
     expect(within(details).getByText('Coordenada X da célula')).toBeInTheDocument();
     expect(within(details).getByText('Every field of the file (5)')).toBeInTheDocument();
     expect(within(details).getByText('Caminho do produto')).toBeInTheDocument();
@@ -111,6 +114,35 @@ describe('CallRecordSection', () => {
     const device = within(details).getByText('356759041234569').closest('tr') as HTMLElement;
     expect(device).toHaveTextContent('In the file: 356759041234560');
     expect(device).toHaveTextContent('35675904OppoN19 (worked out; the file has 0)');
+    expect(within(details).queryByText(/Source: imeicheck\.com/)).toBeNull();
+  });
+
+  it('names imeicheck.com for a handset looked up online', async () => {
+    vi.mocked(api.getCallRecord).mockResolvedValue({
+      ...CALL_RECORD,
+      devices: [
+        {
+          imei: '999999011234561',
+          kind: 'imei',
+          full_imei: '999999011234561',
+          check_digit: '1',
+          given_check_digit: '1',
+          tac: '99999901',
+          serial: '123456',
+          check_digit_valid: true,
+          software_version: null,
+          brand: 'Samsung',
+          model: 'SM-S928B',
+          other_names: 'Galaxy S24 Ultra',
+          source: 'imeicheck.com',
+        },
+      ],
+    });
+    render(<CallRecordSection jobId="job1" />);
+
+    fireEvent.click(await screen.findByRole('button', { name: /See all the data/ }));
+    const details = await screen.findByTestId('call-record-details');
+    expect(within(details).getByText(/Source: imeicheck\.com/)).toBeInTheDocument();
   });
 
   it('gives the caller’s IMEI a line of its own', async () => {
@@ -125,6 +157,29 @@ describe('CallRecordSection', () => {
 
     const line = (await screen.findByText('From (IMEI)')).parentElement as HTMLElement;
     expect(line).toHaveTextContent('356759041234569');
+  });
+
+  it('opens the cells on a map in a window', async () => {
+    vi.mocked(api.getCallRecord).mockResolvedValue(CALL_RECORD);
+    render(<CallRecordSection jobId="job1" />);
+
+    fireEvent.click(await screen.findByRole('button', { name: /Open map/ }));
+    expect(await screen.findByTestId('cell-map')).toBeInTheDocument();
+    expect(screen.getByText('Cell location')).toBeInTheDocument();
+  });
+
+  it('shows the handset’s brand and model among the call data', async () => {
+    vi.mocked(api.getCallRecord).mockResolvedValue({
+      ...CALL_RECORD,
+      data: {
+        ...CALL_RECORD.data,
+        summary: { ...CALL_RECORD.data.summary, caller_device: 'Oppo N1' },
+      },
+    });
+    render(<CallRecordSection jobId="job1" />);
+
+    const line = (await screen.findByText('From (handset)')).parentElement as HTMLElement;
+    expect(line).toHaveTextContent('Oppo N1');
   });
 
   it('warns when the file is not this audio’s', async () => {

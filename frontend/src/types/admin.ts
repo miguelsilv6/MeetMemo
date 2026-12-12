@@ -226,13 +226,3 @@ export interface JobProcessingInfo {
   /** Null for an audio processed before the settings were kept with it. */
   settings: ProcessingSettings | null;
 }
-
-/** The TAC database (IMEI → handset): the copy that ships with the app or the last download. */
-export interface TacDatabaseStatus {
-  source: 'bundled' | 'osmocom';
-  entries: number;
-  sha256: string;
-  source_url: string;
-  updated_by: string | null;
-  updated_at: string | null;
-}

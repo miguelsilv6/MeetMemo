@@ -742,21 +742,6 @@
       },
       "litellm": "LiteLLM (gateway)",
       "routesTo": "Sent to"
-    },
-    "tac": {
-      "title": "TAC database (IMEI → handset)",
-      "update": "Update from Osmocom",
-      "updating": "Downloading…",
-      "updated": "TAC database updated. IMEIs are now looked up in this version.",
-      "failed": "Could not update: {{reason}}",
-      "source": "Source",
-      "sources": {
-        "bundled": "Copy shipped with the application",
-        "osmocom": "Downloaded from Osmocom"
-      },
-      "downloaded": "on {{when}}, by {{who}}",
-      "entries": "TACs",
-      "hint": "The server downloads the database from {{url}} and checks it before using it. Osmocom only serves it over HTTP (unencrypted), and the database is community-maintained, with few recent updates. The update is recorded in the audit trail with the file's SHA-256."
     }
   },
   "projects": {
@@ -998,7 +983,9 @@
       "interception_id": "Interception ID",
       "interception_criterion": "Interception criterion",
       "caller_imei": "From (IMEI)",
-      "callee_imei": "To (IMEI)"
+      "callee_imei": "To (IMEI)",
+      "caller_device": "From (handset)",
+      "callee_device": "To (handset)"
     },
     "groups": {
       "participants": "Participants",
@@ -1025,8 +1012,8 @@
       "brand": "Brand",
       "model": "Model",
       "checkDigit": "Check digit",
-      "unknown": "Unknown (TAC not in the database)",
-      "source": "Brand and model from the TAC (the first 8 digits) in the Osmocom TAC database, looked up on the server: the IMEI is not sent to anyone. The database does not have every model.",
+      "unknown": "Unknown",
+      "source": "Brand and model by the TAC (the first 8 digits), looked up at imeicheck.com when the server has the API key set (IMEI_LOOKUP_API_KEY).",
       "kind": {
         "imei_no_check_digit": "IMEI without check digit",
         "imeisv": "IMEISV"
@@ -1034,12 +1021,14 @@
       "computed": "{{digit}} (worked out)",
       "matches": "{{digit}} (worked out; same as the file)",
       "differs": "{{digit}} (worked out; the file has {{given}})",
-      "inFile": "In the file: {{imei}}"
+      "inFile": "In the file: {{imei}}",
+      "online": "Source: imeicheck.com (the IMEI was sent to it for the brand and model)."
     },
     "map": {
       "title": "Cell location",
       "label": "Map of the call's cells",
-      "legend": "Blue: the cell and the area its antenna covers (a 120° sector along its azimuth, up to {{reach}} km). Map © OpenStreetMap contributors."
+      "legend": "Blue: the cell and the area its antenna covers (a 120° sector along its azimuth, up to {{reach}} km). Map © OpenStreetMap contributors.",
+      "open": "Open map"
     }
   },
   "processingInfo": {
@@ -1128,7 +1117,9 @@
     "saving": "Saving…",
     "saved": "Saved",
     "unsaved": "Unsaved changes",
-    "failed": "Could not save: {{reason}}"
+    "failed": "Could not save: {{reason}}",
+    "add": "Add notes",
+    "edit": "Edit notes"
   },
   "fileName": {
     "edit": "Change the file name",
