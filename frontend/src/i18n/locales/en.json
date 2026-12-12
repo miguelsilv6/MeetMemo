@@ -144,7 +144,7 @@
   "meetingInfo": {
     "title": "Communication Info",
     "fileName": "File Name",
-    "duration": "Duration",
+    "duration": "Speech duration (transcript)",
     "language": "Language",
     "detectedLanguage": "Detected Language",
     "confidenceTitle": "Confidence reported by the speech recognition model",
