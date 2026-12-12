@@ -37,6 +37,14 @@ class CallRecordRepository:
         """The main fields of the audio's call record (IMEIs worked out), or None without one."""
         return (await self.summaries([job_uuid])).get(str(job_uuid))
 
+    async def set_data(self, job_uuid: str, data: dict) -> None:
+        """Keep what was worked out of the record (its online IMEI lookups) with it."""
+        async with get_db() as conn:
+            await conn.execute(
+                "UPDATE call_records SET data = $2::jsonb WHERE job_uuid = $1",
+                job_uuid, json.dumps(data),
+            )
+
     async def get_content(self, job_uuid: str) -> Optional[tuple[str, bytes]]:
         """The file as imported: (its name, its bytes), or None."""
         async with get_db() as conn:

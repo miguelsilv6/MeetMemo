@@ -114,6 +114,35 @@ describe('CallRecordSection', () => {
     const device = within(details).getByText('356759041234569').closest('tr') as HTMLElement;
     expect(device).toHaveTextContent('In the file: 356759041234560');
     expect(device).toHaveTextContent('35675904OppoN19 (worked out; the file has 0)');
+    expect(within(details).queryByText(/Source: imeicheck\.com/)).toBeNull();
+  });
+
+  it('names imeicheck.com for a handset looked up online', async () => {
+    vi.mocked(api.getCallRecord).mockResolvedValue({
+      ...CALL_RECORD,
+      devices: [
+        {
+          imei: '999999011234561',
+          kind: 'imei',
+          full_imei: '999999011234561',
+          check_digit: '1',
+          given_check_digit: '1',
+          tac: '99999901',
+          serial: '123456',
+          check_digit_valid: true,
+          software_version: null,
+          brand: 'Samsung',
+          model: 'SM-S928B',
+          other_names: 'Galaxy S24 Ultra',
+          source: 'imeicheck.com',
+        },
+      ],
+    });
+    render(<CallRecordSection jobId="job1" />);
+
+    fireEvent.click(await screen.findByRole('button', { name: /See all the data/ }));
+    const details = await screen.findByTestId('call-record-details');
+    expect(within(details).getByText(/Source: imeicheck\.com/)).toBeInTheDocument();
   });
 
   it('gives the caller’s IMEI a line of its own', async () => {

@@ -313,6 +313,8 @@ export interface CallRecordDevice {
   brand: string | null;
   model: string | null;
   other_names: string | null;
+  /** Where the brand and model come from: the bundled TAC database or an online lookup. */
+  source?: 'tacdb' | 'imeicheck.com' | null;
 }
 
 /** An audio's call record: the TranslatedPRI.xml imported with it. */

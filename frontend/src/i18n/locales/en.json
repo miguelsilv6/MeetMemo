@@ -1028,7 +1028,7 @@
       "model": "Model",
       "checkDigit": "Check digit",
       "unknown": "Unknown (TAC not in the database)",
-      "source": "Brand and model from the TAC (the first 8 digits) in the Osmocom TAC database, looked up on the server: the IMEI is not sent to anyone. The database does not have every model.",
+      "source": "Brand and model from the TAC (the first 8 digits) in the Osmocom TAC database, looked up on the server. The database does not have every model.",
       "kind": {
         "imei_no_check_digit": "IMEI without check digit",
         "imeisv": "IMEISV"
@@ -1036,7 +1036,8 @@
       "computed": "{{digit}} (worked out)",
       "matches": "{{digit}} (worked out; same as the file)",
       "differs": "{{digit}} (worked out; the file has {{given}})",
-      "inFile": "In the file: {{imei}}"
+      "inFile": "In the file: {{imei}}",
+      "online": "* Source: imeicheck.com (looked up online when the local database does not know the TAC; the IMEI was sent to it)."
     },
     "map": {
       "title": "Cell location",

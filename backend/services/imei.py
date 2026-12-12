@@ -3,20 +3,26 @@ The handsets a call record names: each IMEI found in it, checked (length and
 Luhn check digit) and looked up by its TAC (the first 8 digits, the model's
 type allocation code) in the Osmocom TAC database kept with the application.
 
-The lookup is offline on purpose: no IMEI of a case leaves the server. The
-database is community-maintained, so recent models may not be in it. The
+The database is community-maintained, so recent models may not be in it:
+with IMEI_LOOKUP_API_KEY set, a TAC it does not know is looked up at
+imeicheck.com's free TAC API (the IMEI is sent there), and the answer is kept
+with the record. Without the key, no IMEI leaves the server. The
 administrator can download it again from Osmocom (download_osmocom); the
 downloaded one is kept in the database and replaces the bundled copy.
 """
 import csv
 import hashlib
 import io
+import logging
 import re
+from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
 import httpx
+
+logger = logging.getLogger(__name__)
 
 TAC_DATABASE = Path(__file__).resolve().parents[1] / "data" / "tacdb.csv"
 
@@ -154,11 +160,13 @@ def _digits(value: Optional[str]) -> str:
     return re.sub(r"[\s-]", "", value or "")
 
 
-def analyse_imei(value: str) -> Optional[dict]:
+def analyse_imei(value: str, online: Optional[dict] = None) -> Optional[dict]:
     """
     What an IMEI tells. The check digit is worked out first from the first 14
     digits (Luhn), whatever the file gives as the 15th (networks often send a
-    0 there); then the handset is looked up by the TAC.
+    0 there); then the handset is looked up by the TAC, and, when the TAC
+    database does not know it, among the record's online lookups (``online``,
+    by full IMEI, see lookup_online).
     """
     digits = _digits(value)
     if not digits.isdigit() or len(digits) not in _LENGTHS:
@@ -168,6 +176,12 @@ def analyse_imei(value: str) -> Optional[dict]:
     given = digits[14] if len(digits) == 15 else None
     tac = digits[:8]
     handset = _tac_database().get(tac)
+    source = "tacdb" if handset else None
+    found = (online or {}).get(body + computed) or {}
+    if not handset and found.get("brand"):
+        handset = {"brand": found["brand"], "model": found.get("model") or "",
+                   "aka": found.get("name") or ""}
+        source = ONLINE_SOURCE
     return {
         "imei": value,
         "kind": _LENGTHS[len(digits)],
@@ -181,6 +195,7 @@ def analyse_imei(value: str) -> Optional[dict]:
         "brand": handset["brand"] or None if handset else None,
         "model": handset["model"] or None if handset else None,
         "other_names": handset["aka"] or None if handset else None,
+        "source": source,
     }
 
 
@@ -204,7 +219,75 @@ def _imeis(data: dict) -> list[str]:
 
 def devices(data: dict) -> list[dict]:
     """The handsets of a parsed call record, one per distinct IMEI that reads as one."""
-    return [info for info in map(analyse_imei, _imeis(data)) if info]
+    online = data.get("online_handsets")
+    return [info for info in (analyse_imei(i, online) for i in _imeis(data)) if info]
+
+
+def _all_party_imeis(data: dict) -> list[str]:
+    """Every IMEI of the record: those devices() finds and a De or Para that is one."""
+    attributes = data.get("attributes") or {}
+    found = list(_imeis(data))
+    for name in ("De", "Para"):
+        value = attributes.get(name)
+        if value and 14 <= len(_digits(value)) <= 16 and _digits(value).isdigit():
+            found.append(value)
+    return found
+
+
+ONLINE_SOURCE = "imeicheck.com"
+ONLINE_URL = "https://alpha.imeicheck.com/api/free_with_key/modelBrandName"
+
+
+async def lookup_online(client: httpx.AsyncClient, key: str, imei: str) -> Optional[dict]:
+    """
+    The handset imeicheck.com's free TAC API names for a full (15-digit) IMEI:
+    {"brand", "model", "name"}, {} when it does not know the TAC, or None when
+    it could not answer (no key accepted, rate limit, network...).
+    """
+    try:
+        response = await client.get(
+            ONLINE_URL, params={"key": key, "imei": imei, "format": "json"}, timeout=15.0
+        )
+    except httpx.HTTPError as e:
+        logger.warning("IMEI lookup at %s failed: %s", ONLINE_SOURCE, e)
+        return None
+    if response.status_code == 400:  # unknown TAC (or the same unknown one again)
+        return {}
+    try:
+        body = response.json() if response.status_code == 200 else None
+    except ValueError:
+        body = None
+    found = (body or {}).get("object") if isinstance(body, dict) else None
+    if not isinstance(found, dict) or not found.get("brand"):
+        logger.warning("IMEI lookup at %s: HTTP %s", ONLINE_SOURCE, response.status_code)
+        return None
+    return {k: str(found.get(k) or "").strip() for k in ("brand", "model", "name")}
+
+
+async def add_online_lookups(data: dict, client: httpx.AsyncClient, key: Optional[str]) -> bool:
+    """
+    Look up online the record's IMEIs the TAC database does not know and that
+    were not looked up yet, keeping each answer in data["online_handsets"]
+    (with the record, as the API's terms ask). Returns whether any was added.
+    """
+    if not key:
+        return False
+    online = data.setdefault("online_handsets", {})
+    added = False
+    for value in _all_party_imeis(data):
+        info = analyse_imei(value, online)
+        # shortcut: an unknown TAC is kept as such and never asked again (the API
+        # blocks repeats of unknown TACs); clear online_handsets to retry.
+        if not info or info["brand"] or info["full_imei"] in online:
+            continue
+        found = await lookup_online(client, key, info["full_imei"])
+        if found is None:
+            continue
+        online[info["full_imei"]] = {
+            **found, "looked_up_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        }
+        added = True
+    return added
 
 
 def _phone_digits(value: Optional[str]) -> str:
@@ -248,10 +331,11 @@ def summary_with_imeis(data: dict) -> dict:
     participants = [
         e["attributes"] for e in data.get("elements", []) if e.get("tag") == "Participantes_do_produto"
     ]
+    online = data.get("online_handsets")
     for key, attribute, party_type in (("caller", "De", "1"), ("callee", "Para", "2")):
         value = attributes.get(attribute)
         found = _party_imei(value, party_type, participants)
-        info = analyse_imei(found) if found else None
+        info = analyse_imei(found, online) if found else None
         summary[f"{key}_imei"] = info["full_imei"] if info else None
         device = " ".join(v for v in (info and (info["brand"], info["model"])) or () if v)
         summary[f"{key}_device"] = device or None

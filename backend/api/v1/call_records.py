@@ -11,7 +11,8 @@ import os
 from urllib.parse import quote
 
 from access import Principal, authorize_path, get_principal, require_request_header
-from dependencies import get_call_record_repository, get_job_repository
+from config import Settings, get_settings
+from dependencies import get_call_record_repository, get_http_client, get_job_repository
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
 from repositories.call_record_repository import CallRecordRepository
 from repositories.job_repository import JobRepository
@@ -23,7 +24,7 @@ from services.call_record import (
     parse_call_record,
     sha256,
 )
-from services.imei import devices, summary_with_imeis
+from services.imei import add_online_lookups, devices, summary_with_imeis
 
 logger = logging.getLogger(__name__)
 
@@ -45,16 +46,31 @@ def _with_match(record: dict, job: dict) -> dict:
     }
 
 
+async def _with_online_lookups(
+    uuid: str, record: dict, records: CallRecordRepository, settings: Settings
+) -> dict:
+    """The record, with the handsets the TAC database does not know looked up online (kept)."""
+    data = record.get("data") or {}
+    try:
+        if await add_online_lookups(data, await get_http_client(), settings.imei_lookup_api_key):
+            await records.set_data(uuid, data)
+    except Exception as e:  # pylint: disable=broad-exception-caught
+        logger.warning("Online IMEI lookup for job %s failed: %s", uuid, e)
+    return record
+
+
 @router.get("/jobs/{uuid}/call-record")
 async def get_call_record(
     uuid: str,
     records: CallRecordRepository = Depends(get_call_record_repository),
     jobs: JobRepository = Depends(get_job_repository),
+    settings: Settings = Depends(get_settings),
 ) -> dict:
     """The audio's call record: its fields, and who imported which file when."""
     record = await records.get(uuid)
     if record is None:
         raise HTTPException(status_code=404, detail="This audio has no call record")
+    record = await _with_online_lookups(uuid, record, records, settings)
     return _with_match(record, await jobs.get(uuid))
 
 
@@ -65,6 +81,7 @@ async def put_call_record(
     principal: Principal = Depends(get_principal),
     records: CallRecordRepository = Depends(get_call_record_repository),
     jobs: JobRepository = Depends(get_job_repository),
+    settings: Settings = Depends(get_settings),
 ) -> dict:
     """Import the audio's TranslatedPRI.xml (replacing the one it had, if any)."""
     content = await file.read(MAX_BYTES + 1)
@@ -85,6 +102,7 @@ async def put_call_record(
         "Call record %s (sha256 %s) imported for job %s by %s",
         source_name, digest, uuid, principal.username,
     )
+    record = await _with_online_lookups(uuid, record, records, settings)
     return _with_match(record, await jobs.get(uuid))
 
 

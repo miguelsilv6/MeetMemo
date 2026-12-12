@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     # Seconds per LLM request; 0 means no limit (also lifts the 30-minute cap on a summary or translation task).
     llm_timeout: float = 60.0
 
+    # Free key of imeicheck.com's TAC API: handsets the bundled TAC database
+    # does not know are looked up there (the IMEI is sent). Unset: offline only.
+    imei_lookup_api_key: str | None = None
+
     # Hardware Configuration
     # Named profile that bundles hardware-appropriate ML defaults.
     # Options: auto (detect VRAM), cpu, low, balanced, high, custom.

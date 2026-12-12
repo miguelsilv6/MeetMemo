@@ -1028,7 +1028,7 @@
       "model": "Modelo",
       "checkDigit": "Dígito de controlo",
       "unknown": "Desconhecido (TAC não está na base)",
-      "source": "Marca e modelo pelo TAC (os 8 primeiros dígitos) na base de dados TAC da Osmocom, consultada no servidor: o IMEI não é enviado a terceiros. A base não tem todos os modelos.",
+      "source": "Marca e modelo pelo TAC (os 8 primeiros dígitos) na base de dados TAC da Osmocom, consultada no servidor. A base não tem todos os modelos.",
       "kind": {
         "imei_no_check_digit": "IMEI sem dígito de controlo",
         "imeisv": "IMEISV"
@@ -1036,7 +1036,8 @@
       "computed": "{{digit}} (calculado)",
       "matches": "{{digit}} (calculado; igual ao do ficheiro)",
       "differs": "{{digit}} (calculado; o ficheiro tem {{given}})",
-      "inFile": "No ficheiro: {{imei}}"
+      "inFile": "No ficheiro: {{imei}}",
+      "online": "* Fonte: imeicheck.com (consultado online quando a base local não conhece o TAC; o IMEI foi enviado a esse serviço)."
     },
     "map": {
       "title": "Localização da célula",

@@ -95,3 +95,50 @@ def test_an_imei_as_de_gives_way_to_its_number_and_names_the_handset():
     summary = summary_with_imeis(_record("356759041234560", "351915592482", participants))
     assert (summary["caller"], summary["caller_imei"]) == ("351912052349", IMEI)
     assert summary["caller_device"] == "Oppo N1" and summary["callee_device"] is None
+
+
+def _client(handler):
+    import httpx
+    return httpx.AsyncClient(transport=httpx.MockTransport(handler))
+
+
+def test_an_unknown_tac_is_looked_up_online_once_and_kept_with_the_record():
+    import asyncio
+    import httpx
+    from services.imei import add_online_lookups, devices, summary_with_imeis
+    unknown = "99999901123456"  # a TAC not in the bundled database
+    asked = []
+
+    def answer(request):
+        asked.append(dict(request.url.params))
+        return httpx.Response(200, json={"status": "succes", "object": {
+            "brand": "Samsung", "model": "SM-S928B", "name": "Galaxy S24 Ultra"}})
+
+    data = _record(unknown, "351915592482")
+    assert asyncio.run(add_online_lookups(data, _client(answer), "k")) is True
+    full = asked[0]["imei"]
+    assert len(full) == 15 and full.startswith(unknown) and asked[0]["key"] == "k"
+    assert data["online_handsets"][full]["brand"] == "Samsung"
+    assert summary_with_imeis(data)["caller_device"] == "Samsung SM-S928B"
+    # Already looked up: not asked again; a known TAC is never sent.
+    assert asyncio.run(add_online_lookups(data, _client(answer), "k")) is False
+    assert asyncio.run(add_online_lookups(_record(IMEI, "x"), _client(answer), "k")) is False
+    assert len(asked) == 1
+    data["attributes"]["IMEI"] = unknown  # also among devices()
+    assert devices(data)[0]["source"] == "imeicheck.com"
+
+
+def test_the_online_lookup_without_a_key_or_an_answer():
+    import asyncio
+    import httpx
+    from services.imei import add_online_lookups, lookup_online
+    data = _record("99999901123456", "x")
+    assert asyncio.run(add_online_lookups(data, _client(lambda r: 1 / 0), None)) is False
+    assert "online_handsets" not in data
+    full = "999999011234563"
+    assert asyncio.run(lookup_online(_client(lambda r: httpx.Response(400)), "k", full)) == {}
+    for failing in (httpx.Response(403, json={"error": "Invalid key."}), httpx.Response(429)):
+        assert asyncio.run(lookup_online(_client(lambda r, f=failing: f), "k", full)) is None
+    # A failed lookup is not kept: it is asked again next time.
+    assert asyncio.run(add_online_lookups(data, _client(lambda r: httpx.Response(429)), "k")) is False
+    assert data["online_handsets"] == {}
