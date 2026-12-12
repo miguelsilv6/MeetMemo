@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Alert, Button, Form } from '@govtechsg/sgds-react';
 import { useTranslation } from 'react-i18next';
-import LanguageSwitcher from '../LanguageSwitcher';
+import ThemeToggle from '../ThemeToggle';
 import { login } from '../../services/authApi';
 import type { ApiError } from '../../types/api';
 import type { Me } from '../../types/auth';
@@ -58,8 +58,8 @@ export default function LoginView({ onSignedIn, notice = null }: LoginViewProps)
         <p className="small login-restricted">{t('auth.login.restricted')}</p>
       </section>
       <section className="login-form">
-        <div className="login-language">
-          <LanguageSwitcher />
+        <div className="login-theme">
+          <ThemeToggle />
         </div>
         <div>
           <h1>{t('auth.login.heading')}</h1>

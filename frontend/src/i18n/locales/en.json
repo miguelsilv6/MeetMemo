@@ -312,10 +312,6 @@
     "reload": "Reload Application",
     "goHome": "Go to Home"
   },
-  "languageSwitcher": {
-    "switchToEnglish": "Switch to English",
-    "switchToPortuguese": "Mudar para Português"
-  },
   "errors": {
     "mergeSegments": "Failed to merge the lines",
     "network": "Unable to connect to the server. Please check your internet connection.",
@@ -1123,5 +1119,9 @@
   "fileName": {
     "edit": "Change the file name",
     "label": "File name"
+  },
+  "theme": {
+    "toDark": "Dark mode",
+    "toLight": "Light mode"
   }
 }

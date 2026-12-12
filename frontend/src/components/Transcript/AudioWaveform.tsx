@@ -197,7 +197,9 @@ export default function AudioWaveform({
     });
 
     if (playheadVisible) {
-      ctx.strokeStyle = PLAYHEAD_COLOR;
+      // The theme's text colour (dark blue would vanish on the dark theme).
+      ctx.strokeStyle =
+        document.documentElement.dataset.theme === 'dark' ? '#e5e9f0' : PLAYHEAD_COLOR;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(playedX, 0);
