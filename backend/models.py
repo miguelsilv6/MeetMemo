@@ -4,7 +4,6 @@ from datetime import datetime
 from typing import Optional
 
 from pydantic import BaseModel, Field, validator
-from security import sanitize_filename
 
 
 # Request Models
@@ -103,8 +102,15 @@ class RenameJobRequest(BaseModel):
 
     @validator('file_name')
     def validate_filename(cls, v):  # pylint: disable=no-self-argument
-        """Validate and sanitize the filename."""
-        return sanitize_filename(v)
+        """
+        Only the name shown changes (the files on disk are named by the UUID),
+        so any text goes: no extension needed. Line breaks and other control
+        characters become spaces.
+        """
+        name = " ".join("".join(c if c.isprintable() else " " for c in v).split())
+        if not name:
+            raise ValueError("The name cannot be empty")
+        return name
 
 
 class ExportRequest(BaseModel):
