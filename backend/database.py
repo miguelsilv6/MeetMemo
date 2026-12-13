@@ -129,7 +129,7 @@ TOKENS_SCHEMA_PATHS = [
                  # Not about tokens, but jobs columns every install needs at startup.
                  "011_num_speakers.sql", "013_job_expiry.sql", "014_eta.sql",
                  "015_call_records.sql", "017_job_notes.sql", "018_drop_tac_database.sql",
-                 "019_original_file_name.sql")
+                 "019_original_file_name.sql", "020_docx_template.sql")
 ]
 
 DEFAULT_TOKENS_TIMEZONE = "Europe/Lisbon"

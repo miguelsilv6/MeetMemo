@@ -53,20 +53,24 @@ def format_duration(seconds: Optional[int]) -> Optional[str]:
     return f"{hours}:{minutes:02d}:{secs:02d}" if hours else f"{minutes}:{secs:02d}"
 
 
-def call_record_lines(summary: Optional[dict]) -> list[tuple[str, str]]:
-    """(label, value) for every main field the record has."""
-    if not summary:
-        return []
-    lines = []
-    for label, key in FIELDS:
-        value = summary.get(key)
+def call_record_values(summary: Optional[dict]) -> dict[str, str]:
+    """Summary field → value as shown, for every main field the record has."""
+    values = {}
+    for _label, key in FIELDS:
+        value = (summary or {}).get(key)
         if key == "duration_seconds":
             value = format_duration(value)
         elif key in PHONE_FIELDS:
             value = national_number(value)
         if value not in (None, ""):
-            lines.append((label, str(value)))
-    return lines
+            values[key] = str(value)
+    return values
+
+
+def call_record_lines(summary: Optional[dict]) -> list[tuple[str, str]]:
+    """(label, value) for every main field the record has."""
+    values = call_record_values(summary)
+    return [(label, values[key]) for label, key in FIELDS if key in values]
 
 
 def _escape_markdown(text: str) -> str:

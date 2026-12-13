@@ -14,6 +14,7 @@ from docx.shared import RGBColor
 
 from utils.call_record_text import TITLE as CALL_RECORD_TITLE
 from utils.call_record_text import call_record_lines
+from utils.docx_template import fill_template, xml_safe
 from utils.formatters import format_speaker_name
 
 
@@ -23,6 +24,7 @@ def generate_transcript_docx(
     generated_on: str = None,
     settings: Settings = None,
     call_record: Optional[dict] = None,
+    template: Optional[bytes] = None,
 ) -> BytesIO:
     """
     Generate a Word (.docx) transcript-only document (no AI summary), with a
@@ -39,6 +41,8 @@ def generate_transcript_docx(
         transcript_data: List of transcript segments
         generated_on: Optional formatted timestamp string
         settings: Optional Settings instance for timezone
+        template: Optional Word template (.docx) whose markers are filled in
+            instead of the built-in layout
 
     Returns:
         BytesIO buffer containing the DOCX file
@@ -55,9 +59,12 @@ def generate_transcript_docx(
     if not generated_on:
         generated_on = datetime.now(settings.timezone).strftime('%B %d, %Y at %I:%M %p')
 
+    if template:
+        return fill_template(template, meeting_title, generated_on, transcript_data, call_record)
+
     document = Document()
 
-    document.add_heading(meeting_title or 'MeetMemo Meeting Transcript', level=1)
+    document.add_heading(xml_safe(meeting_title or 'MeetMemo Meeting Transcript'), level=1)
 
     subtitle = document.add_paragraph()
     subtitle_run = subtitle.add_run(f"Generated on {generated_on}")
@@ -72,15 +79,15 @@ def generate_transcript_docx(
         for label, value in lines:
             label_cell, value_cell = table.add_row().cells
             label_cell.paragraphs[0].add_run(label).bold = True
-            value_cell.text = value
+            value_cell.text = xml_safe(value)
         document.add_paragraph()
 
     for entry in transcript_data:
-        text = (entry.get('text') or '').strip()
+        text = xml_safe(entry.get('text') or '').strip()
         if not text:
             continue
 
-        speaker = format_speaker_name(entry.get('speaker', 'Unknown Speaker'))
+        speaker = xml_safe(format_speaker_name(entry.get('speaker', 'Unknown Speaker')))
         paragraph = document.add_paragraph()
         speaker_run = paragraph.add_run(f"{speaker}: ")
         speaker_run.bold = True

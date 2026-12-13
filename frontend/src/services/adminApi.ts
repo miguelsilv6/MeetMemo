@@ -11,6 +11,7 @@ import type {
   AuditEntry,
   JobProcessingInfo,
   LlmStatus,
+  DocxTemplateResponse,
   RuntimeSettings,
   SaveSettingsResponse,
 } from '../types/admin';
@@ -56,9 +57,12 @@ async function adminRequest<T>(
     credentials: 'same-origin',
     headers: {
       'X-MeetMemo-Admin': '1',
-      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      // FormData sets its own multipart Content-Type (with the boundary).
+      ...(body !== undefined && !(body instanceof FormData)
+        ? { 'Content-Type': 'application/json' }
+        : {}),
     },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: body instanceof FormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
   });
 
   if (!response.ok) {
@@ -199,4 +203,21 @@ export function getUserTokens(uuid: string): Promise<
   }
 > {
   return adminRequest(`/users/${uuid}/tokens`);
+}
+
+/** The Word template of the transcript export and the markers it can hold. */
+export function getDocxTemplate(): Promise<DocxTemplateResponse> {
+  return adminRequest('/docx-template');
+}
+
+/** Export the transcript in this Word document (.docx) from now on. */
+export function uploadDocxTemplate(file: File): Promise<DocxTemplateResponse> {
+  const body = new FormData();
+  body.append('file', file);
+  return adminRequest('/docx-template', { method: 'PUT', body });
+}
+
+/** Go back to the built-in layout. */
+export function deleteDocxTemplate(): Promise<DocxTemplateResponse> {
+  return adminRequest('/docx-template', { method: 'DELETE' });
 }

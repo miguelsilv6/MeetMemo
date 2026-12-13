@@ -355,6 +355,7 @@
       "languageRetention": "Language & retention",
       "uploads": "Uploads",
       "prompts": "Prompts",
+      "template": "Template",
       "users": "Users",
       "security": "Security",
       "audit": "History",
@@ -602,7 +603,9 @@
         "user_unlimited_off": "Unlimited tokens turned off",
         "expiry_job": "Audio expiry extended",
         "expiry_project": "Project expiry extended",
-        "tac_database_updated": "TAC database updated"
+        "tac_database_updated": "TAC database updated",
+        "docx_template_uploaded": "Word template imported",
+        "docx_template_removed": "Word template removed"
       }
     },
     "users": {
@@ -738,6 +741,33 @@
       },
       "litellm": "LiteLLM (gateway)",
       "routesTo": "Sent to"
+    },
+    "template": {
+      "fileTitle": "Word template for the transcript export",
+      "none": "No template: the transcript is exported in the built-in layout.",
+      "current": "In use: {{name}} ({{size}} KB), imported on {{when}} by {{who}}.",
+      "choose": "Import template (.docx)",
+      "replace": "Replace template",
+      "remove": "Use the built-in layout",
+      "uploaded": "Template imported. The next Word transcript exports use it.",
+      "removed": "Template removed. The transcript is exported in the built-in layout again.",
+      "fileHint": "Create the document in Word with the header, footer, logo and styles you want, and type the markers where the data should go. .docx files or Word templates (.dotx), up to 10 MB. Importing and removing are recorded in the audit trail.",
+      "markersTitle": "Markers",
+      "markersHint": "Copy a marker and paste it in Word. The value takes the marker's formatting (font, size, colour). {{transcript}} and {{table}} must be alone on their line. The other markers also work in tables, the header and the footer. A field the call does not have is left empty. If the call has data and the template uses none of these markers, the export adds the “Dados da chamada” section before the transcript (or at the end, without {{transcript}}).",
+      "marker": "Marker",
+      "content": "Replaced by",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyMarker": "Copy {{marker}}",
+      "copyFailed": "Could not copy. Select the marker and copy it by hand.",
+      "ownLine": "alone on its line",
+      "callField": "Call data: {{field}}",
+      "markers": {
+        "titulo": "Audio file name",
+        "data_exportacao": "Date and time of the export",
+        "transcricao": "Full transcript (one line per turn, “Speaker: text”)",
+        "dados_chamada": "Table with the call data"
+      }
     }
   },
   "projects": {

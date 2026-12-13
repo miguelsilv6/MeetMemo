@@ -355,6 +355,7 @@
       "languageRetention": "Idioma e retenção",
       "uploads": "Carregamentos",
       "prompts": "Prompts",
+      "template": "Template",
       "users": "Utilizadores",
       "security": "Segurança",
       "audit": "Histórico",
@@ -602,7 +603,9 @@
         "user_unlimited_off": "Tokens ilimitados desativados",
         "expiry_job": "Expiração de áudio prolongada",
         "expiry_project": "Expiração de projeto prolongada",
-        "tac_database_updated": "Base TAC atualizada"
+        "tac_database_updated": "Base TAC atualizada",
+        "docx_template_uploaded": "Template Word importado",
+        "docx_template_removed": "Template Word removido"
       }
     },
     "users": {
@@ -738,6 +741,33 @@
       },
       "litellm": "LiteLLM (gateway)",
       "routesTo": "Encaminhado para"
+    },
+    "template": {
+      "fileTitle": "Template Word da exportação da transcrição",
+      "none": "Sem template: a transcrição é exportada no formato predefinido.",
+      "current": "Em uso: {{name}} ({{size}} KB), importado em {{when}}, por {{who}}.",
+      "choose": "Importar template (.docx)",
+      "replace": "Substituir template",
+      "remove": "Usar o formato predefinido",
+      "uploaded": "Template importado. As próximas exportações Word da transcrição usam-no.",
+      "removed": "Template removido. A transcrição volta a ser exportada no formato predefinido.",
+      "fileHint": "Cria o documento no Word com o cabeçalho, rodapé, logótipo e estilos pretendidos e escreve os marcadores onde devem ficar os dados. Ficheiros .docx ou modelos do Word (.dotx), até 10 MB. A importação e a remoção ficam no registo de auditoria.",
+      "markersTitle": "Marcadores",
+      "markersHint": "Copia um marcador e cola-o no Word. O valor fica com a formatação do marcador (tipo de letra, tamanho, cor). {{transcript}} e {{table}} devem ficar sozinhos na sua linha. Os outros marcadores também funcionam em tabelas, no cabeçalho e no rodapé. Um campo que a chamada não tenha fica vazio. Se a chamada tiver dados e o template não usar nenhum destes marcadores, a exportação acrescenta a secção «Dados da chamada» antes da transcrição (ou no fim, se não houver {{transcript}}).",
+      "marker": "Marcador",
+      "content": "É substituído por",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "copyMarker": "Copiar {{marker}}",
+      "copyFailed": "Não foi possível copiar. Seleciona o marcador e copia-o manualmente.",
+      "ownLine": "sozinho na linha",
+      "callField": "Dados da chamada: {{field}}",
+      "markers": {
+        "titulo": "Nome do ficheiro de áudio",
+        "data_exportacao": "Data e hora da exportação",
+        "transcricao": "Transcrição completa (uma linha por intervenção, «Interlocutor: texto»)",
+        "dados_chamada": "Tabela com os dados da chamada"
+      }
     }
   },
   "projects": {
