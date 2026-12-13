@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Alert, Button, Card, Col, Form, Modal, Row } from '@govtechsg/sgds-react';
-import { ArrowLeft, CalendarClock, Clock, Pencil, Server, Trash2 } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Clock, FolderPlus, Pencil, Server, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import ErrorAlert from '../Common/ErrorAlert';
 import ExtendExpiryModal from '../Common/ExtendExpiryModal';
 import { extendProjectExpiry } from '../../services/adminApi';
 import ProjectAudioList from './ProjectAudioList';
-import ProjectControls from './ProjectControls';
+import ControlModal from './ControlModal';
 import ProjectUploadCard from './ProjectUploadCard';
 import {
   deleteProject,
@@ -20,7 +20,7 @@ import {
 } from '../../services/projectsApi';
 import { daysUntil, expiresSoon, formatDateTime, neverExpires } from '../../utils/projectDates';
 import type { ApiError } from '../../types/api';
-import type { ProjectAudio, ProjectDetail } from '../../types/projects';
+import type { ProjectAudio, ProjectControl, ProjectDetail } from '../../types/projects';
 
 /** How often the page refreshes while audios are queued or processing. */
 export const PROJECT_POLL_MS = 3000;
@@ -67,6 +67,8 @@ export default function ProjectView({
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   const [busy, setBusy] = useState(false);
   const [extending, setExtending] = useState(false);
+  // The control being created ('new') or edited in the dialog.
+  const [controlDialog, setControlDialog] = useState<ProjectControl | 'new' | null>(null);
   const pollRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Audios seen failed so far: a new failure means its token came back.
@@ -186,7 +188,7 @@ export default function ProjectView({
   if (notFound) {
     return (
       <Row className="justify-content-center">
-        <Col lg={10}>
+        <Col>
           {backButton}
           <Alert show variant="warning">
             {t('projects.notFound')}
@@ -199,7 +201,7 @@ export default function ProjectView({
   if (!project) {
     return (
       <Row className="justify-content-center">
-        <Col lg={10}>
+        <Col>
           {backButton}
           <ErrorAlert error={error} onClose={() => setError(null)} />
           <p className="text-muted">{t('common.loading')}</p>
@@ -213,7 +215,7 @@ export default function ProjectView({
 
   return (
     <Row className="justify-content-center">
-      <Col lg={10}>
+      <Col>
         {backButton}
         <ErrorAlert error={error} onClose={() => setError(null)} />
 
@@ -365,21 +367,19 @@ export default function ProjectView({
           />
         )}
 
-        <ProjectControls
-          projectUuid={projectUuid}
-          controls={project.controls ?? []}
-          audios={project.audios}
-          onChanged={load}
-          onError={setError}
-        />
-
         <Card>
           <Card.Header className="d-flex flex-wrap justify-content-between align-items-center gap-2">
             <h5 className="mb-0">{t('projects.audios.title', { count: project.audios.length })}</h5>
-            <small className="text-muted">
-              <Server size={14} className="me-1" />
-              {t('projects.audios.serverNotice')}
-            </small>
+            <div className="d-flex flex-wrap align-items-center gap-3">
+              <small className="text-muted">
+                <Server size={14} className="me-1" />
+                {t('projects.audios.serverNotice')}
+              </small>
+              <Button variant="outline-primary" size="sm" onClick={() => setControlDialog('new')}>
+                <FolderPlus size={14} className="me-1" />
+                {t('projects.controls.create')}
+              </Button>
+            </div>
           </Card.Header>
           <Card.Body className="p-0">
             <ProjectAudioList
@@ -389,9 +389,21 @@ export default function ProjectView({
               onDelete={(audio) => setPendingDelete({ kind: 'audio', audio })}
               controls={project.controls}
               onMove={moveAudio}
+              onEditControl={setControlDialog}
             />
           </Card.Body>
         </Card>
+
+        {controlDialog && (
+          <ControlModal
+            projectUuid={projectUuid}
+            control={controlDialog === 'new' ? null : controlDialog}
+            controls={project.controls ?? []}
+            audios={project.audios}
+            onHide={() => setControlDialog(null)}
+            onSaved={load}
+          />
+        )}
 
         <Modal show={!!pendingDelete} onHide={() => !busy && setPendingDelete(null)}>
           <Modal.Header closeButton>

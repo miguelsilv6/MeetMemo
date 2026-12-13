@@ -417,11 +417,11 @@ function App() {
   }
 
   // The transcript and summary use a wider page, so the transcript's toolbar
-  // fits on one line next to its title.
+  // fits on one line next to its title; an inquiry, so its audio list's columns fit.
   const wideLayout =
     route !== ADMIN_ROUTE &&
-    !projectsRoute &&
-    (currentStep === 'transcript' || currentStep === 'summary');
+    (!!openProjectUuid ||
+      (!projectsRoute && (currentStep === 'transcript' || currentStep === 'summary')));
 
   return (
     <div className="app">
