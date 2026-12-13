@@ -6,7 +6,9 @@ marker keeps the formatting of its text (font, size, colour). Word often
 splits typed text into several runs, so a marker is found across runs.
 
 ``{{transcricao}}`` and ``{{dados_chamada}}`` are blocks (the dialogue lines,
-the table of the call's data): they belong alone on their line.
+the table of the call's data): they belong alone on their line. When the
+audio has call data and the template places none of it, the data is added
+anyway, before the transcript.
 """
 import re
 import zipfile
@@ -19,6 +21,7 @@ from docx.oxml.ns import qn
 from docx.text.paragraph import Paragraph
 
 from utils.call_record_text import FIELDS, call_record_lines, call_record_values
+from utils.call_record_text import TITLE as CALL_RECORD_TITLE
 from utils.formatters import format_speaker_name
 
 TRANSCRIPT = "transcricao"
@@ -26,6 +29,8 @@ CALL_TABLE = "dados_chamada"
 # In the order the settings page lists them; the call's fields are named as
 # the summary names them (caller, callee_imei, ...).
 MARKERS = ("titulo", "data_exportacao", TRANSCRIPT, CALL_TABLE) + tuple(key for _, key in FIELDS)
+
+CALL_MARKERS = {CALL_TABLE} | {key for _, key in FIELDS}
 
 MAX_TEMPLATE_BYTES = 10 * 1024 * 1024
 # What the template's files may add up to once unzipped (a zip bomb is refused).
@@ -114,6 +119,31 @@ def _insert_call_table(document, paragraph: Paragraph, call_record: Optional[dic
     paragraph._p.addprevious(table._tbl)  # pylint: disable=protected-access
 
 
+def _names(paragraph: Paragraph) -> set[str]:
+    return {m.group(1) for m in _MARKER.finditer(paragraph.text)}
+
+
+def _add_call_section_if_missing(document, parts: list) -> None:
+    """
+    A template that places none of the call's data still shows it: its title
+    and table go before the transcript (as in the built-in layout), or at the end.
+    """
+    paragraphs = [Paragraph(p, document._body)  # pylint: disable=protected-access
+                  for p in document.element.body.iter(qn("w:p"))]
+    paragraphs += [p for part in parts for p in part.paragraphs]
+    if any(_names(p) & CALL_MARKERS for p in paragraphs):
+        return
+    anchor = next((p for p in document.paragraphs if TRANSCRIPT in _names(p)), None)
+    add = anchor.insert_paragraph_before if anchor else document.add_paragraph
+    title = add(CALL_RECORD_TITLE)
+    add(f"{{{{{CALL_TABLE}}}}}")  # filled in with the other markers
+    add()  # space between the table and the transcript, as in the built-in layout
+    try:
+        title.style = "Heading 2"
+    except KeyError:
+        title.runs[0].bold = True  # a template without Word's heading styles
+
+
 def fill_template(  # pylint: disable=too-many-arguments,too-many-positional-arguments
     content: bytes,
     meeting_title: str,
@@ -128,9 +158,15 @@ def fill_template(  # pylint: disable=too-many-arguments,too-many-positional-arg
     values.update({"titulo": meeting_title or "", "data_exportacao": generated_on,
                    TRANSCRIPT: "", CALL_TABLE: ""})
     body = document.element.body
+    parts = [part for section in document.sections
+             for part in (section.header, section.first_page_header, section.even_page_header,
+                          section.footer, section.first_page_footer, section.even_page_footer)
+             if not part.is_linked_to_previous]
+    if call_record_lines(call_record):
+        _add_call_section_if_missing(document, parts)
     for p in list(body.iter(qn("w:p"))):
         paragraph = Paragraph(p, document._body)  # pylint: disable=protected-access
-        names = {m.group(1) for m in _MARKER.finditer(paragraph.text)}
+        names = _names(paragraph)
         if TRANSCRIPT in names:
             _insert_transcript(paragraph, transcript)
         if CALL_TABLE in names:
@@ -141,13 +177,9 @@ def fill_template(  # pylint: disable=too-many-arguments,too-many-positional-arg
         if (names & {TRANSCRIPT, CALL_TABLE} and not paragraph.text.strip()
                 and p.getparent() is body and not p.xpath("./w:pPr/w:sectPr")):
             body.remove(p)
-    for section in document.sections:
-        for part in (section.header, section.first_page_header, section.even_page_header,
-                     section.footer, section.first_page_footer, section.even_page_footer):
-            if part.is_linked_to_previous:
-                continue
-            for p in list(part._element.iter(qn("w:p"))):  # pylint: disable=protected-access
-                _replace_inline(Paragraph(p, part), values)
+    for part in parts:
+        for p in list(part._element.iter(qn("w:p"))):  # pylint: disable=protected-access
+            _replace_inline(Paragraph(p, part), values)
     buffer = BytesIO()
     document.save(buffer)
     buffer.seek(0)

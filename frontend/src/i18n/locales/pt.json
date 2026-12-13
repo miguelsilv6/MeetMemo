@@ -772,7 +772,7 @@
       "removed": "Template removido. A transcrição volta a ser exportada no formato predefinido.",
       "fileHint": "Cria o documento no Word com o cabeçalho, rodapé, logótipo e estilos pretendidos e escreve os marcadores onde devem ficar os dados. Só ficheiros .docx, até 10 MB. A importação e a remoção ficam no registo de auditoria.",
       "markersTitle": "Marcadores",
-      "markersHint": "Copia um marcador e cola-o no Word. O valor fica com a formatação do marcador (tipo de letra, tamanho, cor). {{transcript}} e {{table}} devem ficar sozinhos na sua linha. Os outros marcadores também funcionam em tabelas, no cabeçalho e no rodapé. Um campo que a chamada não tenha fica vazio.",
+      "markersHint": "Copia um marcador e cola-o no Word. O valor fica com a formatação do marcador (tipo de letra, tamanho, cor). {{transcript}} e {{table}} devem ficar sozinhos na sua linha. Os outros marcadores também funcionam em tabelas, no cabeçalho e no rodapé. Um campo que a chamada não tenha fica vazio. Se a chamada tiver dados e o template não usar nenhum destes marcadores, a exportação acrescenta a secção «Dados da chamada» antes da transcrição (ou no fim, se não houver {{transcript}}).",
       "marker": "Marcador",
       "content": "É substituído por",
       "copy": "Copiar",

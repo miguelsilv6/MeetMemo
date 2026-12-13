@@ -53,7 +53,7 @@ def test_the_marker_keeps_its_format():
         run = document.add_paragraph().add_run("{{transcricao}}")
         run.font.size = Pt(9)
 
-    document = _fill(build)
+    document = _fill(build, call=None)
     title = document.paragraphs[0].runs[0]
     assert (title.text, title.bold, title.font.size) == ("escuta.wav", True, Pt(20))
     speaker, text = document.paragraphs[1].runs
@@ -67,9 +67,40 @@ def test_the_transcript_block_replaces_its_line():
         document.add_paragraph("{{transcricao}}")
         document.add_paragraph("Depois")
 
-    assert [p.text for p in _fill(build).paragraphs] == [
+    assert [p.text for p in _fill(build, call=None).paragraphs] == [
         "Antes", "Speaker 1: Olá", "Speaker 2: Boa tarde", "Depois",
     ]
+
+
+def test_call_data_the_template_does_not_place_is_added_before_the_transcript():
+    def build(document):
+        document.add_paragraph("Antes")
+        document.add_paragraph("{{transcricao}}")
+
+    document = _fill(build)
+    assert [p.text for p in document.paragraphs] == [
+        "Antes", "Dados da chamada", "", "Speaker 1: Olá", "Speaker 2: Boa tarde",
+    ]
+    assert document.paragraphs[1].style.name == "Heading 2"
+    assert ["De", "912052349"] in [[c.text for c in r.cells] for r in document.tables[0].rows]
+    # The table sits between its title and the transcript.
+    body = [child.tag.rsplit("}", 1)[1] for child in document.element.body]
+    assert body[:5] == ["p", "p", "tbl", "p", "p"]
+
+
+def test_call_data_goes_at_the_end_without_a_transcript_marker():
+    document = _fill(lambda d: d.add_paragraph("Só texto"))
+    assert [p.text for p in document.paragraphs] == ["Só texto", "Dados da chamada", ""]
+    assert len(document.tables) == 1
+
+
+def test_call_data_is_not_added_twice_or_without_a_call():
+    def placed(document):  # one field in the header counts as placing the data
+        document.sections[0].header.paragraphs[0].text = "De {{caller}}"
+        document.add_paragraph("{{transcricao}}")
+
+    assert not _fill(placed).tables
+    assert not _fill(lambda d: d.add_paragraph("{{transcricao}}"), call=None).tables
 
 
 def test_the_call_table_goes_where_its_marker_was():
