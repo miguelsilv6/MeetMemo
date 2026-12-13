@@ -262,6 +262,15 @@ describe('useSummary', () => {
     expect(result.current.summaryTask?.status).toBe('running');
   });
 
+  it('loads a summary made before when the transcript is opened', async () => {
+    vi.mocked(api.getSummary).mockResolvedValue({ summary: 'Saved summary', task: null });
+    const { result } = renderHook(() => useSummary('job1', vi.fn(), vi.fn()));
+
+    await waitFor(() => expect(result.current.summary?.summary).toBe('Saved summary'));
+    expect(result.current.generatingSummary).toBe(false);
+    expect(api.generateSummary).not.toHaveBeenCalled();
+  });
+
   it("drops the summary when the job changes (another job's, or before a new transcription)", async () => {
     vi.mocked(api.generateSummary).mockResolvedValue({ summary: 'Old summary' });
     const { result, rerender } = renderHook(
