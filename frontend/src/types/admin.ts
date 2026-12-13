@@ -228,6 +228,21 @@ export interface JobProcessingInfo {
 }
 
 /** The TAC database (IMEI → handset): the copy that ships with the app or the last download. */
+/** The Word template of the transcript export (null: the built-in layout). */
+export interface DocxTemplateStatus {
+  file_name: string;
+  size: number;
+  sha256: string;
+  updated_by: string | null;
+  updated_at: string;
+}
+
+export interface DocxTemplateResponse {
+  template: DocxTemplateStatus | null;
+  /** Marker names, as typed in Word between {{ and }}. */
+  markers: string[];
+}
+
 export interface TacDatabaseStatus {
   source: 'bundled' | 'osmocom';
   entries: number;

@@ -11,6 +11,7 @@ import asyncio
 import hashlib
 import hmac
 import logging
+import os
 from datetime import datetime
 from typing import Optional
 from uuid import UUID
@@ -28,6 +29,7 @@ from admin_auth import (
 from config import Settings, get_settings
 from dependencies import (
     get_admin_repository,
+    get_docx_template_repository,
     get_http_client,
     get_job_repository,
     get_project_repository,
@@ -35,10 +37,11 @@ from dependencies import (
     get_token_repository,
     get_user_repository,
 )
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Response, UploadFile
 from llm_prompts import QWEN3_NO_THINK, TRANSLATION_OUTPUT_CONTRACT
 from pydantic import BaseModel, Field, field_validator
 from repositories.admin_repository import AdminRepository
+from repositories.docx_template_repository import DocxTemplateRepository
 from repositories.job_repository import JobRepository
 from repositories.project_repository import ProjectRepository
 from repositories.tac_repository import TacRepository
@@ -64,6 +67,7 @@ from services.processing_info import processing_info
 from services.runtime_settings_service import RuntimeSettingsService
 from services.user_service import UserService
 from sessions import close_admin_sessions, open_admin_session
+from utils.docx_template import MARKERS, MAX_TEMPLATE_BYTES, TemplateError, check_template
 
 logger = logging.getLogger(__name__)
 
@@ -697,3 +701,57 @@ async def update_tac_database(
         "Admin %s updated the TAC database: %d TACs, sha256 %s", admin["username"], entries, digest
     )
     return status
+
+
+@router.get("/docx-template")
+async def docx_template_status(
+    _admin: dict = Depends(require_admin),
+    templates: DocxTemplateRepository = Depends(get_docx_template_repository),
+) -> dict:
+    """The Word template of the transcript export (None: built-in layout) and its markers."""
+    return {"template": await templates.status(), "markers": list(MARKERS)}
+
+
+@router.put("/docx-template", dependencies=[Depends(require_admin_header)])
+async def upload_docx_template(
+    file: UploadFile = File(...),
+    admin: dict = Depends(require_admin),
+    repo: AdminRepository = Depends(get_admin_repository),
+    templates: DocxTemplateRepository = Depends(get_docx_template_repository),
+) -> dict:
+    """Use this Word document (.docx) as the template of the transcript export."""
+    content = await file.read(MAX_TEMPLATE_BYTES + 1)
+    try:
+        check_template(content)
+    except TemplateError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    # Only the name, not a path the browser may send.
+    name = os.path.basename((file.filename or "").replace("\\", "/"))[:255] or "template.docx"
+    before = await templates.status()
+    status = await templates.save(name, content, hashlib.sha256(content).hexdigest(),
+                                  admin["username"])
+    await repo.record_audit(
+        admin["username"], "docx_template_uploaded",
+        before and {"file_name": before["file_name"], "sha256": before["sha256"]},
+        {"file_name": name, "sha256": status["sha256"]},
+    )
+    logger.info("Admin %s imported the Word template %s (sha256 %s)",
+                admin["username"], name, status["sha256"])
+    return {"template": status, "markers": list(MARKERS)}
+
+
+@router.delete("/docx-template", dependencies=[Depends(require_admin_header)])
+async def delete_docx_template(
+    admin: dict = Depends(require_admin),
+    repo: AdminRepository = Depends(get_admin_repository),
+    templates: DocxTemplateRepository = Depends(get_docx_template_repository),
+) -> dict:
+    """Export the transcript in the built-in layout again."""
+    before = await templates.status()
+    if before and await templates.delete():
+        await repo.record_audit(
+            admin["username"], "docx_template_removed",
+            {"file_name": before["file_name"], "sha256": before["sha256"]}, None,
+        )
+        logger.info("Admin %s removed the Word template", admin["username"])
+    return {"template": None, "markers": list(MARKERS)}

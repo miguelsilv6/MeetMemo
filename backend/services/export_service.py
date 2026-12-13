@@ -127,9 +127,11 @@ class ExportService:
         transcript_json: str,
         generated_on: str = None,
         call_record: Optional[dict] = None,
+        template: Optional[bytes] = None,
     ) -> BytesIO:
         """
-        Generate DOCX export with transcript only (no summary).
+        Generate DOCX export with transcript only (no summary), in the
+        administrator's Word template when there is one.
 
         Args:
             meeting_title: Meeting title/filename
@@ -147,6 +149,7 @@ class ExportService:
             generated_on,
             self.settings,
             call_record=call_record,
+            template=template,
         )
 
     async def process_export_job(

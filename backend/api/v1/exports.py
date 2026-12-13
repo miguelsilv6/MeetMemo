@@ -11,6 +11,7 @@ from access import authorize_path, require_request_header
 from config import Settings, get_settings
 from dependencies import (
     get_call_record_repository,
+    get_docx_template_repository,
     get_export_service,
     get_job_repository,
     get_summary_service,
@@ -19,6 +20,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from models import ExportRequest
 from repositories.call_record_repository import CallRecordRepository, summary_context
+from repositories.docx_template_repository import DocxTemplateRepository
 from repositories.job_repository import JobRepository
 from services.export_service import ExportService
 from services.imei import summary_with_imeis
@@ -182,9 +184,11 @@ async def export_transcript_docx(  # pylint: disable=too-many-arguments,too-many
     export_service: ExportService = Depends(get_export_service),
     settings: Settings = Depends(get_settings),
     records: CallRecordRepository = Depends(get_call_record_repository),
+    templates: DocxTemplateRepository = Depends(get_docx_template_repository),
 ):
     """
-    Export transcript-only Word document (no AI summary).
+    Export transcript-only Word document (no AI summary), in the Word
+    template the administrator imported, if any.
 
     Args:
         uuid: Job UUID
@@ -211,6 +215,7 @@ async def export_transcript_docx(  # pylint: disable=too-many-arguments,too-many
             transcript_json,
             generated_on,
             call_record=await _call_summary(records, uuid),
+            template=await templates.content(),
         )
 
         # Generate filename

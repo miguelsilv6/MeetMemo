@@ -14,6 +14,7 @@ from docx.shared import RGBColor
 
 from utils.call_record_text import TITLE as CALL_RECORD_TITLE
 from utils.call_record_text import call_record_lines
+from utils.docx_template import fill_template
 from utils.formatters import format_speaker_name
 
 
@@ -23,6 +24,7 @@ def generate_transcript_docx(
     generated_on: str = None,
     settings: Settings = None,
     call_record: Optional[dict] = None,
+    template: Optional[bytes] = None,
 ) -> BytesIO:
     """
     Generate a Word (.docx) transcript-only document (no AI summary), with a
@@ -39,6 +41,8 @@ def generate_transcript_docx(
         transcript_data: List of transcript segments
         generated_on: Optional formatted timestamp string
         settings: Optional Settings instance for timezone
+        template: Optional Word template (.docx) whose markers are filled in
+            instead of the built-in layout
 
     Returns:
         BytesIO buffer containing the DOCX file
@@ -54,6 +58,9 @@ def generate_transcript_docx(
 
     if not generated_on:
         generated_on = datetime.now(settings.timezone).strftime('%B %d, %Y at %I:%M %p')
+
+    if template:
+        return fill_template(template, meeting_title, generated_on, transcript_data, call_record)
 
     document = Document()
 

@@ -4,6 +4,7 @@ export const ADMIN_TABS = [
   'languageRetention',
   'uploads',
   'prompts',
+  'template',
   'users',
   'security',
   'audit',

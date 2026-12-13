@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import AdminSettingsForm from './AdminSettingsForm';
 import AdminLlmStatus from './AdminLlmStatus';
 import AdminTacDatabase from './AdminTacDatabase';
+import AdminDocxTemplate from './AdminDocxTemplate';
 import type { SettingsTabStatus } from './AdminSettingsForm';
 import AdminTabs from './AdminTabs';
 import { ADMIN_PANEL_ID, adminTabId, isAdminTab } from '../../constants/adminTabs';
@@ -179,6 +180,13 @@ export default function AdminView({
               <AdminLlmStatus active={activeTab === 'system'} onUnauthorized={showLogin} />
               <AdminTacDatabase
                 active={activeTab === 'system'}
+                onUnauthorized={showLogin}
+                onChanged={refreshAudit}
+              />
+            </div>
+            <div hidden={activeTab !== 'template'}>
+              <AdminDocxTemplate
+                active={activeTab === 'template'}
                 onUnauthorized={showLogin}
                 onChanged={refreshAudit}
               />

@@ -366,3 +366,57 @@ def test_a_bad_download_changes_nothing(client, repo, tacs, monkeypatch, downloa
     assert tacs.saved is None and repo.audit == []
     assert client.get("/api/v1/admin/tac-database").json()["source"] == "bundled"
 
+
+
+class FakeDocxTemplateRepository:
+    def __init__(self):
+        self.saved = None
+
+    async def status(self):
+        return self.saved and {k: v for k, v in self.saved.items() if k != "content"}
+
+    async def content(self):
+        return self.saved and self.saved["content"]
+
+    async def save(self, file_name, content, sha256, updated_by):
+        self.saved = {"file_name": file_name, "content": content, "size": len(content),
+                      "sha256": sha256, "updated_by": updated_by,
+                      "updated_at": "2026-12-13T10:00:00Z"}
+        return await self.status()
+
+    async def delete(self):
+        existed, self.saved = self.saved is not None, None
+        return existed
+
+
+def test_the_word_template_is_checked_kept_audited_and_removed(client, repo):
+    from io import BytesIO  # pylint: disable=import-outside-toplevel
+
+    from docx import Document  # pylint: disable=import-outside-toplevel
+
+    templates = FakeDocxTemplateRepository()
+    client.app.dependency_overrides[admin_api.get_docx_template_repository] = lambda: templates
+    login(client)
+    first = client.get("/api/v1/admin/docx-template").json()
+    assert first["template"] is None
+    assert first["markers"][:4] == ["titulo", "data_exportacao", "transcricao", "dados_chamada"]
+    assert "caller_imei" in first["markers"]
+
+    buffer = BytesIO()
+    Document().save(buffer)
+    upload = {"file": ("C:\\modelos\\Relatório.docx", buffer.getvalue(), "application/octet-stream")}
+    assert client.put("/api/v1/admin/docx-template", files=upload).status_code == 403  # no header
+    bad = {"file": ("x.docx", b"not a word file", "application/octet-stream")}
+    assert client.put("/api/v1/admin/docx-template", files=bad, headers=HEADERS).status_code == 422
+    assert templates.saved is None
+
+    response = client.put("/api/v1/admin/docx-template", files=upload, headers=HEADERS)
+    assert response.status_code == 200, response.text
+    status = response.json()["template"]
+    assert (status["file_name"], status["updated_by"]) == ("Relatório.docx", "admin")
+    assert repo.audit[-1] == ("admin", "docx_template_uploaded", None,
+                              {"file_name": "Relatório.docx", "sha256": status["sha256"]})
+
+    response = client.delete("/api/v1/admin/docx-template", headers=HEADERS)
+    assert response.json()["template"] is None and templates.saved is None
+    assert repo.audit[-1][1] == "docx_template_removed"

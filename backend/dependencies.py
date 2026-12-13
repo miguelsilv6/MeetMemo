@@ -118,6 +118,12 @@ def get_tac_repository():
     return TacRepository()
 
 
+def get_docx_template_repository():
+    """Get DocxTemplateRepository instance (the Word template of the export)."""
+    from repositories.docx_template_repository import DocxTemplateRepository
+    return DocxTemplateRepository()
+
+
 def get_call_record_repository():
     """Get CallRecordRepository instance (an audio's TranslatedPRI.xml)."""
     from repositories.call_record_repository import CallRecordRepository
