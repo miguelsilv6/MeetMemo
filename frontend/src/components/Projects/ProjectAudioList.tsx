@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { DragEvent } from 'react';
 import { Badge, Button, Form, ProgressBar } from '@govtechsg/sgds-react';
-import { FileText, GripVertical, Pencil, Phone, RotateCcw, Trash2 } from 'lucide-react';
+import { FileText, GripVertical, Pencil, Phone, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ProjectAudio, ProjectControl } from '../../types/projects';
 import DetectedLanguage from '../Common/DetectedLanguage';
@@ -16,6 +16,8 @@ const SORT_STORAGE_KEY = 'meetmemo-project-audios-sort';
 interface ProjectAudioListProps {
   audios: ProjectAudio[];
   onOpen: (audio: ProjectAudio) => void;
+  /** Opens the AI summary of an audio that has one. */
+  onOpenSummary?: (audio: ProjectAudio) => void;
   onRetry: (audio: ProjectAudio) => void;
   onDelete: (audio: ProjectAudio) => void;
   /** The project's controls: each is a section of the list, and audios are dragged into one. */
@@ -64,6 +66,7 @@ function audioState(audio: ProjectAudio): AudioState {
 export default function ProjectAudioList({
   audios,
   onOpen,
+  onOpenSummary,
   onRetry,
   onDelete,
   controls = [],
@@ -117,6 +120,17 @@ export default function ProjectAudioList({
         ) : (
           audio.file_name
         )}
+        {audio.has_summary && (
+          <span
+            role="img"
+            className="audio-ai-mark ms-1"
+            title={t('projects.audios.hasSummary')}
+            aria-label={t('projects.audios.hasSummary')}
+            data-testid="audio-ai"
+          >
+            <Sparkles size={14} className="align-text-bottom" aria-hidden />
+          </span>
+        )}
         {audio.call && (
           <small className="d-block text-muted" data-testid="audio-call">
             <Phone size={12} className="me-1" />
@@ -169,12 +183,23 @@ export default function ProjectAudioList({
         )}
       </div>
       <div className="project-audio-actions">
-        {audio.status === 'completed' && (
-          <Button variant="outline-primary" size="sm" onClick={() => onOpen(audio)}>
-            <FileText size={14} className="me-1" />
-            {t('projects.audios.open')}
-          </Button>
-        )}
+        {audio.status === 'completed' &&
+          (audio.has_summary && onOpenSummary ? (
+            <Button
+              variant="outline-primary"
+              size="sm"
+              className="btn-ai"
+              onClick={() => onOpenSummary(audio)}
+            >
+              <Sparkles size={14} className="me-1" />
+              {t('projects.audios.openSummary')}
+            </Button>
+          ) : (
+            <Button variant="outline-primary" size="sm" onClick={() => onOpen(audio)}>
+              <FileText size={14} className="me-1" />
+              {t('projects.audios.open')}
+            </Button>
+          ))}
         {audio.status === 'error' && (
           <Button variant="outline-secondary" size="sm" onClick={() => onRetry(audio)}>
             <RotateCcw size={14} className="me-1" />

@@ -165,3 +165,29 @@ describe('ProjectAudioList states', () => {
     expect(screen.queryByText('concluida.wav')).not.toBeInTheDocument();
   });
 });
+
+describe('ProjectAudioList AI summary', () => {
+  it('marks an audio with an AI summary and opens it from the button', () => {
+    const onOpen = vi.fn();
+    const onOpenSummary = vi.fn();
+    render(
+      <ProjectAudioList
+        audios={[
+          audio({ uuid: 'a1', file_name: 'com-resumo.wav', has_summary: true }),
+          audio({ uuid: 'a2', file_name: 'sem-resumo.wav', has_summary: false }),
+        ]}
+        onOpen={onOpen}
+        onOpenSummary={onOpenSummary}
+        onRetry={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+    expect(screen.getAllByTestId('audio-ai')).toHaveLength(1);
+    expect(screen.getByRole('img', { name: 'Tem resumo com IA' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver resumo com IA' }));
+    expect(onOpenSummary).toHaveBeenCalledWith(expect.objectContaining({ uuid: 'a1' }));
+    // The audio without a summary keeps "Abrir transcrição".
+    expect(screen.getAllByRole('button', { name: 'Abrir transcrição' })).toHaveLength(1);
+  });
+});

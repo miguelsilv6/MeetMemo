@@ -1477,6 +1477,36 @@ button.kanban-add-column:hover {
   margin-left: auto;
 }
 
+/* AI summary: violet, apart from the blue "open" and the green "concluded". */
+.btn-ai.btn {
+  --bs-btn-color: #7c3aed;
+  --bs-btn-border-color: #7c3aed;
+  --bs-btn-hover-bg: #7c3aed;
+  --bs-btn-hover-border-color: #7c3aed;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-active-bg: #6d28d9;
+  --bs-btn-active-border-color: #6d28d9;
+  --bs-btn-active-color: #fff;
+  color: #7c3aed;
+  border-color: #7c3aed;
+}
+
+.btn-ai.btn:hover,
+.btn-ai.btn:focus-visible {
+  background: #7c3aed;
+  color: #fff;
+}
+
+.audio-ai-mark {
+  color: #7c3aed;
+}
+
+[data-theme='dark'] .btn-ai.btn,
+[data-theme='dark'] .audio-ai-mark {
+  color: #b794f6;
+  border-color: #b794f6;
+}
+
 .project-audio-actions .btn {
   white-space: nowrap;
 }

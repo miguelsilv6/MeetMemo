@@ -53,6 +53,8 @@ export interface ProjectAudio {
   concluded_at?: string | null;
   /** The project control (sub-group) it is in; null: none. */
   control_uuid?: string | null;
+  /** Whether it has an AI summary. */
+  has_summary?: boolean;
   /** From its call record (TranslatedPRI.xml): who called whom, when; null without one. */
   call?: {
     caller: string | null;

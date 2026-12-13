@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Modal } from '@govtechsg/sgds-react';
-import { AlertTriangle, Download, FileText, MapPin, Phone, Upload } from 'lucide-react';
+import { AlertTriangle, Download, FileText, Phone, RadioTower, Upload } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import * as api from '../../services/api';
 import { formatDateTime } from '../../utils/projectDates';
@@ -384,14 +384,14 @@ export default function CallRecordSection({ jobId }: { jobId: string }) {
               </div>
             ))}
           </dl>
-          <div className="d-flex flex-wrap gap-2">
+          <div className="d-flex flex-column align-items-start gap-2">
             <Button variant="link" size="sm" className="p-0" onClick={() => setShowDetails(true)}>
               <FileText size={14} className="me-1" />
               {t('callRecord.showAll')}
             </Button>
             {sites.length > 0 && (
-              <Button variant="link" size="sm" className="p-0" onClick={() => setShowMap(true)}>
-                <MapPin size={14} className="me-1" />
+              <Button variant="outline-primary" size="sm" onClick={() => setShowMap(true)}>
+                <RadioTower size={14} className="me-1" />
                 {t('callRecord.map.open')}
               </Button>
             )}

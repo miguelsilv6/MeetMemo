@@ -169,7 +169,7 @@ describe('CallRecordSection', () => {
     vi.mocked(api.getCallRecord).mockResolvedValue(CALL_RECORD);
     render(<CallRecordSection jobId="job1" />);
 
-    fireEvent.click(await screen.findByRole('button', { name: /Abrir mapa/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Ver mapa/ }));
     expect(await screen.findByTestId('cell-map')).toBeInTheDocument();
     expect(screen.getByText('Localização da célula')).toBeInTheDocument();
   });
