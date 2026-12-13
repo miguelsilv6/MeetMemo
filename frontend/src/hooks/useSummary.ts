@@ -74,8 +74,8 @@ export default function useSummary(
     [setError, t]
   );
 
-  // Opening a transcript whose summary is still being made shows it as such,
-  // and keeps the summary once it is ready.
+  // Opening a transcript picks up its saved summary, or, while one is still
+  // being made, shows it as such and keeps the summary once it is ready.
   // Only the job matters here (follow changes with setError's identity).
   const followRef = useRef(follow);
   useEffect(() => {
@@ -98,7 +98,15 @@ export default function useSummary(
     const resume = async () => {
       try {
         const response = await api.getSummary(jobId);
-        if (generation.current !== mine || !isTaskActive(response?.task)) return;
+        if (generation.current !== mine) return;
+        if (!isTaskActive(response?.task)) {
+          // A summary made before: "Ver resumo" instead of "Gerar resumo".
+          if (response?.summary) {
+            summaryJob.current = jobId;
+            setSummary(response);
+          }
+          return;
+        }
         const ready = await followRef.current(jobId, response);
         if (ready) {
           summaryJob.current = jobId;
