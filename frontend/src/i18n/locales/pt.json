@@ -804,7 +804,8 @@
       "progress_other": "{{done}} de {{count}} áudios concluídos",
       "errors_zero": "{{count}} com erro",
       "errors_one": "{{count}} com erro",
-      "errors_other": "{{count}} com erro"
+      "errors_other": "{{count}} com erro",
+      "concluded": "Inquérito concluído: todas as transcrições estão marcadas como concluídas"
     },
     "expiry": {
       "badge_zero": "Expira em {{count}} dias",
@@ -873,7 +874,7 @@
       "editNamed": "Editar o controlo {{name}}",
       "name": "Nome do controlo",
       "placeholder": "Ex.: alvo, número de telefone",
-      "audiosLabel": "Áudios deste controlo",
+      "audiosLabel": "Áudios deste controlo ({{count}})",
       "inOther": "(está em {{name}})",
       "duplicate": "Já existe um controlo com esse nome neste inquérito.",
       "delete": "Eliminar controlo",

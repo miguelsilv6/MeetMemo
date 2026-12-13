@@ -71,6 +71,9 @@ describe('ControlModal', () => {
       />
     );
     fireEvent.change(screen.getByLabelText('Nome do controlo'), { target: { value: 'Alvo Z' } });
+    // The audio list is hidden until opened.
+    expect(screen.queryByLabelText('one.wav')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Áudios deste controlo (1)' }));
     fireEvent.click(screen.getByLabelText('one.wav'));
     // An audio of another control says so, and moves here when chosen (one control per audio).
     fireEvent.click(screen.getByLabelText('two.wav (está em Alvo B)'));

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Badge, Button, Card, Col, Form, Row } from '@govtechsg/sgds-react';
-import { Clock, FolderOpen, FolderPlus } from 'lucide-react';
+import { CircleCheck, Clock, FolderOpen, FolderPlus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import ErrorAlert from '../Common/ErrorAlert';
 import { createProject, listProjects } from '../../services/projectsApi';
@@ -176,6 +176,18 @@ export default function ProjectsView({
                     <div className="d-flex flex-wrap justify-content-between gap-2">
                       <div className="text-start">
                         <div className="fw-medium">
+                          {project.audio_count > 0 &&
+                            project.concluded_count === project.audio_count && (
+                              <span
+                                role="img"
+                                className="text-success me-1"
+                                title={t('projects.list.concluded')}
+                                aria-label={t('projects.list.concluded')}
+                                data-testid="project-concluded"
+                              >
+                                <CircleCheck size={18} className="align-text-bottom" aria-hidden />
+                              </span>
+                            )}
                           {project.name}
                           {project.reference && (
                             <span className="text-muted fw-normal"> · {project.reference}</span>

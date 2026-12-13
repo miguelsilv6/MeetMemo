@@ -323,10 +323,9 @@ export default function AudioWaveform({
           ))
       : [];
 
-  if (!isSplit && markerElements.length === 0) return canvasElement;
-
   // Lane labels and markers as HTML over the canvas, so they stay legible in
-  // any theme and the markers can be clicked.
+  // any theme and the markers can be clicked. Always the same wrapper: swapping
+  // it in with the first marker remounted the canvas blank (nothing redrew it).
   return (
     <div className="audio-waveform-lanes">
       {canvasElement}

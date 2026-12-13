@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Alert, Button, Form, Modal } from '@govtechsg/sgds-react';
-import { Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
   createProjectControl,
@@ -44,6 +44,8 @@ export default function ControlModal({
       )
   );
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  // The audio checklist is hidden until asked for: dragging is the usual way.
+  const [showAudios, setShowAudios] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -122,28 +124,49 @@ export default function ControlModal({
             />
           </Form.Group>
           {control && audios.length > 0 && (
-            <fieldset className="mb-3">
-              <legend className="form-label fs-6">{t('projects.controls.audiosLabel')}</legend>
-              {audios.map((audio) => {
-                const other =
-                  audio.control_uuid && audio.control_uuid !== control.uuid
-                    ? nameOf(audio.control_uuid)
-                    : undefined;
-                return (
-                  <Form.Check
-                    key={audio.uuid}
-                    id={`control-audio-${audio.uuid}`}
-                    checked={members.has(audio.uuid)}
-                    onChange={() => toggle(audio.uuid)}
-                    label={
-                      other
-                        ? `${audio.file_name} ${t('projects.controls.inOther', { name: other })}`
-                        : audio.file_name
-                    }
-                  />
-                );
-              })}
-            </fieldset>
+            <div className="mb-3">
+              <Button
+                variant="link"
+                size="sm"
+                className="p-0"
+                aria-expanded={showAudios}
+                aria-controls="control-audios"
+                onClick={() => setShowAudios((shown) => !shown)}
+              >
+                {showAudios ? (
+                  <ChevronDown size={14} className="me-1" />
+                ) : (
+                  <ChevronRight size={14} className="me-1" />
+                )}
+                {t('projects.controls.audiosLabel', { count: members.size })}
+              </Button>
+              {showAudios && (
+                <fieldset id="control-audios" className="mt-2">
+                  <legend className="visually-hidden">
+                    {t('projects.controls.audiosLabel', { count: members.size })}
+                  </legend>
+                  {audios.map((audio) => {
+                    const other =
+                      audio.control_uuid && audio.control_uuid !== control.uuid
+                        ? nameOf(audio.control_uuid)
+                        : undefined;
+                    return (
+                      <Form.Check
+                        key={audio.uuid}
+                        id={`control-audio-${audio.uuid}`}
+                        checked={members.has(audio.uuid)}
+                        onChange={() => toggle(audio.uuid)}
+                        label={
+                          other
+                            ? `${audio.file_name} ${t('projects.controls.inOther', { name: other })}`
+                            : audio.file_name
+                        }
+                      />
+                    );
+                  })}
+                </fieldset>
+              )}
+            </div>
           )}
           {control &&
             (confirmingDelete ? (

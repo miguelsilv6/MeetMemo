@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { Alert, Button, Form } from '@govtechsg/sgds-react';
 import { useTranslation } from 'react-i18next';
 import ThemeToggle from '../ThemeToggle';
+import GlyphBackground from '../Common/GlyphBackground';
 import { login } from '../../services/authApi';
 import type { ApiError } from '../../types/api';
 import type { Me } from '../../types/auth';
@@ -57,50 +58,52 @@ export default function LoginView({ onSignedIn, notice = null }: LoginViewProps)
         </div>
         <p className="small login-restricted">{t('auth.login.restricted')}</p>
       </section>
-      <section className="login-form">
+      <GlyphBackground className="login-form">
         <div className="login-theme">
           <ThemeToggle />
         </div>
-        <div>
-          <h1>{t('auth.login.heading')}</h1>
-          <p className="login-subtitle">{t('auth.login.intro')}</p>
+        <div className="login-card">
+          <div>
+            <h1>{t('auth.login.heading')}</h1>
+            <p className="login-subtitle">{t('auth.login.intro')}</p>
+          </div>
+          {notice && (
+            <Alert show variant="danger" role="alert">
+              {notice}
+            </Alert>
+          )}
+          {error && (
+            <Alert show variant="danger" role="alert">
+              {error}
+            </Alert>
+          )}
+          <Form onSubmit={handleSubmit}>
+            <Form.Group controlId="login-username" className="mb-3">
+              <Form.Label>{t('auth.login.username')}</Form.Label>
+              <Form.Control
+                autoComplete="username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                required
+                autoFocus
+              />
+            </Form.Group>
+            <Form.Group controlId="login-password" className="mb-3">
+              <Form.Label>{t('auth.login.password')}</Form.Label>
+              <Form.Control
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </Form.Group>
+            <Button type="submit" variant="primary" className="w-100" disabled={submitting}>
+              {submitting ? t('auth.login.submitting') : t('auth.login.submit')}
+            </Button>
+          </Form>
         </div>
-        {notice && (
-          <Alert show variant="danger" role="alert">
-            {notice}
-          </Alert>
-        )}
-        {error && (
-          <Alert show variant="danger" role="alert">
-            {error}
-          </Alert>
-        )}
-        <Form onSubmit={handleSubmit}>
-          <Form.Group controlId="login-username" className="mb-3">
-            <Form.Label>{t('auth.login.username')}</Form.Label>
-            <Form.Control
-              autoComplete="username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-              autoFocus
-            />
-          </Form.Group>
-          <Form.Group controlId="login-password" className="mb-3">
-            <Form.Label>{t('auth.login.password')}</Form.Label>
-            <Form.Control
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </Form.Group>
-          <Button type="submit" variant="primary" className="w-100" disabled={submitting}>
-            {submitting ? t('auth.login.submitting') : t('auth.login.submit')}
-          </Button>
-        </Form>
-      </section>
+      </GlyphBackground>
     </div>
   );
 }
