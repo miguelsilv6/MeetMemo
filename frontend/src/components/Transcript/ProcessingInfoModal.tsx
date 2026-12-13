@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Button, Modal } from '@govtechsg/sgds-react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { getJobProcessing } from '../../services/adminApi';
+import { getJobProcessing } from '../../services/api';
 import { getLanguageName } from '../../constants/languages';
 import type { JobProcessingInfo, ProcessingSettings } from '../../types/admin';
 

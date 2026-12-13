@@ -75,6 +75,8 @@ function App() {
   const route = useHashRoute();
   const session = useSession();
   const me = session.state.status === 'signedIn' ? session.state.me : null;
+  // The administrator and users with unlimited tokens get every option on an audio.
+  const privileged = !!me?.is_admin || !!me?.unlimited_tokens;
   // Signed in with a usable account (a temporary password must be replaced first).
   const signedIn = !!me && !me.must_change_password;
   const [showPasswordModal, setShowPasswordModal] = useState(false);
@@ -557,8 +559,8 @@ function App() {
                 retrySave={retrySave}
                 handleRetranscribe={handleRetranscribe}
                 retranscribeLanguage={selectedLanguage}
-                handleReprocess={me?.is_admin ? handleReprocess : undefined}
-                isAdmin={!!me?.is_admin}
+                handleReprocess={privileged ? handleReprocess : undefined}
+                privileged={privileged}
               />
             )}
 
@@ -572,7 +574,7 @@ function App() {
                 handleEditSummary={handleEditSummary}
                 handleStartNewMeeting={handleStartNewMeeting}
                 setCurrentStep={setCurrentStep}
-                handleRegenerateSummary={me?.is_admin ? handleRegenerateSummary : undefined}
+                handleRegenerateSummary={privileged ? handleRegenerateSummary : undefined}
                 generatingSummary={generatingSummary}
                 summaryTask={summaryTask}
                 summaryError={summaryError}

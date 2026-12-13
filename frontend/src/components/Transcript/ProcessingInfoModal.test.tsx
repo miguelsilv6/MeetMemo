@@ -2,14 +2,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import MeetingInfoSidebar from './MeetingInfoSidebar';
 import ProcessingInfoModal from './ProcessingInfoModal';
-import * as adminApi from '../../services/adminApi';
+import * as api from '../../services/api';
 import type { JobProcessingInfo } from '../../types/admin';
 
-vi.mock('../../services/adminApi', () => ({
-  getJobProcessing: vi.fn(),
-  extendJobExpiry: vi.fn(),
-}));
 vi.mock('../../services/api', () => ({
+  getJobProcessing: vi.fn(),
+  extendAudioExpiry: vi.fn(),
   getJobStatus: vi.fn().mockResolvedValue({ expires_at: null }),
   getCallRecord: vi.fn().mockResolvedValue(null),
   getJobNotes: vi.fn().mockResolvedValue(''),
@@ -49,12 +47,12 @@ beforeEach(() => {
 
 describe('ProcessingInfoModal', () => {
   it('shows the models, the language and the settings the audio was processed with', async () => {
-    vi.mocked(adminApi.getJobProcessing).mockResolvedValue(INFO);
+    vi.mocked(api.getJobProcessing).mockResolvedValue(INFO);
     renderModal();
 
     const body = await screen.findByTestId('processing-info');
     expect(await within(body).findByText('large-v3')).toBeInTheDocument();
-    expect(adminApi.getJobProcessing).toHaveBeenCalledWith('job1');
+    expect(api.getJobProcessing).toHaveBeenCalledWith('job1');
     expect(within(body).getByText('nvidia/Nemotron-3-Diarization')).toBeInTheDocument();
     expect(within(body).getByText('Portuguese (93% confidence)')).toBeInTheDocument();
     expect(within(body).getByText('Mono (or channels mixed)')).toBeInTheDocument();
@@ -72,7 +70,7 @@ describe('ProcessingInfoModal', () => {
   });
 
   it('says so when the speakers came from the channels, and when the language was given', async () => {
-    vi.mocked(adminApi.getJobProcessing).mockResolvedValue({
+    vi.mocked(api.getJobProcessing).mockResolvedValue({
       ...INFO,
       channel_mode: 'split',
       diarization_model: 'channels',
@@ -92,7 +90,7 @@ describe('ProcessingInfoModal', () => {
   });
 
   it('shows what it has for an audio processed before its settings were kept', async () => {
-    vi.mocked(adminApi.getJobProcessing).mockResolvedValue({
+    vi.mocked(api.getJobProcessing).mockResolvedValue({
       ...INFO,
       settings: null,
       diarization_model: null,
@@ -110,7 +108,7 @@ describe('ProcessingInfoModal', () => {
   });
 
   it('says when the information could not be had', async () => {
-    vi.mocked(adminApi.getJobProcessing).mockRejectedValue(new Error('boom'));
+    vi.mocked(api.getJobProcessing).mockRejectedValue(new Error('boom'));
     renderModal();
 
     expect(
@@ -119,7 +117,7 @@ describe('ProcessingInfoModal', () => {
   });
 
   it('asks again each time it opens', async () => {
-    vi.mocked(adminApi.getJobProcessing).mockResolvedValue(INFO);
+    vi.mocked(api.getJobProcessing).mockResolvedValue(INFO);
     const { rerender } = render(<ProcessingInfoModal show onHide={vi.fn()} jobId="job1" />);
     await screen.findByText('large-v3');
 
@@ -127,7 +125,7 @@ describe('ProcessingInfoModal', () => {
     rerender(<ProcessingInfoModal show onHide={vi.fn()} jobId="job1" />);
 
     await screen.findByText('large-v3');
-    expect(adminApi.getJobProcessing).toHaveBeenCalledTimes(2);
+    expect(api.getJobProcessing).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -135,7 +133,7 @@ describe('ProcessingInfoModal with the Portuguese model', () => {
   const EP = 'inesc-id/WhisperLv3-EP-X-CPP';
 
   it('says which model transcribed and which one detected the language', async () => {
-    vi.mocked(adminApi.getJobProcessing).mockResolvedValue({
+    vi.mocked(api.getJobProcessing).mockResolvedValue({
       ...INFO,
       whisper_model: EP,
       whisper_models: [EP],
@@ -153,7 +151,7 @@ describe('ProcessingInfoModal with the Portuguese model', () => {
   });
 
   it('lists both models for a call split by channel, and shows the setting off', async () => {
-    vi.mocked(adminApi.getJobProcessing).mockResolvedValue({
+    vi.mocked(api.getJobProcessing).mockResolvedValue({
       ...INFO,
       channel_mode: 'split',
       whisper_model: EP,
@@ -171,7 +169,7 @@ describe('ProcessingInfoModal with the Portuguese model', () => {
 });
 
 describe('MeetingInfoSidebar processing information', () => {
-  const sidebar = (isAdmin: boolean) =>
+  const sidebar = (privileged: boolean) =>
     render(
       <MeetingInfoSidebar
         selectedFile={{ name: 'call.wav' }}
@@ -180,15 +178,15 @@ describe('MeetingInfoSidebar processing information', () => {
         generatingSummary={false}
         summary={null}
         jobId="job1"
-        isAdmin={isAdmin}
+        privileged={privileged}
       />
     );
 
   it('is offered to the administrator, who opens it', async () => {
-    vi.mocked(adminApi.getJobProcessing).mockResolvedValue(INFO);
+    vi.mocked(api.getJobProcessing).mockResolvedValue(INFO);
     sidebar(true);
 
-    expect(adminApi.getJobProcessing).not.toHaveBeenCalled(); // nothing asked until opened
+    expect(api.getJobProcessing).not.toHaveBeenCalled(); // nothing asked until opened
     fireEvent.click(screen.getByRole('button', { name: 'Processing information' }));
 
     expect(await screen.findByText('How this audio was processed')).toBeInTheDocument();
@@ -199,6 +197,6 @@ describe('MeetingInfoSidebar processing information', () => {
     sidebar(false);
 
     expect(screen.queryByRole('button', { name: 'Processing information' })).toBeNull();
-    expect(adminApi.getJobProcessing).not.toHaveBeenCalled();
+    expect(api.getJobProcessing).not.toHaveBeenCalled();
   });
 });

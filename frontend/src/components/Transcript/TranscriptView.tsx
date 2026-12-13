@@ -89,7 +89,7 @@ interface TranscriptViewProps {
   /** Process the audio again from the very start (administrator only). */
   handleReprocess?: () => Promise<void>;
   /** The administrator: can keep an audio outside a project until a later date. */
-  isAdmin?: boolean;
+  privileged?: boolean;
   /** After the audio's file name was changed. */
   onFileRenamed?: (name: string) => void;
 }
@@ -125,7 +125,7 @@ export default function TranscriptView({
   saveError = null,
   retrySaveAt = null,
   retrySave = () => {},
-  isAdmin = false,
+  privileged = false,
   onFileRenamed,
   handleRetranscribe,
   retranscribeLanguage = null,
@@ -484,7 +484,7 @@ export default function TranscriptView({
             retranscribeLanguage={retranscribeLanguage}
             onReprocess={handleReprocess}
             onFileRenamed={onFileRenamed}
-            isAdmin={isAdmin}
+            privileged={privileged}
           />
         </Col>
 

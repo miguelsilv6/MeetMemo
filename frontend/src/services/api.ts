@@ -1,6 +1,7 @@
 // API Service for MeetMemo Backend Communication
 
 import i18n from '../i18n';
+import type { JobProcessingInfo } from '../types/admin';
 import {
   generateMarkdownFilename,
   generateTranscriptMarkdownFilename,
@@ -587,4 +588,21 @@ export async function saveJobNotes(uuid: string, notes: string): Promise<string>
     body: JSON.stringify({ notes }),
   });
   return saved.notes;
+}
+
+/** How an audio was processed (administrator, or a user with unlimited tokens). */
+export async function getJobProcessing(uuid: string): Promise<JobProcessingInfo> {
+  return await apiCall<JobProcessingInfo>(`/jobs/${uuid}/processing`);
+}
+
+/** Keep an audio (outside a project) until a later date (ISO, at most a year from now). */
+export async function extendAudioExpiry(
+  uuid: string,
+  expiresAt: string
+): Promise<{ expires_at: string }> {
+  return await apiCall(`/jobs/${uuid}/expiry`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ expires_at: expiresAt }),
+  });
 }

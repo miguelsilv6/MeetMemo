@@ -3,7 +3,7 @@ import { Button } from '@govtechsg/sgds-react';
 import { CalendarClock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import * as api from '../../services/api';
-import { extendJobExpiry } from '../../services/adminApi';
+import { extendAudioExpiry } from '../../services/api';
 import { formatDateTime } from '../../utils/projectDates';
 import ExtendExpiryModal from '../Common/ExtendExpiryModal';
 
@@ -17,11 +17,11 @@ const HOUR_MS = 60 * 60 * 1000;
 export default function AudioExpiry({
   jobId,
   fileName,
-  isAdmin = false,
+  privileged = false,
 }: {
   jobId: string;
   fileName: string;
-  isAdmin?: boolean;
+  privileged?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const [expiresAt, setExpiresAt] = useState<string | null>(null);
@@ -53,7 +53,7 @@ export default function AudioExpiry({
         <span className={soon ? 'text-danger fw-semibold' : undefined}>
           {formatDateTime(expiresAt, i18n.language)}
         </span>
-        {isAdmin && (
+        {privileged && (
           <Button
             variant="link"
             size="sm"
@@ -66,14 +66,14 @@ export default function AudioExpiry({
           </Button>
         )}
       </div>
-      {isAdmin && (
+      {privileged && (
         <ExtendExpiryModal
           show={extending}
           name={fileName}
           currentExpiry={expiresAt}
           onHide={() => setExtending(false)}
           onSave={async (date) => {
-            const saved = await extendJobExpiry(jobId, date);
+            const saved = await extendAudioExpiry(jobId, date);
             setExpiresAt(saved.expires_at);
             setExtending(false);
           }}

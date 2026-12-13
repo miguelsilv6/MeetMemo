@@ -24,6 +24,7 @@ from access import (
 from config import Settings, get_settings
 from database import InsufficientTokensError, get_export_paths, update_status
 from dependencies import (
+    get_admin_repository,
     get_alignment_service,
     get_audio_service,
     get_diarization_service,
@@ -54,6 +55,7 @@ from models import (
     TranscriptionDataResponse,
     WorkflowActionResponse,
 )
+from repositories.admin_repository import AdminRepository
 from repositories.job_repository import JobRepository
 from repositories.user_repository import UserRepository
 from runtime_settings import WHISPER_LANGUAGE_CODES
@@ -70,9 +72,12 @@ from services.job_files import (
     remove_job_files,
 )
 from services.pipeline import prepare_audio, resolve_transcription_options
+from services.processing_info import processing_info
 from services.runtime_settings_service import RuntimeSettingsService
 from services.transcription_service import TranscriptionService
 from utils.audio_info import wav_seconds
+
+from api.v1.admin import ExpiryRequest, extend_audio
 
 logger = logging.getLogger(__name__)
 
@@ -356,6 +361,41 @@ async def retranscribe_job(
     return _restart_response(uuid)
 
 
+def _require_privileged(principal: Principal) -> None:
+    if not principal.privileged:
+        raise HTTPException(status_code=403, detail="Only the administrator can do this")
+
+
+@router.get("/jobs/{uuid}/processing")
+async def get_processing_info(
+    uuid: str,
+    principal: Principal = Depends(get_principal),
+    job_repo: JobRepository = Depends(get_job_repository),
+) -> dict:
+    """How the audio was processed (administrator, or a user with unlimited tokens)."""
+    _require_privileged(principal)
+    return processing_info(
+        await job_repo.get(uuid),
+        await job_repo.get_transcription(uuid),
+        await job_repo.get_diarization(uuid),
+    )
+
+
+@router.put("/jobs/{uuid}/expiry")
+async def extend_expiry(  # pylint: disable=too-many-arguments,too-many-positional-arguments
+    uuid: str,
+    body: ExpiryRequest,
+    principal: Principal = Depends(get_principal),
+    job_repo: JobRepository = Depends(get_job_repository),
+    admins: AdminRepository = Depends(get_admin_repository),
+    settings: Settings = Depends(get_settings),
+) -> dict:
+    """Keep the audio until a later date (administrator, or a user with unlimited tokens)."""
+    _require_privileged(principal)
+    return await extend_audio(uuid, body.expires_at, principal.username, admins, job_repo,
+                              settings)
+
+
 @router.post("/jobs/{uuid}/reprocess", response_model=WorkflowActionResponse, status_code=202)
 async def reprocess_job(
     uuid: str,
@@ -364,7 +404,8 @@ async def reprocess_job(
     job_repo: JobRepository = Depends(get_job_repository),
     settings: Settings = Depends(get_settings),
 ) -> WorkflowActionResponse:
-    """Process a completed audio again from the very start (administrator only).
+    """Process a completed audio again from the very start (administrator, or a
+    user with unlimited tokens).
 
     Unlike a re-transcription in another language, nothing of the first run
     is kept: the audio is prepared again (ASR copies and channel analysis),
@@ -373,8 +414,7 @@ async def reprocess_job(
     audio's cue points and the number of speakers given at upload stay. No
     token is charged.
     """
-    if not principal.is_admin:
-        raise HTTPException(status_code=403, detail="Only the administrator can do this")
+    _require_privileged(principal)
     job = await job_repo.get(uuid)
     if not job:
         raise HTTPException(status_code=404, detail=f"Job {uuid} not found")

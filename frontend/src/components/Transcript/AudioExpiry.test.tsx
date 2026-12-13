@@ -2,11 +2,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import AudioExpiry from './AudioExpiry';
 import * as api from '../../services/api';
-import * as adminApi from '../../services/adminApi';
 import { formatDateTime } from '../../utils/projectDates';
 
-vi.mock('../../services/api', () => ({ getJobStatus: vi.fn() }));
-vi.mock('../../services/adminApi', () => ({ extendJobExpiry: vi.fn() }));
+vi.mock('../../services/api', () => ({ getJobStatus: vi.fn(), extendAudioExpiry: vi.fn() }));
 
 const HOUR = 3600 * 1000;
 
@@ -34,7 +32,7 @@ describe('AudioExpiry', () => {
 
   it('shows nothing for an audio in a project', async () => {
     vi.mocked(api.getJobStatus).mockResolvedValue({ expires_at: null });
-    const { container } = render(<AudioExpiry jobId="j1" fileName="call.wav" isAdmin />);
+    const { container } = render(<AudioExpiry jobId="j1" fileName="call.wav" privileged />);
     await waitFor(() => expect(api.getJobStatus).toHaveBeenCalledWith('j1'));
     expect(container).toBeEmptyDOMElement();
   });
@@ -43,15 +41,15 @@ describe('AudioExpiry', () => {
     const expires = new Date(Date.now() + 10 * HOUR).toISOString();
     const later = new Date(Date.now() + 7 * 24 * HOUR).toISOString();
     vi.mocked(api.getJobStatus).mockResolvedValue({ expires_at: expires });
-    vi.mocked(adminApi.extendJobExpiry).mockResolvedValue({ expires_at: later });
-    render(<AudioExpiry jobId="j1" fileName="call.wav" isAdmin />);
+    vi.mocked(api.extendAudioExpiry).mockResolvedValue({ expires_at: later });
+    render(<AudioExpiry jobId="j1" fileName="call.wav" privileged />);
 
     fireEvent.click(await screen.findByText('Extend'));
     expect(screen.getByText('Extend expiry — call.wav')).toBeInTheDocument();
     fireEvent.click(screen.getByText('Save new date'));
 
-    await waitFor(() => expect(adminApi.extendJobExpiry).toHaveBeenCalled());
-    expect(vi.mocked(adminApi.extendJobExpiry).mock.calls[0][0]).toBe('j1');
+    await waitFor(() => expect(api.extendAudioExpiry).toHaveBeenCalled());
+    expect(vi.mocked(api.extendAudioExpiry).mock.calls[0][0]).toBe('j1');
     expect(await screen.findByText(formatDateTime(later, 'en'))).toBeInTheDocument();
     // Let the window finish closing: its transition timer must not outlive the test's document.
     await waitFor(() => expect(screen.queryByText('Extend expiry — call.wav')).toBeNull());

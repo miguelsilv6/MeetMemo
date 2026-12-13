@@ -156,11 +156,6 @@ export function changeUserTokens(
   return adminRequest(`/users/${uuid}/tokens`, { method: 'POST', body: { delta, note } });
 }
 
-/** How an audio was processed: its models, language and the settings it ran with. */
-export function getJobProcessing(uuid: string): Promise<JobProcessingInfo> {
-  return adminRequest(`/jobs/${uuid}/processing`);
-}
-
 /** Keep an audio (outside a project) until a later date (ISO, at most a year from now). */
 export function extendJobExpiry(uuid: string, expiresAt: string): Promise<{ expires_at: string }> {
   return adminRequest(`/jobs/${uuid}/expiry`, { method: 'PUT', body: { expires_at: expiresAt } });
