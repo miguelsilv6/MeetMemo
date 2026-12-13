@@ -82,7 +82,7 @@ describe('SplitSegmentModal', () => {
     fireEvent.change(screen.getByDisplayValue('friend'), {
       target: { value: 'there friend' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Split Segment' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dividir Segmento' }));
 
     expect(onSplit).toHaveBeenCalledWith(
       2,
@@ -107,7 +107,7 @@ describe('SplitSegmentModal', () => {
     );
 
     fireEvent.change(screen.getByDisplayValue('friend'), { target: { value: '' } });
-    expect(screen.getByRole('button', { name: 'Split Segment' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Dividir Segmento' })).toBeDisabled();
   });
 
   it('prompts for a new speaker name when "+ Add New Speaker" is chosen', () => {
@@ -184,7 +184,7 @@ describe('SplitSegmentModal', () => {
     );
 
     fireEvent.pointerDown(screen.getByRole('slider'), { clientX: 150, pointerId: 1 });
-    fireEvent.click(screen.getByRole('button', { name: 'Split Segment' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dividir Segmento' }));
 
     expect(onSplit).toHaveBeenCalledWith(2, 'hello there', 'friend', 'SPEAKER_01', 0.25);
   });

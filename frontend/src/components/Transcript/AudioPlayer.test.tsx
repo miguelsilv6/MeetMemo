@@ -149,7 +149,7 @@ describe('AudioPlayer speed, zoom and shortcuts', () => {
 
   it('changes the playback speed and remembers it', async () => {
     const { audio } = await renderLoaded();
-    const select = screen.getByLabelText('Playback speed');
+    const select = screen.getByLabelText('Velocidade de reprodução');
 
     fireEvent.change(select, { target: { value: '1.5' } });
 
@@ -161,7 +161,7 @@ describe('AudioPlayer speed, zoom and shortcuts', () => {
   it('colours the waveform by speaker, and turns that off and on', async () => {
     const spans = [{ start: 0, end: 30, color: '#1c64d6' }];
     await renderLoaded(120, spans);
-    const toggle = screen.getByRole('button', { name: /Speaker colours/ });
+    const toggle = screen.getByRole('button', { name: /Cores dos interlocutores/ });
     expect(toggle).toHaveAttribute('aria-pressed', 'true');
 
     fireEvent.click(toggle);
@@ -173,58 +173,58 @@ describe('AudioPlayer speed, zoom and shortcuts', () => {
 
   it('has no speaker colour toggle without a transcript', async () => {
     await renderLoaded();
-    expect(screen.queryByRole('button', { name: /Speaker colours/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Cores dos interlocutores/ })).toBeNull();
   });
 
   it('starts at the remembered playback speed', async () => {
     localStorage.setItem('meetmemo-playback-rate', '0.75');
     const { audio } = await renderLoaded();
 
-    expect(screen.getByLabelText('Playback speed')).toHaveValue('0.75');
+    expect(screen.getByLabelText('Velocidade de reprodução')).toHaveValue('0.75');
     expect(audio.playbackRate).toBe(0.75);
   });
 
   it('zooms the waveform, shows the visible range and loads its detailed peaks', async () => {
     await renderLoaded(120);
     expect(screen.getByText('Zoom 1×')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Move the zoomed waveform')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Deslocar a waveform ampliada')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByTitle('Zoom in on the waveform (+)'));
+    fireEvent.click(screen.getByTitle('Aproximar a waveform (+)'));
 
     expect(screen.getByText('Zoom 2×')).toBeInTheDocument();
-    expect(screen.getByLabelText('Move the zoomed waveform')).toBeInTheDocument();
-    expect(screen.getByTitle('Showing 0:00 – 1:00')).toBeInTheDocument();
+    expect(screen.getByLabelText('Deslocar a waveform ampliada')).toBeInTheDocument();
+    expect(screen.getByTitle('A mostrar 0:00 – 1:00')).toBeInTheDocument();
     await waitFor(() =>
       expect(api.getWaveformPeaks).toHaveBeenCalledWith('job1', 0, 60, 800, true)
     );
 
-    fireEvent.click(screen.getByTitle('Zoom out of the waveform (−)'));
+    fireEvent.click(screen.getByTitle('Afastar a waveform (−)'));
     expect(screen.getByText('Zoom 1×')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Move the zoomed waveform')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Deslocar a waveform ampliada')).not.toBeInTheDocument();
   });
 
   it('keeps the playhead in view while playing', async () => {
     const { audio } = await renderLoaded(120);
-    fireEvent.click(screen.getByTitle('Zoom in on the waveform (+)'));
-    fireEvent.click(screen.getByTitle('Zoom in on the waveform (+)'));
+    fireEvent.click(screen.getByTitle('Aproximar a waveform (+)'));
+    fireEvent.click(screen.getByTitle('Aproximar a waveform (+)'));
     expect(screen.getByText('Zoom 4×')).toBeInTheDocument();
 
     playTo(audio, 20);
-    expect(screen.getByTitle('Showing 0:00 – 0:30')).toBeInTheDocument();
+    expect(screen.getByTitle('A mostrar 0:00 – 0:30')).toBeInTheDocument();
 
     playTo(audio, 50);
-    expect(screen.getByTitle('Showing 0:47 – 1:17')).toBeInTheDocument();
+    expect(screen.getByTitle('A mostrar 0:47 – 1:17')).toBeInTheDocument();
   });
 
   it('pans the zoomed view with its slider without moving playback', async () => {
     const { audio } = await renderLoaded(120);
-    fireEvent.click(screen.getByTitle('Zoom in on the waveform (+)'));
+    fireEvent.click(screen.getByTitle('Aproximar a waveform (+)'));
 
-    fireEvent.change(screen.getByLabelText('Move the zoomed waveform'), {
+    fireEvent.change(screen.getByLabelText('Deslocar a waveform ampliada'), {
       target: { value: '30' },
     });
 
-    expect(screen.getByTitle('Showing 0:30 – 1:30')).toBeInTheDocument();
+    expect(screen.getByTitle('A mostrar 0:30 – 1:30')).toBeInTheDocument();
     expect(audio.currentTime).toBe(0);
   });
 
@@ -305,24 +305,24 @@ describe('AudioPlayer speed, zoom and shortcuts', () => {
 
   it('lists the shortcuts in a panel toggled from the player', async () => {
     await renderLoaded();
-    const toggle = screen.getByTitle('Keyboard shortcuts');
-    expect(screen.queryByText('Play / pause')).not.toBeInTheDocument();
+    const toggle = screen.getByTitle('Atalhos de teclado');
+    expect(screen.queryByText('Reproduzir / pausar')).not.toBeInTheDocument();
 
     fireEvent.click(toggle);
 
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText('Play / pause')).toBeInTheDocument();
-    expect(screen.getByText('Back / forward 5 seconds')).toBeInTheDocument();
-    expect(screen.getByText('Slower / faster')).toBeInTheDocument();
-    expect(screen.getByText('Space')).toBeInTheDocument();
+    expect(screen.getByText('Reproduzir / pausar')).toBeInTheDocument();
+    expect(screen.getByText('Recuar / avançar 5 segundos')).toBeInTheDocument();
+    expect(screen.getByText('Mais lento / mais rápido')).toBeInTheDocument();
+    expect(screen.getByText('Espaço')).toBeInTheDocument();
 
     fireEvent.click(toggle);
-    expect(screen.queryByText('Play / pause')).not.toBeInTheDocument();
+    expect(screen.queryByText('Reproduzir / pausar')).not.toBeInTheDocument();
   });
 
   it('shows the Space shortcut in the play button tooltip', async () => {
     await renderLoaded();
-    expect(screen.getByTitle('Play (Space)')).toBeInTheDocument();
+    expect(screen.getByTitle('Reproduzir (Espaço)')).toBeInTheDocument();
   });
 });
 
@@ -393,15 +393,15 @@ describe('AudioPlayer channels and pinning', () => {
   it('offers no channel choice for a mono recording', async () => {
     await renderWithChannels(1);
 
-    const select = screen.getByLabelText('Channel to hear');
+    const select = screen.getByLabelText('Canal a ouvir');
     expect(select).toBeDisabled();
-    expect(select).toHaveDisplayValue('Mono audio');
-    expect(screen.queryByRole('group', { name: 'Waveform layout' })).not.toBeInTheDocument();
+    expect(select).toHaveDisplayValue('Áudio mono');
+    expect(screen.queryByRole('group', { name: 'Vista da waveform' })).not.toBeInTheDocument();
   });
 
   it('plays only the chosen channel of a stereo recording', async () => {
     await renderWithChannels(2);
-    const select = screen.getByLabelText('Channel to hear');
+    const select = screen.getByLabelText('Canal a ouvir');
     expect(select).toBeEnabled();
     expect(audioContexts).toBe(0);
 
@@ -417,36 +417,40 @@ describe('AudioPlayer channels and pinning', () => {
     const canvas = () => container.querySelector('canvas.audio-waveform') as HTMLElement;
     expect(canvas()).toHaveAttribute('data-lanes', '1');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Separate channels' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Canais separados' }));
     expect(canvas()).toHaveAttribute('data-lanes', '2');
-    expect(screen.getByRole('button', { name: 'Separate channels' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Canais separados' })).toHaveAttribute(
       'aria-pressed',
       'true'
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Combined' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Combinada' }));
     expect(canvas()).toHaveAttribute('data-lanes', '1');
   });
 
   it('pins a compact player once it scrolls up out of view', async () => {
     await renderWithChannels(2);
-    expect(screen.queryByRole('region', { name: 'Audio player (pinned)' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('region', { name: 'Leitor de áudio (fixo)' })
+    ).not.toBeInTheDocument();
 
     // Scrolled past: above the viewport.
     act(() =>
       observerCallback?.([{ isIntersecting: false, boundingClientRect: { top: -300 } as DOMRect }])
     );
-    const pinned = screen.getByRole('region', { name: 'Audio player (pinned)' });
-    expect(within(pinned).getByTitle('Play (Space)')).toBeInTheDocument();
-    expect(within(pinned).getByLabelText('Playback speed')).toBeInTheDocument();
-    expect(within(pinned).getByLabelText('Channel to hear')).toBeInTheDocument();
+    const pinned = screen.getByRole('region', { name: 'Leitor de áudio (fixo)' });
+    expect(within(pinned).getByTitle('Reproduzir (Espaço)')).toBeInTheDocument();
+    expect(within(pinned).getByLabelText('Velocidade de reprodução')).toBeInTheDocument();
+    expect(within(pinned).getByLabelText('Canal a ouvir')).toBeInTheDocument();
     expect(pinned.querySelector('canvas.audio-waveform')).toBeInTheDocument();
 
     // Back in view.
     act(() =>
       observerCallback?.([{ isIntersecting: true, boundingClientRect: { top: 80 } as DOMRect }])
     );
-    expect(screen.queryByRole('region', { name: 'Audio player (pinned)' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('region', { name: 'Leitor de áudio (fixo)' })
+    ).not.toBeInTheDocument();
   });
 
   it('does not pin a player that is only below the fold', async () => {
@@ -456,6 +460,8 @@ describe('AudioPlayer channels and pinning', () => {
       observerCallback?.([{ isIntersecting: false, boundingClientRect: { top: 1200 } as DOMRect }])
     );
 
-    expect(screen.queryByRole('region', { name: 'Audio player (pinned)' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('region', { name: 'Leitor de áudio (fixo)' })
+    ).not.toBeInTheDocument();
   });
 });

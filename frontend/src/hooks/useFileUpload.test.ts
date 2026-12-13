@@ -94,7 +94,7 @@ describe('useFileUpload.handleUpload', () => {
     act(() => hook.result.current.applyDefaultLanguage('pt'));
     expect(hook.result.current.selectedLanguage).toBe('pt');
 
-    // An explicit "Auto-detect" choice sticks, and is sent as 'auto'.
+    // An explicit "Deteção automática" choice sticks, and is sent as 'auto'.
     act(() => hook.result.current.setSelectedLanguage(null));
     act(() => hook.result.current.applyDefaultLanguage('pt'));
     expect(hook.result.current.selectedLanguage).toBeNull();
@@ -159,7 +159,7 @@ describe('useFileUpload upload limit', () => {
     act(() => hook.result.current.handleFileSelect(select(fileOf(150 * MIB))));
 
     expect(setError).toHaveBeenCalledWith(
-      'The file “long call.wav” is 150.0 MB, over the 100 MB limit per file.'
+      'O ficheiro «long call.wav» tem 150.0 MB e excede o limite de 100 MB por ficheiro.'
     );
     expect(api.uploadAudio).not.toHaveBeenCalled();
     expect(setCurrentStep).not.toHaveBeenCalled();
@@ -232,7 +232,7 @@ describe('useFileUpload.handleFolderSelect', () => {
 
     expect(startPolling).toHaveBeenCalledWith('j');
     expect(setError).toHaveBeenLastCalledWith(
-      'Could not import the TranslatedPRI.xml: Not a readable XML file'
+      'Não foi possível importar o TranslatedPRI.xml: Not a readable XML file'
     );
   });
 
@@ -242,7 +242,7 @@ describe('useFileUpload.handleFolderSelect', () => {
     act(() => {
       hook.result.current.handleFolderSelect(choose([inFolder('p/TranslatedPRI.xml')]));
     });
-    expect(setError).toHaveBeenLastCalledWith('The chosen folder has no audio.');
+    expect(setError).toHaveBeenLastCalledWith('A pasta escolhida não tem nenhum áudio.');
 
     act(() => {
       hook.result.current.handleFolderSelect(
@@ -250,7 +250,7 @@ describe('useFileUpload.handleFolderSelect', () => {
       );
     });
     expect(setError).toHaveBeenLastCalledWith(
-      'The folder has 2 audios. For several audios, use a project.'
+      'A pasta tem 2 áudios. Para vários áudios, usa um inquérito.'
     );
     expect(api.uploadAudio).not.toHaveBeenCalled();
   });

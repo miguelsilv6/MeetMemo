@@ -42,7 +42,7 @@ interface MeetingInfoSidebarProps {
   /** Process the audio again from the very start (given to the administrator only). */
   onReprocess?: () => Promise<void>;
   /** The administrator: can keep an audio outside a project until a later date. */
-  isAdmin?: boolean;
+  privileged?: boolean;
   /** After the audio's file name was changed. */
   onFileRenamed?: (name: string) => void;
 }
@@ -59,7 +59,7 @@ export default function MeetingInfoSidebar({
   onRetranscribe,
   retranscribeLanguage = null,
   onReprocess,
-  isAdmin = false,
+  privileged = false,
   onFileRenamed,
 }: MeetingInfoSidebarProps) {
   const { t } = useTranslation();
@@ -82,7 +82,7 @@ export default function MeetingInfoSidebar({
     <Card className="sticky-sidebar">
       <Card.Header className="d-flex align-items-center justify-content-between">
         <h5 className="mb-0">{t('meetingInfo.title')}</h5>
-        {isAdmin && jobId && (
+        {privileged && jobId && (
           <Button
             variant="link"
             size="sm"
@@ -112,7 +112,7 @@ export default function MeetingInfoSidebar({
               key={jobId}
               jobId={jobId}
               fileName={selectedFile?.name || t('common.unknown')}
-              isAdmin={isAdmin}
+              privileged={privileged}
             />
           )}
           {jobId && <CallRecordSection key={`call-${jobId}`} jobId={jobId} />}
@@ -305,7 +305,7 @@ export default function MeetingInfoSidebar({
           )}
         </div>
       </Card.Body>
-      {isAdmin && jobId && (
+      {privileged && jobId && (
         <ProcessingInfoModal
           show={showProcessingInfo}
           onHide={() => setShowProcessingInfo(false)}

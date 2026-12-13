@@ -5,15 +5,15 @@ import WorkflowSteps from './WorkflowSteps';
 describe('WorkflowSteps', () => {
   it('renders all four workflow step labels', () => {
     render(<WorkflowSteps currentStep="upload" />);
-    expect(screen.getByText('Upload Audio')).toBeInTheDocument();
-    expect(screen.getByText('AI Processing')).toBeInTheDocument();
-    expect(screen.getByText('Review Transcript')).toBeInTheDocument();
-    expect(screen.getByText('Get Summary')).toBeInTheDocument();
+    expect(screen.getByText('Carregar Áudio')).toBeInTheDocument();
+    expect(screen.getByText('Processamento IA')).toBeInTheDocument();
+    expect(screen.getByText('Rever Transcrição')).toBeInTheDocument();
+    expect(screen.getByText('Obter Resumo')).toBeInTheDocument();
   });
 
   it('marks the current step as active', () => {
     render(<WorkflowSteps currentStep="transcript" />);
-    const activeLabel = screen.getByText('Review Transcript');
+    const activeLabel = screen.getByText('Rever Transcrição');
     // The label lives inside the `.step` element that carries the `active` class.
     expect(activeLabel.closest('.step')).toHaveClass('active');
   });

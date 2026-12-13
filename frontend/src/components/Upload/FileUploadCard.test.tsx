@@ -48,16 +48,16 @@ describe('FileUploadCard', () => {
   it('shows the upload limit set in the admin panel', () => {
     renderCard({ maxUploadMb: 250 });
     expect(
-      screen.getByText('Supports MP3, WAV, M4A, WEBM, FLAC, OGG, AAC (max 250 MB)')
+      screen.getByText('Suporta MP3, WAV, M4A, WEBM, FLAC, OGG, AAC (máx. 250 MB)')
     ).toBeInTheDocument();
   });
 
   it('reports how many people speak, or automatic', () => {
     const onSpeakersChange = vi.fn();
     renderCard({ onSpeakersChange });
-    const select = screen.getByLabelText('Number of speakers');
+    const select = screen.getByLabelText('Número de interlocutores');
     expect(select).toHaveValue('');
-    expect(screen.getByRole('option', { name: 'Automatic' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Automático' })).toBeInTheDocument();
 
     fireEvent.change(select, { target: { value: '2' } });
     expect(onSpeakersChange).toHaveBeenCalledWith(2);

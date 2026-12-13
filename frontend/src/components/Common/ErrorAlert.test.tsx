@@ -9,15 +9,15 @@ describe('ErrorAlert', () => {
   });
 
   it('renders the error message with an alert role', () => {
-    render(<ErrorAlert error="Something went wrong" onClose={() => {}} />);
+    render(<ErrorAlert error="Ocorreu um problema" onClose={() => {}} />);
     const alert = screen.getByRole('alert');
-    expect(alert).toHaveTextContent('Something went wrong');
+    expect(alert).toHaveTextContent('Ocorreu um problema');
   });
 
   it('calls onClose when the close button is clicked', () => {
     const onClose = vi.fn();
     render(<ErrorAlert error="Boom" onClose={onClose} />);
-    fireEvent.click(screen.getByRole('button', { name: /close/i }));
+    fireEvent.click(screen.getByRole('button', { name: /fechar/i }));
     expect(onClose).toHaveBeenCalledOnce();
   });
 });

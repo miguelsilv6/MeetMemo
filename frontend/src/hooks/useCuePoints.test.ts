@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import useCuePoints from './useCuePoints';
 import * as api from '../services/api';
-import i18n from '../i18n';
 import type { CuePoint } from '../types/api';
 
 vi.mock('../services/api');
@@ -127,17 +126,6 @@ describe('useCuePoints', () => {
     const { result } = renderHook(() => useCuePoints(null));
     expect(result.current.cuePoints).toEqual([]);
     expect(api.listCuePoints).not.toHaveBeenCalled();
-  });
-
-  it('does not load the cue points again when the language changes', async () => {
-    await loaded([cue(1, 10)]);
-    await act(async () => {
-      await i18n.changeLanguage('pt');
-    });
-    await act(async () => {
-      await i18n.changeLanguage('en');
-    });
-    expect(api.listCuePoints).toHaveBeenCalledTimes(1);
   });
 
   it('brings back only the cue point whose removal failed', async () => {

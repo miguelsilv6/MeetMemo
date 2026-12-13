@@ -86,7 +86,7 @@ describe('EditTextModal', () => {
         editingSpeakers={{}}
       />
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar Alterações' }));
     expect(handleSaveSegmentText).toHaveBeenCalled();
   });
 });

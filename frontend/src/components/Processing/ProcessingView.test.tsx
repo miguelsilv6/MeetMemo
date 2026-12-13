@@ -5,8 +5,8 @@ import ProcessingView from './ProcessingView';
 describe('ProcessingView', () => {
   it('renders the processing heading and step labels', () => {
     render(<ProcessingView processingProgress={0} />);
-    expect(screen.getByText('Processing Your Communication')).toBeInTheDocument();
-    expect(screen.getByText(/Transcribing with Whisper AI/)).toBeInTheDocument();
+    expect(screen.getByText('A Processar a Tua Comunicação')).toBeInTheDocument();
+    expect(screen.getByText(/A transcrever com Whisper AI\.\.\./)).toBeInTheDocument();
   });
 
   it('reflects the current progress percentage', () => {
@@ -22,10 +22,12 @@ describe('ProcessingView', () => {
     const { rerender } = render(
       <ProcessingView processingProgress={20} eta={{ seconds: 300, at }} />
     );
-    expect(screen.getByTestId('eta')).toHaveTextContent(/About 5 min left \(done around .+\)/);
+    expect(screen.getByTestId('eta')).toHaveTextContent(
+      /Faltam cerca de 5 min \(termina por volta das .+\)/
+    );
 
     rerender(<ProcessingView processingProgress={20} eta={{ seconds: null, at: null }} />);
-    expect(screen.getByTestId('eta')).toHaveTextContent('Working out the time left…');
+    expect(screen.getByTestId('eta')).toHaveTextContent('A calcular o tempo restante…');
 
     rerender(<ProcessingView processingProgress={100} eta={{ seconds: 0, at: null }} />);
     expect(screen.queryByTestId('eta')).not.toBeInTheDocument();

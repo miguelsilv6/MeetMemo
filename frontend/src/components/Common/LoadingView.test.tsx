@@ -4,9 +4,9 @@ import LoadingView from './LoadingView';
 
 describe('LoadingView', () => {
   it('announces what is loading', () => {
-    render(<LoadingView message="Opening the transcript…" />);
+    render(<LoadingView message="A abrir a transcrição…" />);
     const status = screen.getByRole('status');
-    expect(status).toHaveTextContent('Opening the transcript…');
+    expect(status).toHaveTextContent('A abrir a transcrição…');
     expect(status).toHaveAttribute('aria-live', 'polite');
   });
 });

@@ -493,11 +493,11 @@
         },
         "job_retention_hours": {
           "label": "Retenção (horas)",
-          "help": "As comunicações carregadas individualmente e os respetivos ficheiros são eliminados automaticamente após este número de horas. Não se aplica aos projetos."
+          "help": "As comunicações carregadas individualmente e os respetivos ficheiros são eliminados automaticamente após este número de horas. Não se aplica aos inquéritos."
         },
         "project_retention_days": {
-          "label": "Retenção dos projetos (dias)",
-          "help": "Os projetos e todos os seus ficheiros são eliminados automaticamente após este número de dias. Aplica-se aos projetos criados a partir de agora; a data de expiração de um projeto não muda depois de criado."
+          "label": "Retenção dos inquéritos (dias)",
+          "help": "Os inquéritos e todos os seus ficheiros são eliminados automaticamente após este número de dias. Aplica-se aos inquéritos criados a partir de agora; a data de expiração de um inquérito não muda depois de criado."
         },
         "llm_summary_system_prompt": {
           "label": "Resumo: instruções de sistema",
@@ -521,7 +521,7 @@
         },
         "max_upload_mb": {
           "label": "Tamanho máximo por ficheiro (MB)",
-          "help": "Aplica-se aos áudios carregados, às gravações feitas no browser e aos áudios dos projetos, a partir de agora. Máximo 500 MB: é o limite do nginx, e cada ficheiro é mantido em memória enquanto é recebido."
+          "help": "Aplica-se aos áudios carregados, às gravações feitas no browser e aos áudios dos inquéritos, a partir de agora. Máximo 500 MB: é o limite do nginx, e cada ficheiro é mantido em memória enquanto é recebido."
         },
         "default_daily_tokens": {
           "label": "Tokens diários por omissão",
@@ -602,7 +602,7 @@
         "user_unlimited_on": "Tokens ilimitados ativados",
         "user_unlimited_off": "Tokens ilimitados desativados",
         "expiry_job": "Expiração de áudio prolongada",
-        "expiry_project": "Expiração de projeto prolongada",
+        "expiry_project": "Expiração de inquérito prolongada",
         "tac_database_updated": "Base TAC atualizada",
         "docx_template_uploaded": "Template Word importado",
         "docx_template_removed": "Template Word removido"
@@ -626,9 +626,9 @@
       "active": "Ativo",
       "inactive": "Inativo",
       "temporary": "Palavra-passe temporária",
-      "ownedProjects_zero": "{{count}} projetos",
-      "ownedProjects_one": "{{count}} projeto",
-      "ownedProjects_other": "{{count}} projetos",
+      "ownedProjects_zero": "{{count}} inquéritos",
+      "ownedProjects_one": "{{count}} inquérito",
+      "ownedProjects_other": "{{count}} inquéritos",
       "ownedAudios_zero": "{{count}} áudios",
       "ownedAudios_one": "{{count}} áudio",
       "ownedAudios_other": "{{count}} áudios",
@@ -641,11 +641,11 @@
       "deleteFor": "Eliminar {{username}}",
       "contentOf": "Conteúdo de {{name}}",
       "resetPasswordBody": "Define uma palavra-passe temporária para {{username}}. As sessões abertas terminam e, na próxima entrada, terá de escolher uma nova.",
-      "deleteBody": "Eliminar a conta {{username}} e todo o seu conteúdo ({{projects}} projetos, {{audios}} áudios), incluindo transcrições, resumos, traduções e ficheiros? Esta ação não pode ser desfeita.",
+      "deleteBody": "Eliminar a conta {{username}} e todo o seu conteúdo ({{projects}} inquéritos, {{audios}} áudios), incluindo transcrições, resumos, traduções e ficheiros? Esta ação não pode ser desfeita.",
       "deleteConfirm": "Para confirmar, escreve {{username}}",
-      "noProjects": "Sem projetos.",
-      "singleAudios": "Áudios fora de projetos",
-      "noAudios": "Sem áudios fora de projetos.",
+      "noProjects": "Sem inquéritos.",
+      "singleAudios": "Áudios fora de inquéritos",
+      "noAudios": "Sem áudios fora de inquéritos.",
       "created": "Utilizador {{username}} criado.",
       "deactivated": "{{username}} desativado; as sessões foram terminadas.",
       "activated": "{{username}} ativado.",
@@ -771,33 +771,33 @@
     }
   },
   "projects": {
-    "nav": "Projetos",
-    "title": "Projetos",
-    "subtitle": "Agrupa vários áudios do mesmo caso. São processados no servidor, um de cada vez, e eliminados automaticamente quando o projeto expira.",
-    "back": "Voltar aos projetos",
-    "backTo": "Voltar ao projeto «{{name}}»",
-    "notFound": "Este projeto não existe ou já expirou (e foi eliminado com todos os seus ficheiros).",
+    "nav": "Inquéritos",
+    "title": "Inquéritos",
+    "subtitle": "Agrupa vários áudios do mesmo caso. São processados no servidor, um de cada vez, e eliminados automaticamente quando o inquérito expira.",
+    "back": "Voltar aos inquéritos",
+    "backTo": "Voltar ao inquérito «{{name}}»",
+    "notFound": "Este inquérito não existe ou já expirou (e foi eliminado com todos os seus ficheiros).",
     "uploadHint": "Tens vários áudios do mesmo caso?",
-    "uploadHintButton": "Cria um projeto",
+    "uploadHintButton": "Cria um inquérito",
     "fields": {
-      "name": "Nome do projeto",
+      "name": "Nome do inquérito",
       "namePlaceholder": "Ex.: Inquérito 123/26",
       "reference": "Referência",
       "referencePlaceholder": "Ex.: NUIPC ou n.º do processo",
       "description": "Descrição"
     },
     "create": {
-      "title": "Novo projeto",
-      "submit": "Criar projeto",
+      "title": "Novo inquérito",
+      "submit": "Criar inquérito",
       "creating": "A criar…",
-      "retention_zero": "O projeto e todos os seus ficheiros são eliminados automaticamente ao fim de {{count}} dias.",
-      "retention_one": "O projeto e todos os seus ficheiros são eliminados automaticamente ao fim de {{count}} dia.",
-      "retention_other": "O projeto e todos os seus ficheiros são eliminados automaticamente ao fim de {{count}} dias.",
-      "neverExpires": "Não expira (o projeto só é eliminado manualmente)"
+      "retention_zero": "O inquérito e todos os seus ficheiros são eliminados automaticamente ao fim de {{count}} dias.",
+      "retention_one": "O inquérito e todos os seus ficheiros são eliminados automaticamente ao fim de {{count}} dia.",
+      "retention_other": "O inquérito e todos os seus ficheiros são eliminados automaticamente ao fim de {{count}} dias.",
+      "neverExpires": "Não expira (o inquérito só é eliminado manualmente)"
     },
     "list": {
-      "title": "Projetos ativos",
-      "empty": "Ainda não há projetos.",
+      "title": "Inquéritos ativos",
+      "empty": "Ainda não há inquéritos.",
       "created": "Criado em {{date}}",
       "progress_zero": "{{done}} de {{count}} áudios concluídos",
       "progress_one": "{{done}} de {{count}} áudio concluído",
@@ -810,20 +810,20 @@
       "badge_zero": "Expira em {{count}} dias",
       "badge_one": "Expira em {{count}} dia",
       "badge_other": "Expira em {{count}} dias",
-      "notice_zero": "Este projeto e todos os seus ficheiros (áudios, transcrições, resumos e traduções) serão eliminados automaticamente em {{date}} (daqui a {{count}} dias).",
-      "notice_one": "Este projeto e todos os seus ficheiros (áudios, transcrições, resumos e traduções) serão eliminados automaticamente em {{date}} (daqui a {{count}} dia).",
-      "notice_other": "Este projeto e todos os seus ficheiros (áudios, transcrições, resumos e traduções) serão eliminados automaticamente em {{date}} (daqui a {{count}} dias).",
+      "notice_zero": "Este inquérito e todos os seus ficheiros (áudios, transcrições, resumos e traduções) serão eliminados automaticamente em {{date}} (daqui a {{count}} dias).",
+      "notice_one": "Este inquérito e todos os seus ficheiros (áudios, transcrições, resumos e traduções) serão eliminados automaticamente em {{date}} (daqui a {{count}} dia).",
+      "notice_other": "Este inquérito e todos os seus ficheiros (áudios, transcrições, resumos e traduções) serão eliminados automaticamente em {{date}} (daqui a {{count}} dias).",
       "neverBadge": "Não expira",
-      "neverNotice": "Este projeto não expira: só é eliminado quando o apagares."
+      "neverNotice": "Este inquérito não expira: só é eliminado quando o apagares."
     },
     "upload": {
       "title": "Adicionar áudios",
       "choose": "Escolhe um ou mais ficheiros",
-      "hint": "Os ficheiros já existentes neste projeto são ignorados. O idioma escolhido aplica-se aos ficheiros deste carregamento.",
+      "hint": "Os ficheiros já existentes neste inquérito são ignorados. O idioma escolhido aplica-se aos ficheiros deste carregamento.",
       "progress": "A carregar {{index}} de {{total}}: {{name}}",
       "result": {
         "queued": "em fila para processamento",
-        "duplicate": "já existe neste projeto (como {{name}}), ignorado",
+        "duplicate": "já existe neste inquérito (como {{name}}), ignorado",
         "unsupported": "formato não suportado",
         "rejected": "não foi carregado ({{reason}})",
         "tooLarge": "excede o limite de {{max}} MB por ficheiro",
@@ -835,7 +835,7 @@
       "title_one": "{{count}} áudio",
       "title_other": "{{count}} áudios",
       "serverNotice": "O processamento decorre no servidor: podes fechar esta página.",
-      "empty": "Ainda não há áudios neste projeto.",
+      "empty": "Ainda não há áudios neste inquérito.",
       "statuses": {
         "queued": "Em fila",
         "processing": "A processar",
@@ -850,20 +850,40 @@
       "delete": "Eliminar áudio",
       "deleteNamed": "Eliminar {{name}}",
       "deleteTitle": "Eliminar áudio",
-      "deleteBody": "Eliminar «{{name}}» deste projeto, com a transcrição, o resumo e as traduções? Esta ação não pode ser desfeita.",
+      "deleteBody": "Eliminar «{{name}}» deste inquérito, com a transcrição, o resumo e as traduções? Esta ação não pode ser desfeita.",
       "columns": {
         "audio": "Áudio",
+        "product": "Nº de produto",
         "imported": "Importado em",
         "language": "Idioma",
         "status": "Estado"
       }
     },
     "delete": {
-      "button": "Eliminar projeto",
-      "title": "Eliminar projeto",
-      "body_zero": "Eliminar o projeto «{{name}}» e os seus {{count}} áudios, com todas as transcrições, resumos e traduções? Esta ação não pode ser desfeita.",
-      "body_one": "Eliminar o projeto «{{name}}» e o seu áudio, com todas as transcrições, resumos e traduções? Esta ação não pode ser desfeita.",
-      "body_other": "Eliminar o projeto «{{name}}» e os seus {{count}} áudios, com todas as transcrições, resumos e traduções? Esta ação não pode ser desfeita."
+      "button": "Eliminar inquérito",
+      "title": "Eliminar inquérito",
+      "body_zero": "Eliminar o inquérito «{{name}}» e os seus {{count}} áudios, com todas as transcrições, resumos e traduções? Esta ação não pode ser desfeita.",
+      "body_one": "Eliminar o inquérito «{{name}}» e o seu áudio, com todas as transcrições, resumos e traduções? Esta ação não pode ser desfeita.",
+      "body_other": "Eliminar o inquérito «{{name}}» e os seus {{count}} áudios, com todas as transcrições, resumos e traduções? Esta ação não pode ser desfeita."
+    },
+    "controls": {
+      "title": "Controlos",
+      "hint": "Os controlos separam os áudios deste inquérito em subgrupos; dentro de cada um, os áudios ficam agrupados pela data de interceção.",
+      "name": "Nome do controlo",
+      "placeholder": "Novo controlo (ex.: alvo, número)",
+      "add": "Adicionar controlo",
+      "none": "Sem controlo",
+      "uploadLabel": "Controlo",
+      "audioCount_zero": "{{count}} áudios",
+      "audioCount_one": "{{count}} áudio",
+      "audioCount_other": "{{count}} áudios",
+      "renameNamed": "Mudar o nome de {{name}}",
+      "deleteNamed": "Eliminar {{name}}",
+      "deleteTitle": "Eliminar controlo",
+      "deleteBody": "Eliminar o controlo «{{name}}»? Os áudios não são eliminados: ficam no inquérito, sem controlo.",
+      "moveNamed": "Controlo de {{name}}",
+      "interceptedOn": "Intercetado em {{date}}",
+      "noDate": "Sem data de interceção"
     }
   },
   "auth": {
@@ -879,7 +899,7 @@
       "heading": "Entrar",
       "lead": "Transcrição e resumo de comunicações intercetadas, com o processamento no próprio servidor.",
       "point1": "A transcrição e a identificação de interlocutores correm neste servidor.",
-      "point2": "Os projetos juntam os áudios e os registos de chamada (TranslatedPRI.xml) de cada processo.",
+      "point2": "Os inquéritos juntam os áudios e os registos de chamada (TranslatedPRI.xml) de cada processo.",
       "point3": "As ações de administração ficam no registo de auditoria.",
       "restricted": "Uso restrito a pessoal autorizado."
     },
@@ -892,7 +912,7 @@
       "logout": "Sair",
       "adminPanel": "Painel de administração"
     },
-    "adminBanner": "Estás a ver a aplicação como administrador ({{username}}): tens acesso aos projetos e áudios de todos os utilizadores. Para carregar áudios, entra com uma conta de utilizador.",
+    "adminBanner": "Estás a ver a aplicação como administrador ({{username}}): tens acesso aos inquéritos e áudios de todos os utilizadores. Para carregar áudios, entra com uma conta de utilizador.",
     "owner": "de {{username}}",
     "tokens_zero": "{{count}} tokens",
     "tokens_one": "{{count}} token",
@@ -1025,7 +1045,7 @@
       "caseHint": "Uma pasta com uma ou mais pastas de produto: cada áudio de __CLIENT__ vai com o seu TranslatedPRI.xml.",
       "noAudio": "A pasta escolhida não tem nenhum áudio.",
       "noAudioName": "Pasta",
-      "manyAudios": "A pasta tem {{count}} áudios. Para vários áudios, usa um projeto."
+      "manyAudios": "A pasta tem {{count}} áudios. Para vários áudios, usa um inquérito."
     },
     "upload": {
       "imported": "dados da chamada importados",
@@ -1153,5 +1173,13 @@
   "theme": {
     "toDark": "Modo escuro",
     "toLight": "Modo claro"
+  },
+  "concluded": {
+    "mark": "Marcar como concluída",
+    "done": "Concluída",
+    "markTitle": "Marca esta transcrição como concluída. Podes anular a qualquer momento.",
+    "doneTitle": "Concluída em {{when}}, por {{who}}. Clica para anular.",
+    "failed": "Não foi possível guardar: {{reason}}",
+    "badge": "Concluída"
   }
 }

@@ -4,7 +4,6 @@ import AdminLlmStatus from './AdminLlmStatus';
 import * as adminApi from '../../services/adminApi';
 import type { LlmStatus } from '../../types/admin';
 import { formatDateTime } from '../../utils/projectDates';
-import i18n from '../../i18n';
 
 vi.mock('../../services/adminApi', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../services/adminApi')>();
@@ -48,7 +47,7 @@ describe('AdminLlmStatus', () => {
     expect(adminApi.getLlmStatus).not.toHaveBeenCalled();
 
     rerender(<AdminLlmStatus active onUnauthorized={vi.fn()} />);
-    expect(await screen.findByText('Available')).toHaveClass('bg-success');
+    expect(await screen.findByText('Disponível')).toHaveClass('bg-success');
     expect(adminApi.getLlmStatus).toHaveBeenCalledTimes(1);
   });
 
@@ -57,19 +56,21 @@ describe('AdminLlmStatus', () => {
     render(<AdminLlmStatus active onUnauthorized={vi.fn()} />);
 
     expect(await screen.findByText('Ollama 0.12.3')).toBeInTheDocument();
-    expect(screen.getByText('answers in 35 ms')).toBeInTheDocument();
+    expect(screen.getByText('responde em 35 ms')).toBeInTheDocument();
     expect(screen.getByText('http://ollama:11434')).toBeInTheDocument();
-    expect(screen.getByText('installed')).toHaveClass('bg-success');
-    expect(screen.getByText('loaded in memory')).toHaveClass('bg-success');
+    expect(screen.getByText('instalado')).toHaveClass('bg-success');
+    expect(screen.getByText('carregado em memória')).toHaveClass('bg-success');
     const row = screen.getAllByText('qwen3:1.7b')[1].closest('tr') as HTMLElement;
     expect(row).toHaveTextContent('2.1 GB');
     expect(row).toHaveTextContent('0 MB'); // on CPU: nothing in VRAM
-    expect(row).toHaveTextContent(formatDateTime('2026-10-09T01:10:00Z', 'en'));
-    expect(screen.getByText('2 models installed on the server')).toBeInTheDocument();
+    expect(row).toHaveTextContent(formatDateTime('2026-10-09T01:10:00Z', 'pt'));
+    expect(screen.getByText('2 modelos instalados no servidor')).toBeInTheDocument();
 
     vi.mocked(adminApi.getLlmStatus).mockResolvedValue({ ...ollama, loaded_models: [] });
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
-    expect(await screen.findByText(/No model loaded/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Atualizar' }));
+    expect(
+      await screen.findByText(/Nenhum modelo carregado\. O Ollama carrega o modelo no/)
+    ).toBeInTheDocument();
     expect(adminApi.getLlmStatus).toHaveBeenCalledTimes(2);
   });
 
@@ -84,13 +85,13 @@ describe('AdminLlmStatus', () => {
       model_loaded: null,
       available_models: [],
       loaded_models: null,
-      error: 'Connection refused or host unreachable.',
+      error: 'Ligação recusada ou servidor inacessível.',
       error_code: 'unreachable',
     });
     render(<AdminLlmStatus active onUnauthorized={vi.fn()} />);
 
-    expect(await screen.findByText('Unavailable')).toHaveClass('bg-danger');
-    expect(screen.getByText('Connection refused or host unreachable.')).toBeInTheDocument();
+    expect(await screen.findByText('Indisponível')).toHaveClass('bg-danger');
+    expect(screen.getByText('Ligação recusada ou servidor inacessível.')).toBeInTheDocument();
   });
 
   it('shows the problem in the panel language, not the backend English', async () => {
@@ -102,15 +103,12 @@ describe('AdminLlmStatus', () => {
       error_code: 'http',
       error_status: 502,
     });
-    await i18n.changeLanguage('pt');
-    try {
+    {
       render(<AdminLlmStatus active onUnauthorized={vi.fn()} />);
       expect(
         await screen.findByText('O servidor respondeu com o erro HTTP 502.')
       ).toBeInTheDocument();
       expect(screen.queryByText('HTTP 502 from the server.')).not.toBeInTheDocument();
-    } finally {
-      await i18n.changeLanguage('en');
     }
   });
 
@@ -134,8 +132,8 @@ describe('AdminLlmStatus', () => {
     render(<AdminLlmStatus active onUnauthorized={vi.fn()} />);
 
     expect(await screen.findByText('LiteLLM (gateway)')).toBeInTheDocument();
-    expect(screen.getByText('Sent to').parentElement).toHaveTextContent(
-      'Sent to ollama_chat/qwen2.5:14b @ http://ollama:11434'
+    expect(screen.getByText('Encaminhado para').parentElement).toHaveTextContent(
+      'Encaminhado para ollama_chat/qwen2.5:14b @ http://ollama:11434'
     );
   });
 
@@ -151,9 +149,11 @@ describe('AdminLlmStatus', () => {
     });
     render(<AdminLlmStatus active onUnauthorized={vi.fn()} />);
 
-    expect(await screen.findByText('OpenAI-compatible (not Ollama)')).toBeInTheDocument();
-    expect(screen.getByText('not installed')).toHaveClass('bg-danger');
-    expect(screen.getByText(/does not say which models are loaded/)).toBeInTheDocument();
+    expect(await screen.findByText('Compatível com OpenAI (não é Ollama)')).toBeInTheDocument();
+    expect(screen.getByText('não instalado')).toHaveClass('bg-danger');
+    expect(
+      screen.getByText(/Este servidor não indica que modelos estão carregados\./)
+    ).toBeInTheDocument();
   });
 
   it('asks to sign in again when the session expired', async () => {

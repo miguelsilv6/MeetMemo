@@ -129,7 +129,8 @@ TOKENS_SCHEMA_PATHS = [
                  # Not about tokens, but jobs columns every install needs at startup.
                  "011_num_speakers.sql", "013_job_expiry.sql", "014_eta.sql",
                  "015_call_records.sql", "017_job_notes.sql", "018_drop_tac_database.sql",
-                 "019_original_file_name.sql", "020_docx_template.sql")
+                 "019_original_file_name.sql", "020_docx_template.sql",
+                 "021_job_concluded.sql", "022_project_controls.sql")
 ]
 
 DEFAULT_TOKENS_TIMEZONE = "Europe/Lisbon"
@@ -371,7 +372,7 @@ async def get_job(uuid: str) -> Optional[dict]:
                       error_message, file_hash, workflow_state, current_step_progress,
                       transcription_data, diarization_data, model_name, language, created_at,
                       project_uuid, user_uuid, num_speakers, expires_at,
-                      audio_seconds, step_started_at, step_model,
+                      audio_seconds, step_started_at, step_model, concluded_at, concluded_by,
                       transcription_data->>'channel_mode' AS channel_mode
                FROM jobs WHERE uuid = $1""",
             uuid

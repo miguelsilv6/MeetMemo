@@ -65,7 +65,7 @@ describe('TranscriptKanbanView', () => {
     fireEvent.click(screen.getByText('Ola a todos'));
     expect(onSeekToSegment).toHaveBeenCalledWith(0);
 
-    fireEvent.click(screen.getAllByTitle('Edit text, times and speaker')[0]);
+    fireEvent.click(screen.getAllByTitle('Editar texto, tempos e interlocutor')[0]);
     expect(handleEditText).toHaveBeenCalledWith(segments[0], 0);
   });
 
@@ -87,25 +87,25 @@ describe('TranscriptKanbanView', () => {
   it('adds a new empty speaker column that bubbles can be dragged into', () => {
     renderKanban();
 
-    fireEvent.click(screen.getByRole('button', { name: /add speaker/i }));
-    fireEvent.change(screen.getByPlaceholderText('Speaker name'), {
+    fireEvent.click(screen.getByRole('button', { name: /Adicionar interlocutor/i }));
+    fireEvent.change(screen.getByPlaceholderText('Nome do interlocutor'), {
       target: { value: 'Moderator' },
     });
-    fireEvent.keyDown(screen.getByPlaceholderText('Speaker name'), { key: 'Enter' });
+    fireEvent.keyDown(screen.getByPlaceholderText('Nome do interlocutor'), { key: 'Enter' });
 
     expect(screen.getByTitle('Moderator')).toBeInTheDocument();
     // The new, empty column is a drop target for dragged bubbles.
-    expect(screen.getByText('Drop here')).toBeInTheDocument();
+    expect(screen.getByText('Larga aqui')).toBeInTheDocument();
   });
 
   it('does not add a duplicate speaker (case-insensitive)', () => {
     renderKanban();
 
-    fireEvent.click(screen.getByRole('button', { name: /add speaker/i }));
-    fireEvent.change(screen.getByPlaceholderText('Speaker name'), {
+    fireEvent.click(screen.getByRole('button', { name: /Adicionar interlocutor/i }));
+    fireEvent.change(screen.getByPlaceholderText('Nome do interlocutor'), {
       target: { value: 'speaker_00' },
     });
-    fireEvent.keyDown(screen.getByPlaceholderText('Speaker name'), { key: 'Enter' });
+    fireEvent.keyDown(screen.getByPlaceholderText('Nome do interlocutor'), { key: 'Enter' });
 
     expect(screen.getAllByTitle('SPEAKER_00')).toHaveLength(1);
   });
@@ -113,28 +113,28 @@ describe('TranscriptKanbanView', () => {
   it('removes an empty speaker column immediately, without a confirmation modal', () => {
     renderKanban();
 
-    fireEvent.click(screen.getByRole('button', { name: /add speaker/i }));
-    fireEvent.change(screen.getByPlaceholderText('Speaker name'), {
+    fireEvent.click(screen.getByRole('button', { name: /Adicionar interlocutor/i }));
+    fireEvent.change(screen.getByPlaceholderText('Nome do interlocutor'), {
       target: { value: 'Moderator' },
     });
-    fireEvent.keyDown(screen.getByPlaceholderText('Speaker name'), { key: 'Enter' });
+    fireEvent.keyDown(screen.getByPlaceholderText('Nome do interlocutor'), { key: 'Enter' });
     expect(screen.getByTitle('Moderator')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByTitle('Remove Moderator'));
+    fireEvent.click(screen.getByTitle('Remover Moderator'));
 
     expect(screen.queryByTitle('Moderator')).not.toBeInTheDocument();
-    expect(screen.queryByText(/remove speaker/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Remover Interlocutor/i)).not.toBeInTheDocument();
   });
 
   it('prompts to move or delete when removing a speaker that has segments', () => {
     const onBulkMoveSegments = vi.fn();
     renderKanban({ onBulkMoveSegments });
 
-    fireEvent.click(screen.getByTitle('Remove SPEAKER_00'));
+    fireEvent.click(screen.getByTitle('Remover SPEAKER_00'));
 
-    expect(screen.getByText(/has 2 segments/)).toBeInTheDocument();
+    expect(screen.getByText(/tem 2 segmentos/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Move Segments' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mover Segmentos' }));
 
     expect(onBulkMoveSegments).toHaveBeenCalledWith([0, 2], 'SPEAKER_01');
   });
@@ -143,9 +143,9 @@ describe('TranscriptKanbanView', () => {
     const onDeleteSegments = vi.fn();
     renderKanban({ onDeleteSegments });
 
-    fireEvent.click(screen.getByTitle('Remove SPEAKER_00'));
-    fireEvent.click(screen.getByLabelText(/delete these segments permanently/i));
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Segments' }));
+    fireEvent.click(screen.getByTitle('Remover SPEAKER_00'));
+    fireEvent.click(screen.getByLabelText(/Eliminar estes segmentos permanentemente/i));
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar Segmentos' }));
 
     expect(onDeleteSegments).toHaveBeenCalledWith([0, 2]);
   });
@@ -164,7 +164,7 @@ describe('TranscriptKanbanView', () => {
     renderKanban({ handleEditText, onUpdateText });
 
     fireEvent.doubleClick(screen.getByText('Hi there'));
-    const field = screen.getByLabelText('Line text');
+    const field = screen.getByLabelText('Texto da fala');
     expect(field).toHaveValue('Hi there');
     // Not announced as disabled because the bubble stops dragging meanwhile.
     expect(field.closest('[aria-disabled="true"]')).toBeNull();
@@ -173,7 +173,7 @@ describe('TranscriptKanbanView', () => {
     expect(onUpdateText).toHaveBeenCalledWith(1, 'Hi there!');
     expect(handleEditText).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getAllByTitle('Edit text, times and speaker')[1]);
+    fireEvent.click(screen.getAllByTitle('Editar texto, tempos e interlocutor')[1]);
     expect(handleEditText).toHaveBeenCalledWith(segments[1], 1);
   });
 
@@ -182,7 +182,7 @@ describe('TranscriptKanbanView', () => {
     renderKanban({ onInsertSegmentAfter });
 
     const bubble = screen.getByText('Hi there').closest('.kanban-bubble') as HTMLElement;
-    fireEvent.click(within(bubble).getByTitle('Insert segment after this one'));
+    fireEvent.click(within(bubble).getByTitle('Inserir segmento a seguir a este'));
     expect(onInsertSegmentAfter).toHaveBeenCalledWith(1);
   });
 
@@ -191,7 +191,7 @@ describe('TranscriptKanbanView', () => {
     renderKanban({ onSplitSegment });
 
     const bubble = screen.getByText('Hi there').closest('.kanban-bubble') as HTMLElement;
-    fireEvent.click(within(bubble).getByTitle('Split into two speakers'));
+    fireEvent.click(within(bubble).getByTitle('Dividir em dois interlocutores'));
     expect(onSplitSegment).toHaveBeenCalledWith(segments[1], 1);
   });
 
@@ -199,9 +199,11 @@ describe('TranscriptKanbanView', () => {
     renderKanban({ selectMode: true });
 
     expect(screen.getAllByRole('checkbox')).toHaveLength(segments.length);
-    expect(screen.queryByTitle('Edit text, times and speaker')).not.toBeInTheDocument();
-    expect(screen.queryByTitle('Insert segment after this one')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /add speaker/i })).not.toBeInTheDocument();
+    expect(screen.queryByTitle('Editar texto, tempos e interlocutor')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('Inserir segmento a seguir a este')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Adicionar interlocutor/i })
+    ).not.toBeInTheDocument();
   });
 
   it('toggles selection when a bubble is clicked in select mode, instead of seeking', () => {
@@ -220,7 +222,7 @@ describe('TranscriptKanbanView', () => {
       segments: [{ ...segments[0], low_confidence: true }, segments[1], segments[2]],
     });
 
-    const flags = screen.getAllByLabelText('Low confidence: check this line against the audio');
+    const flags = screen.getAllByLabelText('Baixa confiança: confirma esta frase com o áudio');
     expect(flags).toHaveLength(1);
     const flaggedBubble = flags[0].closest('.kanban-bubble') as HTMLElement;
     expect(within(flaggedBubble).getByText('Hello everyone')).toBeInTheDocument();
@@ -251,7 +253,7 @@ describe('TranscriptKanbanView', () => {
     const bubble = doubtful.closest('.kanban-bubble') as HTMLElement;
     expect(bubble).toHaveClass('kanban-bubble-low-confidence');
     expect(
-      within(bubble).getByLabelText('1 word with low confidence: check it against the audio')
+      within(bubble).getByLabelText('1 palavra com baixa confiança: confirma com o áudio')
     ).toBeInTheDocument();
     // Every word sure enough: no flag.
     const sure = screen.getByText(segments[2].text).closest('.kanban-bubble') as HTMLElement;
@@ -268,7 +270,7 @@ describe('TranscriptKanbanView', () => {
   describe('timeline spacing', () => {
     it('does not show a silence label for a short gap between bubbles', () => {
       renderKanban();
-      expect(screen.queryByText(/of silence/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/.* de silêncio/)).not.toBeInTheDocument();
     });
 
     it('shows a silence label for a long gap between two bubbles in the same column', () => {
@@ -279,7 +281,7 @@ describe('TranscriptKanbanView', () => {
       renderKanban({ segments: gappySegments });
 
       // 62 - 2 = 60s gap.
-      expect(screen.getByText('1:00 of silence')).toBeInTheDocument();
+      expect(screen.getByText('1:00 de silêncio')).toBeInTheDocument();
     });
 
     it('shows a silence label sized from the last real speech, not from the conversation start', () => {
@@ -292,7 +294,7 @@ describe('TranscriptKanbanView', () => {
       ];
       renderKanban({ segments: lateStartSegments });
 
-      expect(screen.getAllByText('0:43 of silence').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('0:43 de silêncio').length).toBeGreaterThan(0);
     });
 
     it('puts the silence label on its own row between the lines it separates', () => {
@@ -304,7 +306,7 @@ describe('TranscriptKanbanView', () => {
 
       const rowOf = (el: Element | null) => (el as HTMLElement).style.gridRow;
       expect(rowOf(screen.getByText('Hello').closest('.kanban-cell'))).toBe('2');
-      expect(rowOf(screen.getByText('1:00 of silence'))).toBe('3');
+      expect(rowOf(screen.getByText('1:00 de silêncio'))).toBe('3');
       expect(rowOf(screen.getByText('You still there?').closest('.kanban-cell'))).toBe('4');
     });
   });
@@ -361,7 +363,7 @@ describe('TranscriptKanbanView', () => {
     const { props } = renderKanban({ onRequestDeleteSegment });
 
     const bubble = screen.getByText('Hi there').closest('.kanban-bubble') as HTMLElement;
-    fireEvent.click(within(bubble).getByTitle('Delete this segment'));
+    fireEvent.click(within(bubble).getByTitle('Eliminar este segmento'));
 
     expect(onRequestDeleteSegment).toHaveBeenCalledWith(1);
     expect(props.onDeleteSegments).not.toHaveBeenCalled();
@@ -370,7 +372,7 @@ describe('TranscriptKanbanView', () => {
 
   it('hides the delete action in select mode', () => {
     renderKanban({ onRequestDeleteSegment: vi.fn(), selectMode: true });
-    expect(screen.queryByTitle('Delete this segment')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('Eliminar este segmento')).not.toBeInTheDocument();
   });
 
   it('colours the bubbles the speech model was unsure of', () => {

@@ -494,6 +494,37 @@ async def job_processing_info(
     )
 
 
+async def extend_audio(  # pylint: disable=too-many-arguments,too-many-positional-arguments
+    job_uuid: str,
+    expires_at: datetime,
+    actor: str,
+    repo: AdminRepository,
+    jobs: JobRepository,
+    settings: Settings,
+) -> dict:
+    """Keep an audio (outside a project) until a later date, in the audit trail."""
+    job = await jobs.get(job_uuid)
+    if not job:
+        raise HTTPException(status_code=404, detail="Audio not found")
+    if job.get("project_uuid"):
+        raise HTTPException(
+            status_code=409,
+            detail="This audio lives until its project expires: extend the project instead",
+        )
+    runtime = await RuntimeSettingsService(settings).get()
+    current = job_expires_at(job, runtime.job_retention_hours)
+    _check_extension(current, expires_at)
+    if not await jobs.set_expiry(job_uuid, expires_at):
+        raise HTTPException(status_code=404, detail="Audio not found")
+    await repo.record_audit(
+        actor, "expiry_job",
+        f"{job['file_name']}: {current.isoformat()}",
+        f"{job['file_name']}: {expires_at.isoformat()}",
+    )
+    logger.info("%s extended audio %s to %s", actor, job_uuid, expires_at)
+    return {"expires_at": expires_at}
+
+
 @router.put("/jobs/{job_uuid}/expiry", dependencies=[Depends(require_admin_header)])
 async def extend_job_expiry(  # pylint: disable=too-many-arguments,too-many-positional-arguments
     job_uuid: UUID,
@@ -504,28 +535,8 @@ async def extend_job_expiry(  # pylint: disable=too-many-arguments,too-many-posi
     settings: Settings = Depends(get_settings),
 ) -> dict:
     """Keep an audio (outside a project) until a later date."""
-    job = await jobs.get(str(job_uuid))
-    if not job:
-        raise HTTPException(status_code=404, detail="Audio not found")
-    if job.get("project_uuid"):
-        raise HTTPException(
-            status_code=409,
-            detail="This audio lives until its project expires: extend the project instead",
-        )
-    runtime = await RuntimeSettingsService(settings).get()
-    current = job_expires_at(job, runtime.job_retention_hours)
-    _check_extension(current, body.expires_at)
-    if not await jobs.set_expiry(str(job_uuid), body.expires_at):
-        raise HTTPException(status_code=404, detail="Audio not found")
-    await repo.record_audit(
-        admin["username"], "expiry_job",
-        f"{job['file_name']}: {current.isoformat()}",
-        f"{job['file_name']}: {body.expires_at.isoformat()}",
-    )
-    logger.info(
-        "Admin %s extended audio %s to %s", admin["username"], job_uuid, body.expires_at
-    )
-    return {"expires_at": body.expires_at}
+    return await extend_audio(str(job_uuid), body.expires_at, admin["username"], repo, jobs,
+                              settings)
 
 
 @router.put("/projects/{project_uuid}/expiry", dependencies=[Depends(require_admin_header)])

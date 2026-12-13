@@ -8,10 +8,10 @@ afterEach(() => {
 
 describe('SaveStatusBadge', () => {
   it.each([
-    ['saved', 'Saved'],
-    ['saving', 'Saving…'],
-    ['pending', 'Not saved yet'],
-    ['failed', 'Not saved'],
+    ['saved', 'Gravado'],
+    ['saving', 'A gravar…'],
+    ['pending', 'Por gravar'],
+    ['failed', 'Não gravado'],
   ] as const)('says %s', (state, text) => {
     render(<SaveStatusBadge saveState={state} />);
     expect(screen.getByTestId('save-status')).toHaveTextContent(text);
@@ -51,13 +51,13 @@ describe('SaveStatus', () => {
     });
     const alert = screen.getByTestId('save-status-alert');
     expect(alert).toHaveTextContent('(Failed to fetch)');
-    expect(alert).toHaveTextContent('next attempt in 4 s');
+    expect(alert).toHaveTextContent('nova tentativa em 4 s');
     act(() => {
       vi.advanceTimersByTime(1000);
     });
-    expect(alert).toHaveTextContent('next attempt in 3 s');
+    expect(alert).toHaveTextContent('nova tentativa em 3 s');
 
-    fireEvent.click(screen.getByText('Try now'));
+    fireEvent.click(screen.getByText('Tentar agora'));
     expect(onRetry).toHaveBeenCalled();
   });
 
@@ -67,7 +67,7 @@ describe('SaveStatus', () => {
       <SaveStatus saveState="failed" saveError="Job not found" retryAt={null} onRetry={onRetry} />
     );
     expect(screen.getByTestId('save-status-alert')).toHaveTextContent('Job not found');
-    fireEvent.click(screen.getByText('Try again'));
+    fireEvent.click(screen.getByText('Tentar de novo'));
     expect(onRetry).toHaveBeenCalled();
   });
 });

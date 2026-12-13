@@ -119,7 +119,9 @@ describe('useAudioRecording', () => {
       await hook.result.current.startRecording();
     });
 
-    expect(setError).toHaveBeenCalledWith(expect.stringMatching(/microphone access denied/i));
+    expect(setError).toHaveBeenCalledWith(
+      expect.stringMatching(/Acesso ao microfone negado\. Permite o acesso ao microfone/i)
+    );
     expect(hook.result.current.isRecording).toBe(false);
   });
 });

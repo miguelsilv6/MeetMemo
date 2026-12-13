@@ -16,7 +16,7 @@ function renderEditor() {
       <InlineTextEditor text="Hello there" onSave={onSave} onCancel={onCancel} />
     </div>
   );
-  return { field: screen.getByLabelText('Line text'), onSave, onCancel, outside };
+  return { field: screen.getByLabelText('Texto da fala'), onSave, onCancel, outside };
 }
 
 describe('InlineTextEditor', () => {

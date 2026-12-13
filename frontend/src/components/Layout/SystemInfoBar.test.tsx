@@ -35,7 +35,7 @@ describe('SystemInfoBar', () => {
     expect(screen.getByText('high')).toBeInTheDocument();
     expect(screen.getByText(/whisper: large-v3/)).toBeInTheDocument();
     // Diarization model is shown by its short name, not the full HF path.
-    expect(screen.getByText(/diarization: speaker-diarization-community-1/)).toBeInTheDocument();
+    expect(screen.getByText(/diarização: speaker-diarization-community-1/)).toBeInTheDocument();
   });
 
   it('shows CPU when no GPU is detected', async () => {

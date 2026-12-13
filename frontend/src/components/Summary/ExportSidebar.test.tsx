@@ -18,7 +18,7 @@ describe('ExportSidebar', () => {
         handleStartNewMeeting={vi.fn()}
       />
     );
-    fireEvent.click(screen.getAllByText('Export Markdown')[0]);
+    fireEvent.click(screen.getAllByText('Exportar Markdown')[0]);
     expect(api.downloadMarkdown).toHaveBeenCalledWith('job1', 'meeting.mp3');
   });
 
@@ -30,7 +30,7 @@ describe('ExportSidebar', () => {
         handleStartNewMeeting={vi.fn()}
       />
     );
-    fireEvent.click(screen.getByText('Export Word'));
+    fireEvent.click(screen.getByText('Exportar Word'));
     expect(api.downloadTranscriptDocx).toHaveBeenCalledWith('job1', 'meeting.mp3');
   });
 
@@ -43,13 +43,13 @@ describe('ExportSidebar', () => {
         handleStartNewMeeting={handleStartNewMeeting}
       />
     );
-    fireEvent.click(screen.getByText('Start New Communication'));
+    fireEvent.click(screen.getByText('Iniciar Nova Comunicação'));
     expect(handleStartNewMeeting).toHaveBeenCalled();
   });
 
   it('does not attempt a download when there is no job id', () => {
     render(<ExportSidebar jobId={null} selectedFile={null} handleStartNewMeeting={vi.fn()} />);
-    fireEvent.click(screen.getAllByText('Export Markdown')[0]);
+    fireEvent.click(screen.getAllByText('Exportar Markdown')[0]);
     expect(api.downloadMarkdown).not.toHaveBeenCalled();
   });
 });

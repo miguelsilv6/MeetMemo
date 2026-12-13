@@ -30,25 +30,29 @@ function renderList(overrides: Partial<ComponentProps<typeof CuePointList>> = {}
 describe('CuePointList', () => {
   it('adds one with the button; an empty list has no text of its own', () => {
     const { props } = renderList({ cuePoints: [] });
-    expect(screen.queryByText(/Press M while listening/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Carrega em M durante a audição, ou em Marcar, para marcar/)
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /^Mark$/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Marcar$/ }));
     expect(props.onAdd).toHaveBeenCalled();
   });
 
   it('explains how to use cue points behind the "?"', () => {
     renderList();
-    const help = screen.getByRole('button', { name: 'How to use cue points' });
-    expect(help).toHaveAttribute('title', expect.stringMatching(/^Press M while listening/));
+    const help = screen.getByRole('button', { name: 'Como usar os cue points' });
+    expect(help).toHaveAttribute('title', expect.stringMatching(/^Carrega em M durante a audição/));
     expect(help).toHaveAttribute('aria-expanded', 'false');
 
     fireEvent.click(help);
     expect(help).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText(/^Press M while listening/, { selector: 'p' })).toBeInTheDocument();
+    expect(
+      screen.getByText(/^Carrega em M durante a audição/, { selector: 'p' })
+    ).toBeInTheDocument();
 
     fireEvent.click(help);
     expect(
-      screen.queryByText(/^Press M while listening/, { selector: 'p' })
+      screen.queryByText(/^Carrega em M durante a audição/, { selector: 'p' })
     ).not.toBeInTheDocument();
   });
 
@@ -63,13 +67,13 @@ describe('CuePointList', () => {
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'menciona a morada' })).toBeInTheDocument();
     // A cue point without a note says so.
-    expect(screen.getByRole('button', { name: 'No note' })).toHaveClass('cue-point-note-empty');
+    expect(screen.getByRole('button', { name: 'Sem nota' })).toHaveClass('cue-point-note-empty');
   });
 
   it('edits a note from the pencil or the note itself, saving on Enter', () => {
     const { props } = renderList();
-    fireEvent.click(screen.getByRole('button', { name: 'Note for the cue point at 1:15' }));
-    const field = screen.getByRole('textbox', { name: 'Note for the cue point at 1:15' });
+    fireEvent.click(screen.getByRole('button', { name: 'Nota do cue point em 1:15' }));
+    const field = screen.getByRole('textbox', { name: 'Nota do cue point em 1:15' });
     expect(field).toHaveFocus();
     fireEvent.change(field, { target: { value: 'pede dinheiro' } });
     fireEvent.keyDown(field, { key: 'Enter' });
@@ -85,10 +89,10 @@ describe('CuePointList', () => {
     const { props } = renderList();
     fireEvent.click(screen.getByRole('button', { name: 'menciona a morada' }));
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'morada' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save the note' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar a nota' }));
     expect(props.onUpdateNote).toHaveBeenLastCalledWith(1, 'morada');
 
-    fireEvent.click(screen.getByRole('button', { name: 'No note' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sem nota' }));
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'pausa longa' } });
     fireEvent.blur(screen.getByRole('textbox'));
     expect(props.onUpdateNote).toHaveBeenLastCalledWith(2, 'pausa longa');
@@ -104,28 +108,26 @@ describe('CuePointList', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'menciona a morada' }));
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'typo' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(props.onUpdateNote).toHaveBeenLastCalledWith(1, 'menciona a morada');
   });
 
   it('edits one note at a time', () => {
     renderList();
-    fireEvent.click(screen.getByRole('button', { name: 'Note for the cue point at 0:12' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Note for the cue point at 1:15' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Nota do cue point em 0:12' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Nota do cue point em 1:15' }));
     expect(screen.getAllByRole('textbox')).toHaveLength(1);
-    expect(
-      screen.getByRole('textbox', { name: 'Note for the cue point at 1:15' })
-    ).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Nota do cue point em 1:15' })).toBeInTheDocument();
   });
 
   it('removes a cue point', () => {
     const { props } = renderList();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Remove cue point' })[1]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remover cue point' })[1]);
     expect(props.onRemove).toHaveBeenCalledWith(2);
   });
 
   it('opens the note of the cue point just added', () => {
     renderList({ addedId: 2 });
-    expect(screen.getByRole('textbox', { name: 'Note for the cue point at 1:15' })).toHaveFocus();
+    expect(screen.getByRole('textbox', { name: 'Nota do cue point em 1:15' })).toHaveFocus();
   });
 });

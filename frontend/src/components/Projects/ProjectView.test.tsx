@@ -80,22 +80,22 @@ describe('ProjectView', () => {
     renderView();
 
     expect(await screen.findByText('Inquiry 12')).toBeInTheDocument();
-    expect(screen.getByText('Reference: NUIPC 1/26')).toBeInTheDocument();
+    expect(screen.getByText('Referência: NUIPC 1/26')).toBeInTheDocument();
     expect(screen.getByText('Calls seized on 26/09')).toBeInTheDocument();
     expect(
-      screen.getByText(/will be deleted automatically on .* \(in 7 days\)/)
+      screen.getByText(/serão eliminados automaticamente em .* \(daqui a 7 dias\)/)
     ).toBeInTheDocument();
-    expect(screen.getByText('4 audios')).toBeInTheDocument();
+    expect(screen.getByText('4 áudios')).toBeInTheDocument();
 
     const row = (name: string) =>
       screen.getByText(`${name}.wav`).closest('[data-status]') as HTMLElement;
-    expect(within(row('done')).getByText('Completed')).toBeInTheDocument();
-    expect(within(row('running')).getByText('Processing · 45%')).toBeInTheDocument();
-    expect(within(row('waiting')).getByText('Queued (no. 2)')).toBeInTheDocument();
+    expect(within(row('done')).getByText('Concluído')).toBeInTheDocument();
+    expect(within(row('running')).getByText('A processar · 45%')).toBeInTheDocument();
+    expect(within(row('waiting')).getByText('Em fila (n.º 2)')).toBeInTheDocument();
     // Waiting and processing audios say how long they still take; done ones do not.
-    expect(within(row('waiting')).getByTestId('eta')).toHaveTextContent(/About 12 min left/);
+    expect(within(row('waiting')).getByTestId('eta')).toHaveTextContent(/Faltam cerca de 12 min/);
     expect(within(row('running')).getByTestId('eta')).toHaveTextContent(
-      'Working out the time left…'
+      'A calcular o tempo restante…'
     );
     expect(within(row('done')).queryByTestId('eta')).not.toBeInTheDocument();
     expect(within(row('broken')).getByText('Transcription failed: bad file')).toBeInTheDocument();
@@ -114,12 +114,12 @@ describe('ProjectView', () => {
     await screen.findByText('Inquiry 12');
 
     expect(
-      screen.getByText('Imported', { selector: '.project-audio-header *' })
+      screen.getByText('Importado em', { selector: '.project-audio-header *' })
     ).toBeInTheDocument();
     const row = (name: string) =>
       screen.getByText(`${name}.wav`).closest('[data-status]') as HTMLElement;
     expect(row('unsure').querySelector('.project-audio-date')).toHaveTextContent(
-      formatDateTime('2026-09-27T10:00:00Z', 'en')
+      formatDateTime('2026-09-27T10:00:00Z', 'pt')
     );
     const language = (name: string) => within(row(name)).getByTestId('audio-language');
     expect(language('unsure')).toHaveTextContent('English');
@@ -148,7 +148,7 @@ describe('ProjectView', () => {
       );
 
     expect(names()).toEqual(['first.wav', 'second.wav', 'third.wav']);
-    fireEvent.change(screen.getByLabelText('Sort:'), { target: { value: 'newest' } });
+    fireEvent.change(screen.getByLabelText('Ordenar:'), { target: { value: 'newest' } });
     expect(names()).toEqual(['third.wav', 'second.wav', 'first.wav']);
     expect(localStorage.getItem('meetmemo-project-audios-sort')).toBe('newest');
     localStorage.clear();
@@ -162,15 +162,15 @@ describe('ProjectView', () => {
       .mockResolvedValue(project([audio('a', 'completed')]));
     renderView();
 
-    expect(await screen.findByText('Queued (no. 1)')).toBeInTheDocument();
+    expect(await screen.findByText('Em fila (n.º 1)')).toBeInTheDocument();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(PROJECT_POLL_MS);
     });
-    expect(await screen.findByText('Processing · 50%')).toBeInTheDocument();
+    expect(await screen.findByText('A processar · 50%')).toBeInTheDocument();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(PROJECT_POLL_MS);
     });
-    expect(await screen.findByText('Completed')).toBeInTheDocument();
+    expect(await screen.findByText('Concluído')).toBeInTheDocument();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(PROJECT_POLL_MS * 3);
     });
@@ -185,7 +185,7 @@ describe('ProjectView', () => {
     const onBalanceChange = vi.fn();
     renderView({ onBalanceChange });
 
-    expect(await screen.findByText('Processing · 10%')).toBeInTheDocument();
+    expect(await screen.findByText('A processar · 10%')).toBeInTheDocument();
     expect(onBalanceChange).not.toHaveBeenCalled();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(PROJECT_POLL_MS);
@@ -202,19 +202,19 @@ describe('ProjectView', () => {
         { file_name: 'two.mp3', status: 'duplicate', uuid: 'j1', detail: 'one.wav' },
       ]);
     renderView();
-    await screen.findByText('No audios in this project yet.');
+    await screen.findByText('Ainda não há áudios neste inquérito.');
 
     const files = [
       new File(['1'], 'one.wav', { type: 'audio/wav' }),
       new File(['2'], 'two.mp3', { type: 'audio/mpeg' }),
       new File(['n'], 'notes.txt', { type: 'text/plain' }),
     ];
-    fireEvent.change(screen.getByLabelText('Choose one or more files'), { target: { files } });
+    fireEvent.change(screen.getByLabelText('Escolhe um ou mais ficheiros'), { target: { files } });
 
-    expect(await screen.findByText(/unsupported format/)).toBeInTheDocument();
-    expect(screen.getByText(/queued for processing/)).toBeInTheDocument();
+    expect(await screen.findByText(/formato não suportado/)).toBeInTheDocument();
+    expect(screen.getByText(/em fila para processamento/)).toBeInTheDocument();
     expect(
-      screen.getByText(/already in this project \(as one\.wav\), skipped/)
+      screen.getByText(/já existe neste inquérito \(como one\.wav\), ignorado/)
     ).toBeInTheDocument();
     expect(projectsApi.uploadProjectAudios).toHaveBeenCalledTimes(2);
     expect(vi.mocked(projectsApi.uploadProjectAudios).mock.calls[0][1]).toEqual([files[0]]);
@@ -225,15 +225,15 @@ describe('ProjectView', () => {
   it('skips files over the upload limit without sending them', async () => {
     vi.mocked(projectsApi.getProject).mockResolvedValue(project([]));
     renderView();
-    expect(await screen.findByText(/\(max 1 MB\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/\(máx\. 1 MB\)/)).toBeInTheDocument();
 
     const big = new File(['x'], 'long.wav', { type: 'audio/wav' });
     Object.defineProperty(big, 'size', { value: 2 * 1024 * 1024 });
-    fireEvent.change(screen.getByLabelText('Choose one or more files'), {
+    fireEvent.change(screen.getByLabelText('Escolhe um ou mais ficheiros'), {
       target: { files: [big] },
     });
 
-    expect(await screen.findByText(/over the 1 MB limit per file/)).toBeInTheDocument();
+    expect(await screen.findByText(/excede o limite de 1 MB por ficheiro/)).toBeInTheDocument();
     expect(projectsApi.uploadProjectAudios).not.toHaveBeenCalled();
   });
 
@@ -244,14 +244,16 @@ describe('ProjectView', () => {
       .mockResolvedValueOnce([{ file_name: 'two.wav', status: 'no_tokens' }]);
     const onBalanceChange = vi.fn();
     renderView({ tokenBalance: 2, onBalanceChange });
-    await screen.findByText('No audios in this project yet.');
+    await screen.findByText('Ainda não há áudios neste inquérito.');
 
     const files = ['one.wav', 'two.wav', 'three.wav'].map(
       (name) => new File(['x'], name, { type: 'audio/wav' })
     );
-    fireEvent.change(screen.getByLabelText('Choose one or more files'), { target: { files } });
+    fireEvent.change(screen.getByLabelText('Escolhe um ou mais ficheiros'), { target: { files } });
 
-    expect(await screen.findAllByText(/not uploaded: you have no tokens left/)).toHaveLength(2);
+    expect(
+      await screen.findAllByText(/não foi carregado: não tens tokens disponíveis/)
+    ).toHaveLength(2);
     // The third file was never sent: the second showed the tokens had run out.
     expect(projectsApi.uploadProjectAudios).toHaveBeenCalledTimes(2);
     expect(onBalanceChange).toHaveBeenCalled();
@@ -260,8 +262,8 @@ describe('ProjectView', () => {
   it('explains that uploading needs tokens when the balance is zero', async () => {
     vi.mocked(projectsApi.getProject).mockResolvedValue(project([]));
     renderView({ tokenBalance: 0 });
-    expect(await screen.findByText(/You have no tokens left/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /choose one or more files/i })).toHaveAttribute(
+    expect(await screen.findByText(/Não tens tokens disponíveis/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Escolhe um ou mais ficheiros/i })).toHaveAttribute(
       'aria-disabled',
       'true'
     );
@@ -274,10 +276,10 @@ describe('ProjectView', () => {
     const props = renderView();
     await screen.findByText('Inquiry 12');
 
-    fireEvent.click(screen.getByRole('button', { name: /open transcript/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Abrir transcrição/i }));
     expect(props.onOpenAudio).toHaveBeenCalledWith(expect.objectContaining({ uuid: 'p1' }), done);
 
-    fireEvent.click(screen.getByRole('button', { name: /try again/i }));
+    fireEvent.click(screen.getByRole('button', { name: /tentar novamente/i }));
     await waitFor(() => expect(projectsApi.retryProjectAudio).toHaveBeenCalledWith('p1', 'broken'));
   });
 
@@ -288,16 +290,16 @@ describe('ProjectView', () => {
     const props = renderView();
     await screen.findByText('Inquiry 12');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete a.wav' }));
-    expect(screen.getByText(/Delete “a\.wav” from this project/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar a.wav' }));
+    expect(screen.getByText(/Eliminar «a\.wav» deste inquérito/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }));
     await waitFor(() => expect(projectsApi.deleteProjectAudio).toHaveBeenCalledWith('p1', 'a'));
 
-    fireEvent.click(screen.getByRole('button', { name: /delete project/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Eliminar inquérito/i }));
     expect(
-      await screen.findByText(/Delete the project “Inquiry 12” and its audio/)
+      await screen.findByText(/Eliminar o inquérito «Inquiry 12» e o seu áudio/)
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }));
     await waitFor(() => expect(props.onBack).toHaveBeenCalled());
     expect(projectsApi.deleteProject).toHaveBeenCalledWith('p1');
   });
@@ -311,11 +313,11 @@ describe('ProjectView', () => {
     renderView({ canSkipExpiry: true });
     await screen.findByText('Inquiry 12');
 
-    // Only inside "Edit", not next to the expiry notice.
-    expect(screen.queryByRole('checkbox', { name: /Never expires/ })).toBeNull();
+    // Only inside "Editar", not next to the expiry notice.
+    expect(screen.queryByRole('checkbox', { name: /Não expira/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Edit/ }));
-    fireEvent.click(screen.getByRole('checkbox', { name: /Never expires/ }));
-    fireEvent.click(screen.getByRole('button', { name: /^Save/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /Não expira/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
 
     await waitFor(() =>
       expect(projectsApi.setProjectNeverExpires).toHaveBeenCalledWith('p1', true)
@@ -328,14 +330,16 @@ describe('ProjectView', () => {
       Object.assign(new Error('Project not found'), { status: 404 })
     );
     renderView();
-    expect(await screen.findByText(/does not exist or has already expired/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Este inquérito não existe ou já expirou \(e foi eliminado/)
+    ).toBeInTheDocument();
   });
 
   it('lets only the administrator extend the project', async () => {
     vi.mocked(projectsApi.getProject).mockResolvedValue(project([]));
     renderView();
     await screen.findByText('Inquiry 12');
-    expect(screen.queryByText('Extend')).not.toBeInTheDocument();
+    expect(screen.queryByText('Prolongar')).not.toBeInTheDocument();
   });
 
   it('extends the project to a later date for the administrator', async () => {
@@ -344,15 +348,15 @@ describe('ProjectView', () => {
     vi.mocked(adminApi.extendProjectExpiry).mockResolvedValue({ expires_at: later });
     renderView({ canExtend: true, canUpload: false });
 
-    fireEvent.click(await screen.findByText('Extend'));
-    expect(screen.getByText('Extend expiry — Inquiry 12')).toBeInTheDocument();
-    fireEvent.click(screen.getByText('+30 days'));
-    fireEvent.click(screen.getByText('Save new date'));
+    fireEvent.click(await screen.findByText('Prolongar'));
+    expect(screen.getByText('Prolongar expiração — Inquiry 12')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('+30 dias'));
+    fireEvent.click(screen.getByText('Guardar nova data'));
 
     await waitFor(() => expect(adminApi.extendProjectExpiry).toHaveBeenCalled());
     expect(vi.mocked(adminApi.extendProjectExpiry).mock.calls[0][0]).toBe('p1');
     expect(
-      await screen.findByText(new RegExp(`on ${formatDateTime(later, 'en').replace(/[()]/g, '.')}`))
+      await screen.findByText(new RegExp(`em ${formatDateTime(later, 'pt').replace(/[()]/g, '.')}`))
     ).toBeInTheDocument();
   });
 });

@@ -213,6 +213,9 @@ export interface JobStatus {
   /** While processed: seconds left and when it should be done (null: no estimate yet). */
   eta_seconds?: number | null;
   eta_at?: string | null;
+  /** When and by whom the transcription was marked as concluded (null: not concluded). */
+  concluded_at?: string | null;
+  concluded_by?: string | null;
 }
 
 /** The currently selected file — either a real `File` or a lightweight stub. */

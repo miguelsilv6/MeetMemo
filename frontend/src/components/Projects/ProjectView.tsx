@@ -7,12 +7,14 @@ import ErrorAlert from '../Common/ErrorAlert';
 import ExtendExpiryModal from '../Common/ExtendExpiryModal';
 import { extendProjectExpiry } from '../../services/adminApi';
 import ProjectAudioList from './ProjectAudioList';
+import ProjectControls from './ProjectControls';
 import ProjectUploadCard from './ProjectUploadCard';
 import {
   deleteProject,
   deleteProjectAudio,
   getProject,
   retryProjectAudio,
+  setProjectAudioControl,
   setProjectNeverExpires,
   updateProject,
 } from '../../services/projectsApi';
@@ -139,6 +141,15 @@ export default function ProjectView({
     try {
       await retryProjectAudio(projectUuid, audio.uuid);
       onBalanceChange?.();
+      await load();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  const moveAudio = async (audio: ProjectAudio, controlUuid: string | null) => {
+    try {
+      await setProjectAudioControl(projectUuid, audio.uuid, controlUuid);
       await load();
     } catch (err) {
       setError((err as Error).message);
@@ -346,12 +357,21 @@ export default function ProjectView({
           <ProjectUploadCard
             projectUuid={projectUuid}
             tokenBalance={tokenBalance}
+            controls={project.controls}
             onUploaded={() => {
               load();
               onBalanceChange?.();
             }}
           />
         )}
+
+        <ProjectControls
+          projectUuid={projectUuid}
+          controls={project.controls ?? []}
+          audios={project.audios}
+          onChanged={load}
+          onError={setError}
+        />
 
         <Card>
           <Card.Header className="d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -367,6 +387,8 @@ export default function ProjectView({
               onOpen={(audio) => onOpenAudio(project, audio)}
               onRetry={retry}
               onDelete={(audio) => setPendingDelete({ kind: 'audio', audio })}
+              controls={project.controls}
+              onMove={moveAudio}
             />
           </Card.Body>
         </Card>

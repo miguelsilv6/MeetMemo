@@ -20,7 +20,7 @@ describe('RecentJobsList', () => {
         handleViewSummary={vi.fn()}
       />
     );
-    expect(screen.getByText(/loading recent transcriptions/i)).toBeInTheDocument();
+    expect(screen.getByText(/A carregar transcrições recentes\.\.\./i)).toBeInTheDocument();
   });
 
   it('shows an empty state when there are no jobs', () => {
@@ -33,7 +33,9 @@ describe('RecentJobsList', () => {
         handleViewSummary={vi.fn()}
       />
     );
-    expect(screen.getByText(/no recent transcriptions/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Ainda não há transcrições recentes\. Carrega a tua primeira/i)
+    ).toBeInTheDocument();
   });
 
   it('renders each job and loads one when its row is clicked', () => {
@@ -69,10 +71,10 @@ describe('RecentJobsList', () => {
 
     // Deleting requires confirming in the modal first.
     const standup = screen.getByText('standup.mp3').closest('.list-group-item') as HTMLElement;
-    fireEvent.click(within(standup).getByTitle('Delete this communication'));
-    expect(screen.getByText('Delete Communication')).toBeInTheDocument();
+    fireEvent.click(within(standup).getByTitle('Eliminar esta comunicação'));
+    expect(screen.getByText('Eliminar Comunicação')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }));
     expect(handleDeleteJob).toHaveBeenCalledWith('u1');
   });
 
@@ -87,7 +89,7 @@ describe('RecentJobsList', () => {
       />
     );
 
-    expect(screen.queryByTitle('View AI summary')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('Ver resumo com IA')).not.toBeInTheDocument();
   });
 
   it('shows a "view summary" button for a job that has one, and it does not also load the job', () => {
@@ -104,7 +106,7 @@ describe('RecentJobsList', () => {
       />
     );
 
-    fireEvent.click(screen.getByTitle('View AI summary'));
+    fireEvent.click(screen.getByTitle('Ver resumo com IA'));
 
     expect(handleViewSummary).toHaveBeenCalledWith(jobsWithSummary[0]);
     expect(handleLoadJob).not.toHaveBeenCalled();
@@ -125,7 +127,7 @@ describe('RecentJobsList', () => {
     );
     const row = (name: string) => screen.getByText(name).closest('.list-group-item') as HTMLElement;
     expect(row('standup.mp3')).toHaveTextContent(
-      `Imported: ${formatDateTime('2024-01-01T10:00:00Z', 'en')}`
+      `Importado em: ${formatDateTime('2024-01-01T10:00:00Z', 'pt')}`
     );
     const language = within(row('standup.mp3')).getByTestId('job-language');
     expect(language).toHaveTextContent('English');
@@ -153,16 +155,16 @@ describe('RecentJobsList', () => {
     const { unmount } = render(<RecentJobsList {...props} />);
 
     expect(names()).toEqual(['call-6.wav', 'call-5.wav', 'call-4.wav', 'call-3.wav', 'call-2.wav']);
-    fireEvent.change(screen.getByLabelText('Sort:'), { target: { value: 'oldest' } });
+    fireEvent.change(screen.getByLabelText('Ordenar:'), { target: { value: 'oldest' } });
     expect(names()).toEqual(['call-0.wav', 'call-1.wav', 'call-2.wav', 'call-3.wav', 'call-4.wav']);
-    fireEvent.click(screen.getByRole('button', { name: 'Show all (7)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar todas (7)' }));
     expect(names()).toHaveLength(7);
-    fireEvent.click(screen.getByRole('button', { name: 'Show fewer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar menos' }));
     expect(names()).toHaveLength(5);
 
     unmount();
     render(<RecentJobsList {...props} />);
-    expect(screen.getByLabelText('Sort:')).toHaveValue('oldest');
+    expect(screen.getByLabelText('Ordenar:')).toHaveValue('oldest');
     expect(names()[0]).toBe('call-0.wav');
     localStorage.clear();
   });

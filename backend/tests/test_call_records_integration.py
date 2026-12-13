@@ -190,7 +190,8 @@ def test_call_records_against_real_postgres(monkeypatch, tmp_path):
         [listed] = client.get(f"/api/v1/projects/{project['uuid']}",
                               headers=ana).json()["audios"]
         assert listed["call"] == {"caller": "351912052349", "callee": "+351915592482",
-                                  "start": "17-11-2026 20:31:50", "duration_seconds": 58}
+                                  "start": "17-11-2026 20:31:50", "duration_seconds": 58,
+                                  "target_product_number": "2414"}
 
         # --- Deleting the audio deletes its record ------------------------------------
         async def delete_job():

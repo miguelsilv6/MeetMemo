@@ -43,7 +43,7 @@ describe('isRecordingSupported', () => {
 
 describe('getRecordingUnavailableReason', () => {
   it('reports lack of browser support when recording APIs are missing', () => {
-    expect(getRecordingUnavailableReason()).toBe('Your browser does not support audio recording');
+    expect(getRecordingUnavailableReason()).toBe('O teu navegador não suporta gravação de áudio');
   });
 
   it('returns null when recording is supported in a secure context', () => {

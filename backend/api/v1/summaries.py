@@ -86,8 +86,9 @@ async def create_summary(
     }
     cached = await summary_service.get_cached_summary(uuid)
     if cached and (custom or request.regenerate):
-        # A saved summary (perhaps edited by hand) is replaced by the administrator only.
-        if not principal.is_admin:
+        # A saved summary (perhaps edited by hand) is replaced by the administrator
+        # or a user with unlimited tokens only.
+        if not principal.privileged:
             raise HTTPException(status_code=403, detail="Only the administrator can do this")
     elif cached:
         return SummaryResponse(

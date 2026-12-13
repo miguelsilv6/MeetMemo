@@ -1356,6 +1356,15 @@ button.kanban-add-column:hover {
   min-width: 12rem;
 }
 
+.project-audio-control-select {
+  width: auto;
+  max-width: 10rem;
+}
+
+.project-audio-group {
+  border-top: 1px solid var(--bs-border-color, #dee2e6);
+}
+
 .project-upload-results {
   max-height: 12rem;
   overflow-y: auto;
@@ -1404,6 +1413,7 @@ button.kanban-add-column:hover {
 }
 
 /* Narrow screens: one line each, with its own label. */
+.project-audio-product,
 .project-audio-date,
 .project-audio-language {
   flex: 1 1 100%;
@@ -1426,6 +1436,11 @@ button.kanban-add-column:hover {
   }
 
   /* The same widths on every row, so the columns line up under their titles. */
+  .project-audio-product {
+    flex: 0 0 8.5rem;
+    overflow-wrap: anywhere;
+  }
+
   .project-audio-date {
     flex: 0 0 9.5rem;
   }
@@ -1451,6 +1466,7 @@ button.kanban-add-column:hover {
 
 .project-audio-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem;
   margin-left: auto;

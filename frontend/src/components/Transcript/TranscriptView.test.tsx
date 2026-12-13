@@ -38,37 +38,39 @@ function renderView(
   };
   const view = render(<TranscriptView {...props} />);
   // The view opens on the Kanban; most of these tests are about the list.
-  if (list) fireEvent.click(screen.getByTitle('List view'));
+  if (list) fireEvent.click(screen.getByTitle('Vista de lista'));
   return { ...view, props };
 }
 
 describe('TranscriptView', () => {
   it('opens on the Kanban view', () => {
     renderView({}, { list: false });
-    expect(screen.getByTitle('Kanban view (drag between speakers)')).toHaveClass('btn-primary');
-    expect(screen.getByTitle('List view')).not.toHaveClass('btn-primary');
+    expect(screen.getByTitle('Vista Kanban (arrasta entre interlocutores)')).toHaveClass(
+      'btn-primary'
+    );
+    expect(screen.getByTitle('Vista de lista')).not.toHaveClass('btn-primary');
   });
 
   it('shows "Generate AI Summary" before a summary has been generated', () => {
     renderView({ summary: null });
-    expect(screen.getByText('Generate AI Summary')).toBeInTheDocument();
+    expect(screen.getByText('Gerar Resumo com IA')).toBeInTheDocument();
   });
 
   it('shows "View Summary" once a summary already exists', () => {
     renderView({ summary: { summary: 'The team discussed the roadmap.' } });
-    expect(screen.getByText('View Summary')).toBeInTheDocument();
-    expect(screen.queryByText('Generate AI Summary')).not.toBeInTheDocument();
+    expect(screen.getByText('Ver Resumo')).toBeInTheDocument();
+    expect(screen.queryByText('Gerar Resumo com IA')).not.toBeInTheDocument();
   });
 
   it('disables the undo button when there is nothing to undo', () => {
     renderView({ canUndo: false });
-    expect(screen.getByTitle('Undo last change')).toBeDisabled();
+    expect(screen.getByTitle('Desfazer última alteração')).toBeDisabled();
   });
 
   it('calls handleUndo when the undo button is enabled and clicked', () => {
     const handleUndo = vi.fn();
     renderView({ canUndo: true, handleUndo });
-    const undoButton = screen.getByTitle('Undo last change');
+    const undoButton = screen.getByTitle('Desfazer última alteração');
     expect(undoButton).not.toBeDisabled();
     fireEvent.click(undoButton);
     expect(handleUndo).toHaveBeenCalled();
@@ -76,25 +78,25 @@ describe('TranscriptView', () => {
 
   it('enters select mode and shows checkboxes for every segment', () => {
     renderView();
-    fireEvent.click(screen.getByTitle('Select multiple segments'));
+    fireEvent.click(screen.getByTitle('Selecionar vários segmentos'));
     expect(screen.getAllByRole('checkbox')).toHaveLength(segments.length);
-    expect(screen.getByText('0 segments selected')).toBeInTheDocument();
+    expect(screen.getByText('0 segmentos selecionados')).toBeInTheDocument();
   });
 
   it('bulk-moves the selected segments to the chosen speaker and exits select mode', () => {
     const handleBulkMoveSegments = vi.fn();
     renderView({ handleBulkMoveSegments });
 
-    fireEvent.click(screen.getByTitle('Select multiple segments'));
+    fireEvent.click(screen.getByTitle('Selecionar vários segmentos'));
     const checkboxes = screen.getAllByRole('checkbox');
     fireEvent.click(checkboxes[0]);
     fireEvent.click(checkboxes[2]);
-    expect(screen.getByText('2 segments selected')).toBeInTheDocument();
+    expect(screen.getByText('2 segmentos selecionados')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByDisplayValue('Move to speaker...'), {
+    fireEvent.change(screen.getByDisplayValue('Mover para interlocutor...'), {
       target: { value: 'SPEAKER_01' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Move' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mover' }));
 
     expect(handleBulkMoveSegments).toHaveBeenCalledWith([0, 2], 'SPEAKER_01');
     // Select mode is exited afterwards.
@@ -105,15 +107,15 @@ describe('TranscriptView', () => {
     const handleDeleteSegments = vi.fn();
     renderView({ handleDeleteSegments });
 
-    fireEvent.click(screen.getByTitle('Select multiple segments'));
+    fireEvent.click(screen.getByTitle('Selecionar vários segmentos'));
     fireEvent.click(screen.getAllByRole('checkbox')[1]);
-    fireEvent.click(screen.getByRole('button', { name: /delete/i }));
+    fireEvent.click(screen.getByRole('button', { name: /eliminar/i }));
 
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText('Delete selected segments')).toBeInTheDocument();
+    expect(within(dialog).getByText('Eliminar segmentos selecionados')).toBeInTheDocument();
     expect(handleDeleteSegments).not.toHaveBeenCalled();
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Eliminar' }));
 
     expect(handleDeleteSegments).toHaveBeenCalledWith([1]);
   });
@@ -123,9 +125,9 @@ describe('TranscriptView', () => {
     const handleBulkMoveSegments = vi.fn();
     renderView({ handleDeleteSegments, handleBulkMoveSegments });
 
-    fireEvent.click(screen.getByTitle('Select multiple segments'));
+    fireEvent.click(screen.getByTitle('Selecionar vários segmentos'));
     fireEvent.click(screen.getAllByRole('checkbox')[0]);
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
 
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
     expect(handleDeleteSegments).not.toHaveBeenCalled();
@@ -137,13 +139,15 @@ describe('TranscriptView', () => {
       const handleToggleTranslation = vi.fn();
       renderView({ transcript: { segments, language: 'en' }, handleToggleTranslation });
 
-      fireEvent.click(screen.getByRole('button', { name: /translate to portuguese/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Traduzir para português \(PT\)/i }));
       expect(handleToggleTranslation).toHaveBeenCalledWith(segments);
     });
 
     it('offers a translation when the language is unknown', () => {
       renderView({ transcript: { segments } });
-      expect(screen.getByRole('button', { name: /translate to portuguese/i })).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: /Traduzir para português \(PT\)/i })
+      ).toBeInTheDocument();
     });
 
     it('shows block progress while translating', () => {
@@ -152,13 +156,13 @@ describe('TranscriptView', () => {
         translating: true,
         translationProgress: { done: 15, total: 40 },
       });
-      expect(screen.getByRole('button', { name: /translating… 15\/40/i })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /a traduzir… 15\/40/i })).toBeDisabled();
     });
 
     it('hides the translation for a transcript that is already in Portuguese', () => {
       renderView({ transcript: { segments, language: 'pt' } });
       expect(
-        screen.queryByRole('button', { name: /translate to portuguese/i })
+        screen.queryByRole('button', { name: /Traduzir para português \(PT\)/i })
       ).not.toBeInTheDocument();
     });
   });
@@ -166,7 +170,7 @@ describe('TranscriptView', () => {
   describe('deleting a single segment', () => {
     const deleteButtonFor = (text: string) => {
       const row = screen.getByText(text).closest('.transcript-segment') as HTMLElement;
-      return within(row).getByTitle('Delete this segment');
+      return within(row).getByTitle('Eliminar este segmento');
     };
 
     it('asks for confirmation, showing the segment, before deleting it', () => {
@@ -176,12 +180,12 @@ describe('TranscriptView', () => {
       fireEvent.click(deleteButtonFor('Hi there'));
 
       const dialog = screen.getByRole('dialog');
-      expect(within(dialog).getByText('Delete segment?')).toBeInTheDocument();
+      expect(within(dialog).getByText('Eliminar segmento?')).toBeInTheDocument();
       expect(within(dialog).getByText(/SPEAKER_01 · 0:02 - 0:04/)).toBeInTheDocument();
       expect(within(dialog).getByText('Hi there')).toBeInTheDocument();
       expect(handleDeleteSegments).not.toHaveBeenCalled();
 
-      fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Eliminar' }));
       expect(handleDeleteSegments).toHaveBeenCalledWith([1]);
     });
 
@@ -190,7 +194,7 @@ describe('TranscriptView', () => {
       renderView({ handleDeleteSegments });
 
       fireEvent.click(deleteButtonFor('How are you'));
-      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancelar' }));
 
       expect(handleDeleteSegments).not.toHaveBeenCalled();
     });

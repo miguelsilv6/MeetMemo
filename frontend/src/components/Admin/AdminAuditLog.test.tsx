@@ -21,7 +21,7 @@ describe('AdminAuditLog', () => {
       />
     );
 
-    expect(screen.getByText('Word template imported')).toBeInTheDocument();
+    expect(screen.getByText('Template Word importado')).toBeInTheDocument();
     expect(screen.getByText('file_name: Relatório.docx · sha256: abc')).toBeInTheDocument();
   });
 });

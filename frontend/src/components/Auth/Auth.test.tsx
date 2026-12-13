@@ -32,9 +32,9 @@ beforeEach(() => {
 
 describe('LoginView', () => {
   const signIn = (username: string, password: string) => {
-    fireEvent.change(screen.getByLabelText('Username'), { target: { value: username } });
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: password } });
-    fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
+    fireEvent.change(screen.getByLabelText('Utilizador'), { target: { value: username } });
+    fireEvent.change(screen.getByLabelText('Palavra-passe'), { target: { value: password } });
+    fireEvent.click(screen.getByRole('button', { name: /^entrar$/i }));
   };
 
   it('signs in with a trimmed username', async () => {
@@ -52,19 +52,21 @@ describe('LoginView', () => {
     vi.mocked(authApi.login).mockRejectedValueOnce(apiError(401));
     render(<LoginView onSignedIn={vi.fn()} />);
     signIn('ana', 'wrong');
-    expect(await screen.findByText('Invalid username or password.')).toBeInTheDocument();
+    expect(await screen.findByText('Utilizador ou palavra-passe inválidos.')).toBeInTheDocument();
 
     vi.mocked(authApi.login).mockRejectedValueOnce(apiError(429));
     signIn('ana', 'wrong');
     expect(
-      await screen.findByText('Too many failed attempts. Try again in a few minutes.')
+      await screen.findByText(
+        'Demasiadas tentativas falhadas. Tenta novamente daqui a alguns minutos.'
+      )
     ).toBeInTheDocument();
   });
 
   it('shows a session problem passed by the app above the form', () => {
     render(<LoginView onSignedIn={vi.fn()} notice="Server unreachable" />);
     expect(screen.getByRole('alert')).toHaveTextContent('Server unreachable');
-    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
   });
 });
 
@@ -107,15 +109,17 @@ describe('ChangePasswordForm', () => {
     vi.mocked(authApi.changePassword).mockResolvedValue(undefined);
     const onChanged = vi.fn();
     render(<ChangePasswordForm onChanged={onChanged} />);
-    const submit = screen.getByRole('button', { name: /change password/i });
+    const submit = screen.getByRole('button', { name: /alterar palavra-passe/i });
 
-    fireEvent.change(screen.getByLabelText('Current password'), { target: { value: 'temporary' } });
-    fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'short' } });
+    fireEvent.change(screen.getByLabelText('Palavra-passe atual'), {
+      target: { value: 'temporary' },
+    });
+    fireEvent.change(screen.getByLabelText('Nova palavra-passe'), { target: { value: 'short' } });
     expect(submit).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('New password'), {
+    fireEvent.change(screen.getByLabelText('Nova palavra-passe'), {
       target: { value: 'my own password' },
     });
-    fireEvent.change(screen.getByLabelText('Confirm new password'), {
+    fireEvent.change(screen.getByLabelText('Confirmar nova palavra-passe'), {
       target: { value: 'my own password' },
     });
     fireEvent.click(submit);
@@ -127,14 +131,14 @@ describe('ChangePasswordForm', () => {
   it('says when the current password is wrong', async () => {
     vi.mocked(authApi.changePassword).mockRejectedValue(apiError(403));
     render(<ChangePasswordForm onChanged={vi.fn()} />);
-    fireEvent.change(screen.getByLabelText('Current password'), { target: { value: 'nope' } });
-    fireEvent.change(screen.getByLabelText('New password'), {
+    fireEvent.change(screen.getByLabelText('Palavra-passe atual'), { target: { value: 'nope' } });
+    fireEvent.change(screen.getByLabelText('Nova palavra-passe'), {
       target: { value: 'my own password' },
     });
-    fireEvent.change(screen.getByLabelText('Confirm new password'), {
+    fireEvent.change(screen.getByLabelText('Confirmar nova palavra-passe'), {
       target: { value: 'my own password' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /change password/i }));
+    fireEvent.click(screen.getByRole('button', { name: /alterar palavra-passe/i }));
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
   });

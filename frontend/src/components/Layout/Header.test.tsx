@@ -13,7 +13,7 @@ describe('Header', () => {
   it('has the dark mode switch and no language switch (Portuguese only)', () => {
     render(<Header onStartNewMeeting={vi.fn()} />);
 
-    expect(screen.getByRole('button', { name: /mode/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /modo/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /English|Português/i })).toBeNull();
   });
 
@@ -23,11 +23,11 @@ describe('Header', () => {
       <Header onStartNewMeeting={vi.fn()} onOpenProjects={onOpenProjects} />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Projects' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Inquéritos' }));
     expect(onOpenProjects).toHaveBeenCalled();
 
     rerender(<Header onStartNewMeeting={vi.fn()} onOpenProjects={onOpenProjects} projectsActive />);
-    expect(screen.getByRole('button', { name: 'Projects' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Inquéritos' })).toHaveAttribute(
       'aria-current',
       'page'
     );
@@ -54,8 +54,8 @@ describe('Header', () => {
     );
 
     expect(screen.getByText('Ana Silva')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Change password' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mudar palavra-passe' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
     expect(onChangePassword).toHaveBeenCalled();
     expect(onLogout).toHaveBeenCalled();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
@@ -76,7 +76,10 @@ describe('Header', () => {
         }}
       />
     );
-    expect(screen.getByRole('link', { name: /admin panel/i })).toHaveAttribute('href', '#/admin');
+    expect(screen.getByRole('link', { name: /painel de administração/i })).toHaveAttribute(
+      'href',
+      '#/admin'
+    );
   });
 
   it("shows the user's token balance, in red when it runs out", () => {
@@ -110,9 +113,9 @@ describe('Header', () => {
         me={{ ...user, token_balance: 8, daily_quota: 5, daily_used: 3 }}
       />
     );
-    const badge = screen.getByText('2 of 5 today · +8');
+    const badge = screen.getByText('2 de 5 hoje · +8');
     expect(badge).toHaveClass('bg-secondary');
-    expect(badge.getAttribute('title')).toMatch(/midnight/);
+    expect(badge.getAttribute('title')).toMatch(/meia-noite/);
 
     // Quota used up but extra balance left: still usable.
     rerender(
@@ -121,7 +124,7 @@ describe('Header', () => {
         me={{ ...user, token_balance: 1, daily_quota: 5, daily_used: 5 }}
       />
     );
-    expect(screen.getByText('0 of 5 today · +1')).toHaveClass('bg-secondary');
+    expect(screen.getByText('0 de 5 hoje · +1')).toHaveClass('bg-secondary');
 
     rerender(
       <Header
@@ -130,7 +133,7 @@ describe('Header', () => {
       />
     );
     // No extra balance: no "+0".
-    const empty = screen.getByText('0 of 5 today');
+    const empty = screen.getByText('0 de 5 hoje');
     expect(empty).toHaveClass('bg-danger');
     expect(empty.getAttribute('title')).not.toMatch(/extra balance/);
 
@@ -140,7 +143,7 @@ describe('Header', () => {
         me={{ ...user, token_balance: 0, daily_quota: 5, daily_used: 1 }}
       />
     );
-    expect(screen.getByText('4 of 5 today')).toHaveClass('bg-secondary');
+    expect(screen.getByText('4 de 5 hoje')).toHaveClass('bg-secondary');
     expect(screen.queryByText(/\+0/)).toBeNull();
   });
 
@@ -160,11 +163,13 @@ describe('Header', () => {
         }}
       />
     );
-    const infinity = screen.getByLabelText('Unlimited tokens');
+    const infinity = screen.getByLabelText('Tokens ilimitados');
     expect(infinity).toHaveTextContent('∞');
     const badge = infinity.closest('.header-tokens') as HTMLElement;
     expect(badge).toHaveClass('bg-secondary'); // never "no tokens"
-    expect(badge.getAttribute('title')).toMatch(/do not use tokens/);
-    expect(screen.queryByText(/today/)).toBeNull();
+    expect(badge.getAttribute('title')).toMatch(
+      /Tokens ilimitados: as transcrições não gastam tokens\./
+    );
+    expect(screen.queryByText(/hoje/)).toBeNull();
   });
 });

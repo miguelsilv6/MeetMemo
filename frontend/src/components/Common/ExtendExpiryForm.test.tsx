@@ -18,7 +18,7 @@ function renderForm(currentMs: number, onSave = vi.fn().mockResolvedValue(undefi
       onCancel={onCancel}
     />
   );
-  return { field: screen.getByLabelText('New expiry date'), onSave, onCancel };
+  return { field: screen.getByLabelText('Nova data de expiração'), onSave, onCancel };
 }
 
 describe('ExtendExpiryForm', () => {
@@ -27,7 +27,7 @@ describe('ExtendExpiryForm', () => {
     const current = new Date(2026, 9, 28, 9, 30).getTime();
     const { field } = renderForm(current);
     expect(field).toHaveValue(toLocalInput(current + 7 * DAY));
-    fireEvent.click(screen.getByText('+30 days'));
+    fireEvent.click(screen.getByText('+30 dias'));
     expect(field).toHaveValue(toLocalInput(current + 30 * DAY));
   });
 
@@ -42,12 +42,12 @@ describe('ExtendExpiryForm', () => {
     const now = Date.now();
     const { field, onSave } = renderForm(now + 2 * DAY);
     fireEvent.change(field, { target: { value: toLocalInput(now + DAY) } });
-    fireEvent.click(screen.getByText('Save new date'));
-    expect(screen.getByRole('alert')).toHaveTextContent('must be later');
+    fireEvent.click(screen.getByText('Guardar nova data'));
+    expect(screen.getByRole('alert')).toHaveTextContent('tem de ser posterior');
 
     fireEvent.change(field, { target: { value: toLocalInput(now + 400 * DAY) } });
-    fireEvent.click(screen.getByText('Save new date'));
-    expect(screen.getByRole('alert')).toHaveTextContent('at most 365 days');
+    fireEvent.click(screen.getByText('Guardar nova data'));
+    expect(screen.getByRole('alert')).toHaveTextContent('no máximo, daqui a 365 dias');
     expect(onSave).not.toHaveBeenCalled();
   });
 
@@ -58,7 +58,7 @@ describe('ExtendExpiryForm', () => {
     const chosen = new Date(now + 10 * DAY);
     chosen.setSeconds(0, 0);
     fireEvent.change(field, { target: { value: toLocalInput(chosen.getTime()) } });
-    fireEvent.click(screen.getByText('Save new date'));
+    fireEvent.click(screen.getByText('Guardar nova data'));
 
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(chosen.toISOString()));
     expect(await screen.findByRole('alert')).toHaveTextContent('Project not found');
@@ -66,7 +66,7 @@ describe('ExtendExpiryForm', () => {
 
   it('cancels', () => {
     const { onCancel } = renderForm(Date.now() + DAY);
-    fireEvent.click(screen.getByText('Cancel'));
+    fireEvent.click(screen.getByText('Cancelar'));
     expect(onCancel).toHaveBeenCalled();
   });
 });

@@ -69,6 +69,12 @@ class Principal:
     display_name: Optional[str] = None
     is_admin: bool = False
     must_change_password: bool = False
+    unlimited_tokens: bool = False
+
+    @property
+    def privileged(self) -> bool:
+        """The administrator, or a user with unlimited tokens: both get every audio option."""
+        return self.is_admin or self.unlimited_tokens
 
     def may_access(self, owner_uuid) -> bool:
         """Whether this principal may see and change something owned by `owner_uuid`."""
@@ -128,6 +134,7 @@ async def get_session_principal(
                 user_uuid=str(user["uuid"]),
                 display_name=user["display_name"],
                 must_change_password=user["must_change_password"],
+                unlimited_tokens=bool(user.get("unlimited_tokens")),
             )
     for token in cookie_values(request, ADMIN_COOKIE):
         session = await admins.get_session(hash_session_token(token))

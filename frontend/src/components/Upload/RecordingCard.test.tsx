@@ -28,9 +28,11 @@ describe('RecordingCard', () => {
     const onStartRecording = vi.fn();
     render(<RecordingCard onStartRecording={onStartRecording} isRecording={false} />);
 
-    const button = screen.getByRole('button', { name: /start recording/i });
+    const button = screen.getByRole('button', { name: /iniciar gravação/i });
     expect(button).not.toBeDisabled();
-    expect(screen.getByRole('alert')).toHaveTextContent(/use a quality microphone/i);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /Para melhores resultados, usa um microfone de qualidade e/i
+    );
     fireEvent.click(button);
     expect(onStartRecording).toHaveBeenCalled();
   });
@@ -47,13 +49,15 @@ describe('RecordingCard', () => {
     render(<RecordingCard onStartRecording={vi.fn()} isRecording={false} />);
     // The unavailable reason is surfaced as the button wrapper's title, and the
     // button is disabled so recording can't be started.
-    expect(screen.getByTitle(/does not support audio recording/i)).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent(/does not support audio recording/i);
-    expect(screen.getByRole('button', { name: /start recording/i })).toBeDisabled();
+    expect(screen.getByTitle(/O teu navegador não suporta gravação de áudio/i)).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /O teu navegador não suporta gravação de áudio/i
+    );
+    expect(screen.getByRole('button', { name: /iniciar gravação/i })).toBeDisabled();
   });
 
   it('shows a recording label while recording', () => {
     render(<RecordingCard onStartRecording={vi.fn()} isRecording />);
-    expect(screen.getByRole('button', { name: /recording\.\.\./i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /A gravar\.\.\./i })).toBeDisabled();
   });
 });

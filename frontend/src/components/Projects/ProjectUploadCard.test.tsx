@@ -39,7 +39,7 @@ describe('ProjectUploadCard with a case folder', () => {
       c: inFolder('Caso/2416/TranslatedPRI.xml'),
     };
 
-    fireEvent.change(screen.getByLabelText('Choose folder'), {
+    fireEvent.change(screen.getByLabelText('Escolher pasta'), {
       target: {
         files: [
           inFolder('Caso/2414/__CLIENT__/a.wav'),
@@ -63,22 +63,24 @@ describe('ProjectUploadCard with a case folder', () => {
     expect(api.uploadCallRecord).toHaveBeenCalledWith('uuid-c.wav', records.c);
     expect(api.uploadCallRecord).toHaveBeenCalledTimes(2);
 
-    expect(await screen.findByText(/call data imported/)).toBeInTheDocument();
+    expect(await screen.findByText(/dados da chamada importados/)).toBeInTheDocument();
     expect(
-      screen.getByText(/call data not attached \(the audio already existed\)/)
+      screen.getByText(/dados da chamada não associados \(o áudio já existia\)/)
     ).toBeInTheDocument();
-    expect(screen.getByText(/call data not imported: Not a readable XML file/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/dados da chamada não importados: Not a readable XML file/)
+    ).toBeInTheDocument();
     expect(onUploaded).toHaveBeenCalledTimes(4);
   });
 
   it('says when the folder has no audio', async () => {
     render(<ProjectUploadCard projectUuid="p1" onUploaded={vi.fn()} />);
 
-    fireEvent.change(screen.getByLabelText('Choose folder'), {
+    fireEvent.change(screen.getByLabelText('Escolher pasta'), {
       target: { files: [inFolder('Caso/2414/TranslatedPRI.xml')] },
     });
 
-    expect(await screen.findByText(/The chosen folder has no audio/)).toBeInTheDocument();
+    expect(await screen.findByText(/A pasta escolhida não tem nenhum áudio\./)).toBeInTheDocument();
     expect(projectsApi.uploadProjectAudios).not.toHaveBeenCalled();
   });
 
@@ -88,7 +90,7 @@ describe('ProjectUploadCard with a case folder', () => {
     ]);
     render(<ProjectUploadCard projectUuid="p1" onUploaded={vi.fn()} />);
 
-    fireEvent.change(screen.getByLabelText('Choose one or more files'), {
+    fireEvent.change(screen.getByLabelText('Escolhe um ou mais ficheiros'), {
       target: { files: [new File(['x'], 'a.wav')] },
     });
 
