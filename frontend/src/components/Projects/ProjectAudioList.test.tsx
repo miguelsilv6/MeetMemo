@@ -57,8 +57,14 @@ describe('ProjectAudioList controls', () => {
     target_product_number: null,
   });
 
-  it('groups audios by control, then by interception day, and moves them', () => {
+  it('shows a section per control, by interception day, and moves dragged audios', () => {
     const onMove = vi.fn();
+    const onEditControl = vi.fn();
+    const controls = [
+      { uuid: 'c1', name: 'Alvo A', created_at: '2026-11-01T00:00:00Z' },
+      { uuid: 'c2', name: 'Alvo B', created_at: '2026-11-02T00:00:00Z' },
+      { uuid: 'c3', name: 'Vazio', created_at: '2026-11-03T00:00:00Z' },
+    ];
     render(
       <ProjectAudioList
         audios={[
@@ -77,31 +83,54 @@ describe('ProjectAudioList controls', () => {
           audio({ uuid: 'a3', file_name: 'three.wav', control_uuid: null }),
           audio({ uuid: 'a4', file_name: 'four.wav', control_uuid: 'c2' }),
         ]}
-        controls={[
-          { uuid: 'c1', name: 'Alvo A', created_at: '2026-11-01T00:00:00Z' },
-          { uuid: 'c2', name: 'Alvo B', created_at: '2026-11-02T00:00:00Z' },
-          { uuid: 'c3', name: 'Vazio', created_at: '2026-11-03T00:00:00Z' },
-        ]}
+        controls={controls}
         onOpen={vi.fn()}
         onRetry={vi.fn()}
         onDelete={vi.fn()}
         onMove={onMove}
+        onEditControl={onEditControl}
       />
     );
 
     const groups = screen.getAllByTestId('audio-group');
-    // An empty control shows no group; audios without a control come last.
+    // Every control is a section, even an empty one; audios without a control come last.
     expect(groups.map((g) => g.querySelector('h6')?.firstChild?.textContent?.trim())).toEqual([
       'Alvo A',
       'Alvo B',
+      'Vazio',
       'Sem controlo',
     ]);
-    expect(groups[0]).toHaveTextContent(/Intercetado em 17-11-2026/);
-    expect(within(groups[2]).getByText('Sem data de interceção')).toBeInTheDocument();
+    expect(groups[0]).toHaveTextContent(
+      /Intercetado em 17-11-2026.*two\.wav.*Intercetado em 18-11-2026.*one\.wav/
+    );
+    expect(within(groups[2]).getByText(/Arrasta para aqui/)).toBeInTheDocument();
+    expect(within(groups[3]).getByText('Sem data de interceção')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('Controlo de three.wav'), { target: { value: 'c2' } });
-    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ uuid: 'a3' }), 'c2');
-    fireEvent.change(screen.getByLabelText('Controlo de one.wav'), { target: { value: '' } });
+    // Dragging an audio onto a section moves it there; onto its own section, nothing.
+    const store: Record<string, string> = {};
+    const dataTransfer = {
+      setData: (k: string, v: string) => (store[k] = v),
+      getData: (k: string) => store[k],
+      get types() {
+        return Object.keys(store);
+      },
+      effectAllowed: '',
+      dropEffect: '',
+    };
+    const row = (name: string) => screen.getByText(name).closest('li') as HTMLElement;
+    fireEvent.dragStart(row('three.wav'), { dataTransfer });
+    fireEvent.dragOver(groups[2], { dataTransfer });
+    expect(groups[2]).toHaveClass('drop-target');
+    fireEvent.drop(groups[2], { dataTransfer });
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ uuid: 'a3' }), 'c3');
+    fireEvent.dragStart(row('one.wav'), { dataTransfer });
+    fireEvent.drop(groups[3], { dataTransfer });
     expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ uuid: 'a1' }), null);
+    fireEvent.dragStart(row('four.wav'), { dataTransfer });
+    fireEvent.drop(groups[1], { dataTransfer });
+    expect(onMove).toHaveBeenCalledTimes(2);
+
+    fireEvent.click(screen.getByLabelText('Editar o controlo Alvo B'));
+    expect(onEditControl).toHaveBeenCalledWith(controls[1]);
   });
 });

@@ -1,5 +1,7 @@
-import { Badge, Button, Form, ProgressBar } from '@govtechsg/sgds-react';
-import { FileText, Phone, RotateCcw, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import type { DragEvent } from 'react';
+import { Badge, Button, ProgressBar } from '@govtechsg/sgds-react';
+import { FileText, GripVertical, Pencil, Phone, RotateCcw, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ProjectAudio, ProjectControl } from '../../types/projects';
 import DetectedLanguage from '../Common/DetectedLanguage';
@@ -16,16 +18,20 @@ interface ProjectAudioListProps {
   onOpen: (audio: ProjectAudio) => void;
   onRetry: (audio: ProjectAudio) => void;
   onDelete: (audio: ProjectAudio) => void;
-  /** The project's controls: the list is grouped by them, and audios can be moved between them. */
+  /** The project's controls: each is a section of the list, and audios are dragged into one. */
   controls?: ProjectControl[];
   onMove?: (audio: ProjectAudio, controlUuid: string | null) => void;
+  onEditControl?: (control: ProjectControl) => void;
 }
 
 interface AudioGroup {
   key: string;
+  control: ProjectControl | null;
   title: string | null;
   audios: ProjectAudio[];
 }
+
+const DRAG_TYPE = 'application/x-meetmemo-audio';
 
 /** The day the call was intercepted, from its record ("17-11-2026 20:31:50"); null without one. */
 function interceptionDay(audio: ProjectAudio): string | null {
@@ -52,18 +58,42 @@ export default function ProjectAudioList({
   onDelete,
   controls = [],
   onMove,
+  onEditControl,
 }: ProjectAudioListProps) {
   const { t, i18n } = useTranslation();
   // Import order (the queue's) unless the user chose otherwise.
   const [order, setOrder] = useSortOrder(SORT_STORAGE_KEY, 'oldest');
+  // The section an audio is being dragged over, highlighted as the drop target.
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
 
   if (audios.length === 0) {
     return <p className="text-muted text-center py-4 mb-0">{t('projects.audios.empty')}</p>;
   }
 
+  const draggable = !!onMove && controls.length > 0;
   const renderAudio = (audio: ProjectAudio) => (
-    <li key={audio.uuid} className="list-group-item project-audio-item" data-status={audio.status}>
+    <li
+      key={audio.uuid}
+      className="list-group-item project-audio-item"
+      data-status={audio.status}
+      draggable={draggable}
+      onDragStart={
+        draggable
+          ? (e: DragEvent) => {
+              e.dataTransfer.setData(DRAG_TYPE, audio.uuid);
+              e.dataTransfer.effectAllowed = 'move';
+            }
+          : undefined
+      }
+    >
       <div className="project-audio-name">
+        {draggable && (
+          <GripVertical
+            size={14}
+            className="project-audio-grip text-muted me-1"
+            aria-hidden="true"
+          />
+        )}
         {audio.status === 'completed' ? (
           <Button
             variant="link"
@@ -145,22 +175,6 @@ export default function ProjectAudioList({
             {t('projects.audios.retry')}
           </Button>
         )}
-        {onMove && controls.length > 0 && (
-          <Form.Select
-            size="sm"
-            className="project-audio-control-select"
-            value={audio.control_uuid ?? ''}
-            aria-label={t('projects.controls.moveNamed', { name: audio.file_name })}
-            onChange={(e) => onMove(audio, e.target.value || null)}
-          >
-            <option value="">{t('projects.controls.none')}</option>
-            {controls.map((c) => (
-              <option key={c.uuid} value={c.uuid}>
-                {c.name}
-              </option>
-            ))}
-          </Form.Select>
-        )}
         <Button
           variant="link"
           size="sm"
@@ -182,16 +196,40 @@ export default function ProjectAudioList({
     ? [
         ...controls.map((c) => ({
           key: c.uuid,
+          control: c,
           title: c.name,
           audios: sorted.filter((a) => a.control_uuid === c.uuid),
         })),
         {
           key: 'none',
+          control: null,
           title: t('projects.controls.none'),
           audios: sorted.filter((a) => !a.control_uuid || !known.has(a.control_uuid)),
         },
-      ].filter((g) => g.audios.length > 0)
-    : [{ key: 'all', title: null, audios: sorted }];
+      ]
+    : [{ key: 'all', control: null, title: null, audios: sorted }];
+
+  const dropProps = (group: AudioGroup) =>
+    draggable
+      ? {
+          onDragOver: (e: DragEvent) => {
+            if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            setDropTarget(group.key);
+          },
+          onDragLeave: (e: DragEvent) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropTarget(null);
+          },
+          onDrop: (e: DragEvent) => {
+            e.preventDefault();
+            setDropTarget(null);
+            const audio = audios.find((a) => a.uuid === e.dataTransfer.getData(DRAG_TYPE));
+            const target = group.control?.uuid ?? null;
+            if (audio && (audio.control_uuid ?? null) !== target) onMove?.(audio, target);
+          },
+        }
+      : {};
   const byDay = audios.some((a) => interceptionDay(a));
   const days = (list: ProjectAudio[]) => {
     const keys = [...new Set(list.map((a) => interceptionDay(a)))].sort((a, b) => {
@@ -202,29 +240,11 @@ export default function ProjectAudioList({
     return keys.map((day) => ({ day, audios: list.filter((a) => interceptionDay(a) === day) }));
   };
 
-  let first = true;
-  const list = (key: string, items: ProjectAudio[]) => {
-    const withHeader = first;
-    first = false;
-    return (
-      <ul key={key} className="list-group list-group-flush project-audio-list">
-        {withHeader && (
-          <li
-            className="list-group-item project-audio-item project-audio-header"
-            aria-hidden="true"
-          >
-            <div className="project-audio-name">{t('projects.audios.columns.audio')}</div>
-            <div className="project-audio-product">{t('projects.audios.columns.product')}</div>
-            <div className="project-audio-date">{t('projects.audios.columns.imported')}</div>
-            <div className="project-audio-language">{t('projects.audios.columns.language')}</div>
-            <div className="project-audio-status">{t('projects.audios.columns.status')}</div>
-            <div className="project-audio-actions" />
-          </li>
-        )}
-        {items.map(renderAudio)}
-      </ul>
-    );
-  };
+  const list = (key: string, items: ProjectAudio[]) => (
+    <ul key={key} className="list-group list-group-flush project-audio-list">
+      {items.map(renderAudio)}
+    </ul>
+  );
 
   return (
     <>
@@ -233,12 +253,47 @@ export default function ProjectAudioList({
           <SortOrderSelect id="project-audios-sort" value={order} onChange={setOrder} />
         </div>
       )}
+      <ul className="list-group list-group-flush project-audio-list">
+        <li className="list-group-item project-audio-item project-audio-header" aria-hidden="true">
+          <div className="project-audio-name">{t('projects.audios.columns.audio')}</div>
+          <div className="project-audio-product">{t('projects.audios.columns.product')}</div>
+          <div className="project-audio-date">{t('projects.audios.columns.imported')}</div>
+          <div className="project-audio-language">{t('projects.audios.columns.language')}</div>
+          <div className="project-audio-status">{t('projects.audios.columns.status')}</div>
+          <div className="project-audio-actions" />
+        </li>
+      </ul>
       {groups.map((group) => (
-        <section key={group.key} data-testid="audio-group">
+        <section
+          key={group.key}
+          data-testid="audio-group"
+          className={
+            dropTarget === group.key ? 'project-audio-section drop-target' : 'project-audio-section'
+          }
+          {...dropProps(group)}
+        >
           {group.title && (
-            <h6 className="project-audio-group px-3 pt-3 mb-1">
-              {group.title} <small className="text-muted fw-normal">({group.audios.length})</small>
-            </h6>
+            <div className="project-audio-group d-flex align-items-center gap-2 px-3 pt-3 pb-1">
+              <h6 className="mb-0">
+                {group.title}{' '}
+                <small className="text-muted fw-normal">({group.audios.length})</small>
+              </h6>
+              {group.control && onEditControl && (
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="p-0"
+                  onClick={() => group.control && onEditControl(group.control)}
+                  aria-label={t('projects.controls.editNamed', { name: group.title })}
+                >
+                  <Pencil size={14} className="me-1" />
+                  {t('common.edit')}
+                </Button>
+              )}
+            </div>
+          )}
+          {group.audios.length === 0 && (
+            <p className="small text-muted px-3 py-2 mb-0">{t('projects.controls.dropHere')}</p>
           )}
           {byDay
             ? days(group.audios).map(({ day, audios: dayAudios }) => (
