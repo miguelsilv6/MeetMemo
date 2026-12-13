@@ -320,6 +320,11 @@ def test_projects_against_real_postgres(monkeypatch, tmp_path):
         run(database.update_export_file_path("11111111-1111-1111-1111-111111111111",
                                              leftovers[-1]))
         assert all(os.path.exists(p) for p in leftovers)
+        # The list tells which audios have an AI summary.
+        assert [(a["uuid"], a["has_summary"]) for a in
+                client.get(f"/api/v1/projects/{pid}").json()["audios"]] == [
+            (first, True), (second, False)
+        ]
         assert client.delete(f"/api/v1/projects/{pid}/audios/{first}").status_code == 204
         assert not any(os.path.exists(p) for p in leftovers)
         assert client.delete(f"/api/v1/projects/{pid}/audios/{first}").status_code == 404

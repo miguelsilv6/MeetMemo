@@ -37,7 +37,8 @@ interface ProjectViewProps {
   tokenBalance?: number | null;
   onBalanceChange?: () => void;
   onBack: () => void;
-  onOpenAudio: (project: ProjectDetail, audio: ProjectAudio) => void;
+  /** Opens the audio's transcript, or its AI summary with `summary`. */
+  onOpenAudio: (project: ProjectDetail, audio: ProjectAudio, summary?: boolean) => void;
 }
 
 type PendingDelete = { kind: 'project' } | { kind: 'audio'; audio: ProjectAudio };
@@ -385,6 +386,7 @@ export default function ProjectView({
             <ProjectAudioList
               audios={project.audios}
               onOpen={(audio) => onOpenAudio(project, audio)}
+              onOpenSummary={(audio) => onOpenAudio(project, audio, true)}
               onRetry={retry}
               onDelete={(audio) => setPendingDelete({ kind: 'audio', audio })}
               controls={project.controls}

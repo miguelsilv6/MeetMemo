@@ -320,10 +320,15 @@ function App() {
   };
 
   // Open a processed project audio in the usual transcript view.
-  const handleOpenProjectAudio = async (project: ProjectDetail, audio: ProjectAudio) => {
+  const handleOpenProjectAudio = async (
+    project: ProjectDetail,
+    audio: ProjectAudio,
+    summary = false
+  ) => {
     setOpenedFromProject({ uuid: project.uuid, name: project.name });
     window.location.hash = '';
     await handleLoadJob({ uuid: audio.uuid, filename: audio.file_name, status_code: 200 });
+    if (summary) await generateSummaryFor(audio.uuid);
   };
 
   const handleLogout = async () => {

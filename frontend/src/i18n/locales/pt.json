@@ -853,6 +853,8 @@
       "processingAt": "A processar · {{progress}}%",
       "progress": "Progresso: {{progress}}%",
       "open": "Abrir transcrição",
+      "openSummary": "Ver resumo com IA",
+      "hasSummary": "Tem resumo com IA",
       "retry": "Tentar novamente",
       "delete": "Eliminar áudio",
       "deleteNamed": "Eliminar {{name}}",
@@ -1079,7 +1081,7 @@
       "title": "Localização da célula",
       "label": "Mapa das células da chamada",
       "legend": "Azul: a célula e a área que a sua antena cobre (setor de 120° no azimute, até {{reach}} km). Mapa © colaboradores do OpenStreetMap.",
-      "open": "Abrir mapa"
+      "open": "Ver mapa"
     }
   },
   "processingInfo": {

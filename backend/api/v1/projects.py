@@ -3,11 +3,13 @@ Projects router: group several audios under one case, process them with the
 server-side queue, and delete everything when the project expires.
 """
 import logging
+import os
 import uuid as uuid_lib
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 from uuid import UUID
 
+import aiofiles.os as aioos
 import asyncpg
 from access import (
     NO_TOKENS_DETAIL,
@@ -144,6 +146,9 @@ async def get_project(
     for audio in audios:
         summary = calls.get(audio["uuid"])
         audio["call"] = {key: summary.get(key) for key in CALL_LIST_FIELDS} if summary else None
+        audio["has_summary"] = await aioos.path.exists(
+            os.path.join(settings.summary_dir, f"{audio['uuid']}.txt")
+        )
     return {**project, "audios": audios, "controls": await repo.controls(project_uuid)}
 
 
