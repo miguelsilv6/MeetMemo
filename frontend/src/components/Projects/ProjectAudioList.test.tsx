@@ -27,6 +27,7 @@ describe('ProjectAudioList call data', () => {
               callee: '+351915592482',
               start: '17-11-2026 20:31:50',
               duration_seconds: 58,
+              target_product_number: '2414',
             },
           }),
           audio({ uuid: 'a2', file_name: 'other.wav', call: null }),
@@ -40,5 +41,9 @@ describe('ProjectAudioList call data', () => {
     const [line] = screen.getAllByTestId('audio-call');
     expect(line).toHaveTextContent('912052349 → 915592482 · 17-11-2026 20:31:50 · 0:58');
     expect(screen.getAllByTestId('audio-call')).toHaveLength(1); // not for the other audio
+    expect(screen.getAllByTestId('audio-product').map((el) => el.textContent)).toEqual([
+      'Product no.: 2414',
+      'Product no.: —',
+    ]);
   });
 });

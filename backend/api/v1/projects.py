@@ -146,7 +146,7 @@ async def get_project(
 
 
 # What the list of a project's audios shows of each call record.
-CALL_LIST_FIELDS = ("caller", "callee", "start", "duration_seconds")
+CALL_LIST_FIELDS = ("caller", "callee", "start", "duration_seconds", "target_product_number")
 
 
 async def _add_estimates(

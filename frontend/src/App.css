@@ -1404,6 +1404,7 @@ button.kanban-add-column:hover {
 }
 
 /* Narrow screens: one line each, with its own label. */
+.project-audio-product,
 .project-audio-date,
 .project-audio-language {
   flex: 1 1 100%;
@@ -1426,6 +1427,11 @@ button.kanban-add-column:hover {
   }
 
   /* The same widths on every row, so the columns line up under their titles. */
+  .project-audio-product {
+    flex: 0 0 8.5rem;
+    overflow-wrap: anywhere;
+  }
+
   .project-audio-date {
     flex: 0 0 9.5rem;
   }

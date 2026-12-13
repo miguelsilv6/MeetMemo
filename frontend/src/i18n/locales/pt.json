@@ -853,6 +853,7 @@
       "deleteBody": "Eliminar «{{name}}» deste projeto, com a transcrição, o resumo e as traduções? Esta ação não pode ser desfeita.",
       "columns": {
         "audio": "Áudio",
+        "product": "Nº de produto",
         "imported": "Importado em",
         "language": "Idioma",
         "status": "Estado"

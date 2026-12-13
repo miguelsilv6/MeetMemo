@@ -50,6 +50,7 @@ export default function ProjectAudioList({
       <ul className="list-group list-group-flush project-audio-list">
         <li className="list-group-item project-audio-item project-audio-header" aria-hidden="true">
           <div className="project-audio-name">{t('projects.audios.columns.audio')}</div>
+          <div className="project-audio-product">{t('projects.audios.columns.product')}</div>
           <div className="project-audio-date">{t('projects.audios.columns.imported')}</div>
           <div className="project-audio-language">{t('projects.audios.columns.language')}</div>
           <div className="project-audio-status">{t('projects.audios.columns.status')}</div>
@@ -86,6 +87,10 @@ export default function ProjectAudioList({
                     ` · ${formatCallDuration(audio.call.duration_seconds)}`}
                 </small>
               )}
+            </div>
+            <div className="project-audio-product small" data-testid="audio-product">
+              <span className="project-audio-label">{t('projects.audios.columns.product')}: </span>
+              {audio.call?.target_product_number ?? '—'}
             </div>
             <div className="project-audio-date small">
               <span className="project-audio-label">{t('projects.audios.columns.imported')}: </span>

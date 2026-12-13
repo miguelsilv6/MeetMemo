@@ -53,6 +53,7 @@ export interface ProjectAudio {
     callee: string | null;
     start: string | null;
     duration_seconds: number | null;
+    target_product_number?: string | null;
   } | null;
 }
 
