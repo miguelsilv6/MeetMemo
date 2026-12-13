@@ -1,7 +1,7 @@
 import { Badge, Button, Container } from '@govtechsg/sgds-react';
 import { FolderOpen, KeyRound, LogOut, Shield, UserRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import LanguageSwitcher from '../LanguageSwitcher';
+import ThemeToggle from '../ThemeToggle';
 import type { Me } from '../../types/auth';
 import { availableTokens, dailyRemaining, hasDailyQuota } from '../../utils/tokens';
 
@@ -50,7 +50,7 @@ export default function Header({
                 <span>{t('projects.nav')}</span>
               </Button>
             )}
-            <LanguageSwitcher />
+            <ThemeToggle />
             {me && !me.is_admin && (
               <div className="header-account d-flex align-items-center gap-2">
                 <span className="header-account-name" title={me.username}>

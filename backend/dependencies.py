@@ -112,12 +112,6 @@ def get_llm_task_repository():
     return LlmTaskRepository()
 
 
-def get_tac_repository():
-    """Get TacRepository instance (the downloaded TAC database)."""
-    from repositories.tac_repository import TacRepository
-    return TacRepository()
-
-
 def get_docx_template_repository():
     """Get DocxTemplateRepository instance (the Word template of the export)."""
     from repositories.docx_template_repository import DocxTemplateRepository

@@ -10,11 +10,11 @@ describe('Header', () => {
     expect(container.querySelector('a[href*="admin"]')).not.toBeInTheDocument();
   });
 
-  it('has no theme switch: the app only has a light theme', () => {
+  it('has the dark mode switch and no language switch (Portuguese only)', () => {
     render(<Header onStartNewMeeting={vi.fn()} />);
 
-    expect(screen.queryByRole('button', { name: /mode/i })).not.toBeInTheDocument();
-    expect(document.documentElement).not.toHaveAttribute('data-theme', 'dark');
+    expect(screen.getByRole('button', { name: /mode/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /English|Português/i })).toBeNull();
   });
 
   it('opens the projects page and marks it as current there', () => {

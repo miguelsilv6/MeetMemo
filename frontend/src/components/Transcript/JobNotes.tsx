@@ -1,29 +1,30 @@
 import { useEffect, useState } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button, Form, Modal } from '@govtechsg/sgds-react';
 import { NotebookPen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import * as api from '../../services/api';
 
 const MAX_NOTES = 20000;
 
-/** The user's own notes ("Observações") on the audio, saved when they ask. */
+/**
+ * The user's own notes ("Observações") on the audio: shown only when there
+ * are some, written in a window opened from a button.
+ */
 export default function JobNotes({ jobId }: { jobId: string }) {
   const { t } = useTranslation();
   // null until loaded.
   const [saved, setSaved] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
+  const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [justSaved, setJustSaved] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     api
       .getJobNotes(jobId)
       .then((notes) => {
-        if (cancelled) return;
-        setSaved(notes);
-        setDraft(notes);
+        if (!cancelled) setSaved(notes);
       })
       .catch((err) => {
         if (!cancelled) setError((err as Error).message);
@@ -33,14 +34,18 @@ export default function JobNotes({ jobId }: { jobId: string }) {
     };
   }, [jobId]);
 
+  const open = () => {
+    setDraft(saved ?? '');
+    setError(null);
+    setEditing(true);
+  };
+
   const save = async () => {
     setSaving(true);
     setError(null);
     try {
-      const notes = await api.saveJobNotes(jobId, draft);
-      setSaved(notes);
-      setDraft(notes);
-      setJustSaved(true);
+      setSaved(await api.saveJobNotes(jobId, draft));
+      setEditing(false);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -51,35 +56,61 @@ export default function JobNotes({ jobId }: { jobId: string }) {
   const changed = saved !== null && draft !== saved;
 
   return (
-    <Form.Group className="info-item mb-3" controlId={`job-notes-${jobId}`}>
-      <Form.Label className="small text-muted d-flex align-items-center gap-1 mb-1">
+    <div className="info-item mb-3">
+      <small className="text-muted d-flex align-items-center gap-1 mb-1">
         <NotebookPen size={12} />
         {t('notes.title')}
-      </Form.Label>
-      <Form.Control
-        as="textarea"
-        rows={4}
-        maxLength={MAX_NOTES}
-        value={draft}
-        disabled={saved === null}
-        placeholder={t('notes.placeholder')}
-        onChange={(e) => {
-          setDraft(e.target.value);
-          setJustSaved(false);
-        }}
-      />
-      <div className="d-flex align-items-center gap-2 mt-1">
-        <Button size="sm" variant="outline-primary" disabled={!changed || saving} onClick={save}>
-          {saving ? t('notes.saving') : t('notes.save')}
-        </Button>
-        {changed && <small className="text-warning-emphasis">{t('notes.unsaved')}</small>}
-        {justSaved && !changed && <small className="text-success">{t('notes.saved')}</small>}
-      </div>
-      {error && (
+      </small>
+      {saved && (
+        <div
+          className="small border rounded p-2 mb-1 text-break"
+          style={{ whiteSpace: 'pre-wrap' }}
+          data-testid="job-notes-text"
+        >
+          {saved}
+        </div>
+      )}
+      <Button variant="link" size="sm" className="p-0" disabled={saved === null} onClick={open}>
+        {t(saved ? 'notes.edit' : 'notes.add')}
+      </Button>
+      {error && !editing && (
         <small className="text-danger d-block mt-1" role="alert">
           {t('notes.failed', { reason: error })}
         </small>
       )}
-    </Form.Group>
+      <Modal show={editing} onHide={() => setEditing(false)} size="lg">
+        <Modal.Header closeButton>
+          <Modal.Title>{t('notes.title')}</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <Form.Group controlId={`job-notes-${jobId}`}>
+            <Form.Label className="visually-hidden">{t('notes.title')}</Form.Label>
+            <Form.Control
+              as="textarea"
+              rows={10}
+              maxLength={MAX_NOTES}
+              value={draft}
+              placeholder={t('notes.placeholder')}
+              autoFocus
+              onChange={(e) => setDraft(e.target.value)}
+            />
+          </Form.Group>
+          {error && (
+            <small className="text-danger d-block mt-1" role="alert">
+              {t('notes.failed', { reason: error })}
+            </small>
+          )}
+        </Modal.Body>
+        <Modal.Footer>
+          {changed && <small className="text-warning-emphasis me-auto">{t('notes.unsaved')}</small>}
+          <Button variant="outline-secondary" onClick={() => setEditing(false)}>
+            {t('common.cancel')}
+          </Button>
+          <Button variant="primary" disabled={!changed || saving} onClick={save}>
+            {saving ? t('notes.saving') : t('notes.save')}
+          </Button>
+        </Modal.Footer>
+      </Modal>
+    </div>
   );
 }

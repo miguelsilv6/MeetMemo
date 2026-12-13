@@ -166,3 +166,10 @@ def test_the_caller_and_callee_imeis_have_lines_of_their_own():
         ("De (IMEI)", "356759041234569"),
         ("Para (IMEI)", "490154203237518"),
     ]
+
+
+def test_national_number_ignores_separators():
+    from utils.call_record_text import national_number
+    assert national_number("+351 912 052 349") == "912052349"
+    assert national_number("tel:00351-912-052-349") == "912052349"
+    assert national_number("356759041234569") == "356759041234569"

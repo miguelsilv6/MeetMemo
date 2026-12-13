@@ -1,5 +1,5 @@
 """
-The Word template of the transcript export (see migrations/018_docx_template.sql).
+The Word template of the transcript export (see migrations/020_docx_template.sql).
 """
 from typing import Optional
 

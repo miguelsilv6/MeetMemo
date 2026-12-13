@@ -11,7 +11,6 @@ import type {
   AuditEntry,
   JobProcessingInfo,
   LlmStatus,
-  TacDatabaseStatus,
   DocxTemplateResponse,
   RuntimeSettings,
   SaveSettingsResponse,
@@ -204,16 +203,6 @@ export function getUserTokens(uuid: string): Promise<
   }
 > {
   return adminRequest(`/users/${uuid}/tokens`);
-}
-
-/** The TAC database IMEIs are looked up in (the bundled copy or the last download). */
-export function getTacDatabase(): Promise<TacDatabaseStatus> {
-  return adminRequest('/tac-database');
-}
-
-/** Download the TAC database from Osmocom on the server and use it from now on. */
-export function updateTacDatabase(): Promise<TacDatabaseStatus> {
-  return adminRequest('/tac-database/update', { method: 'POST' });
 }
 
 /** The Word template of the transcript export and the markers it can hold. */

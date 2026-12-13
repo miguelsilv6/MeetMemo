@@ -19,6 +19,7 @@ vi.mock('../../services/projectsApi', () => ({
   uploadProjectAudios: vi.fn(),
   retryProjectAudio: vi.fn(),
   deleteProjectAudio: vi.fn(),
+  setProjectNeverExpires: vi.fn(),
 }));
 
 function audio(uuid: string, status: ProjectAudio['status'], extra = {}): ProjectAudio {
@@ -299,6 +300,27 @@ describe('ProjectView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(props.onBack).toHaveBeenCalled());
     expect(projectsApi.deleteProject).toHaveBeenCalledWith('p1');
+  });
+
+  it('sets "never expires" in the project edit form, saved with the details', async () => {
+    vi.mocked(projectsApi.getProject).mockResolvedValue(project([]));
+    vi.mocked(projectsApi.updateProject).mockResolvedValue(undefined as never);
+    vi.mocked(projectsApi.setProjectNeverExpires).mockResolvedValue({
+      expires_at: '9999-12-31T23:59:59Z',
+    } as never);
+    renderView({ canSkipExpiry: true });
+    await screen.findByText('Inquiry 12');
+
+    // Only inside "Edit", not next to the expiry notice.
+    expect(screen.queryByRole('checkbox', { name: /Never expires/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Edit/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /Never expires/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Save/ }));
+
+    await waitFor(() =>
+      expect(projectsApi.setProjectNeverExpires).toHaveBeenCalledWith('p1', true)
+    );
+    expect(projectsApi.updateProject).toHaveBeenCalled();
   });
 
   it('explains that an expired project is gone', async () => {

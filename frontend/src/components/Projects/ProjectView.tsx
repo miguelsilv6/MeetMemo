@@ -56,7 +56,12 @@ export default function ProjectView({
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState({ name: '', reference: '', description: '' });
+  const [draft, setDraft] = useState({
+    name: '',
+    reference: '',
+    description: '',
+    neverExpires: false,
+  });
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   const [busy, setBusy] = useState(false);
   const [extending, setExtending] = useState(false);
@@ -106,6 +111,7 @@ export default function ProjectView({
       name: project.name,
       reference: project.reference ?? '',
       description: project.description ?? '',
+      neverExpires: neverExpires(project.expires_at),
     });
     setEditing(true);
   };
@@ -119,6 +125,9 @@ export default function ProjectView({
         reference: draft.reference.trim() || null,
         description: draft.description.trim() || null,
       });
+      if (project && canSkipExpiry && draft.neverExpires !== neverExpires(project.expires_at)) {
+        await setProjectNeverExpires(projectUuid, draft.neverExpires);
+      }
       setEditing(false);
       await load();
     } catch (err) {
@@ -191,15 +200,6 @@ export default function ProjectView({
   const days = daysUntil(project.expires_at);
   const never = neverExpires(project.expires_at);
 
-  const toggleNeverExpires = async (value: boolean) => {
-    try {
-      const saved = await setProjectNeverExpires(project.uuid, value);
-      setProject((current) => (current ? { ...current, expires_at: saved.expires_at } : current));
-    } catch (err) {
-      setError((err as Error).message);
-    }
-  };
-
   return (
     <Row className="justify-content-center">
       <Col lg={10}>
@@ -243,6 +243,16 @@ export default function ProjectView({
                     onChange={(e) => setDraft({ ...draft, description: e.target.value })}
                   />
                 </Form.Group>
+                {canSkipExpiry && (
+                  <Form.Check
+                    type="switch"
+                    id="project-never-expires-switch"
+                    className="mb-3"
+                    checked={draft.neverExpires}
+                    onChange={(e) => setDraft({ ...draft, neverExpires: e.target.checked })}
+                    label={t('projects.create.neverExpires')}
+                  />
+                )}
                 <div className="d-flex gap-2">
                   <Button type="submit" variant="primary" disabled={!draft.name.trim()}>
                     {t('common.save')}
@@ -301,16 +311,6 @@ export default function ProjectView({
                       count: days,
                     })}
               </div>
-              {canSkipExpiry && (
-                <Form.Check
-                  type="switch"
-                  id="project-never-expires-switch"
-                  className="flex-shrink-0 mb-0"
-                  checked={never}
-                  onChange={(e) => toggleNeverExpires(e.target.checked)}
-                  label={t('projects.expiry.neverSwitch')}
-                />
-              )}
               {canExtend && !never && (
                 <Button
                   variant="outline-secondary"

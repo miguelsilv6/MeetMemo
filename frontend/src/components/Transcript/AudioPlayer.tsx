@@ -718,9 +718,9 @@ export default function AudioPlayer({
                       aria-pressed={speakerColors}
                       onClick={toggleSpeakerColors}
                       title={t('audioPlayer.speakerColorsHint')}
+                      aria-label={t('audioPlayer.speakerColors')}
                     >
-                      <Palette size={16} className="me-1" aria-hidden="true" />
-                      {t('audioPlayer.speakerColors')}
+                      <Palette size={16} aria-hidden="true" />
                     </Button>
                   )}
 
