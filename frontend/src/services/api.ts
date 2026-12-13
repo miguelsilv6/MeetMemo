@@ -606,3 +606,15 @@ export async function extendAudioExpiry(
     body: JSON.stringify({ expires_at: expiresAt }),
   });
 }
+
+/** Mark the transcription as concluded, or undo the mark. */
+export async function setJobConcluded(
+  uuid: string,
+  concluded: boolean
+): Promise<{ concluded_at: string | null; concluded_by: string | null }> {
+  return await apiCall(`/jobs/${uuid}/concluded`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ concluded }),
+  });
+}

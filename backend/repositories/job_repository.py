@@ -256,6 +256,19 @@ class JobRepository:
             )
         return result.endswith(" 1")
 
+    async def set_concluded(self, uuid: str, by: Optional[str]) -> dict:
+        """Mark the transcription as concluded by `by`, or undo the mark (None)."""
+        async with get_db() as conn:
+            row = await conn.fetchrow(
+                """UPDATE jobs SET concluded_at = CASE WHEN $2::text IS NULL THEN NULL
+                                                       ELSE COALESCE(concluded_at, NOW()) END,
+                                   concluded_by = CASE WHEN $2::text IS NULL THEN NULL
+                                                       ELSE COALESCE(concluded_by, $2) END
+                   WHERE uuid = $1 RETURNING concluded_at, concluded_by""",
+                uuid, by,
+            )
+        return dict(row)
+
     async def update_status(self, uuid: str, status_code: int) -> None:
         """
         Update job status code.

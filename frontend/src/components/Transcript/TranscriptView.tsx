@@ -23,6 +23,7 @@ import { findActiveSegmentIndex } from '../../utils/activeSegment';
 import type { DropPlacement } from '../../utils/moveSegment';
 import type { TranslationProgress } from '../../hooks/useTranslation';
 import { etaText } from '../../utils/eta';
+import ConcludedToggle from './ConcludedToggle';
 import type {
   LlmTask,
   SelectedFile,
@@ -259,6 +260,7 @@ export default function TranscriptView({
                 <SaveStatusBadge saveState={saveState} />
               </h5>
               <div className="d-flex flex-wrap gap-2 align-items-center transcript-toolbar">
+                {jobId && <ConcludedToggle key={jobId} jobId={jobId} />}
                 <ButtonGroup>
                   <Button
                     variant={displayMode === 'list' ? 'primary' : 'outline-primary'}

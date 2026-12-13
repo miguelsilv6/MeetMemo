@@ -47,6 +47,8 @@ export interface ProjectAudio {
   language_probability?: number | null;
   /** When the audio was imported into the project. */
   created_at: string;
+  /** When its transcription was marked as concluded (null: not concluded). */
+  concluded_at?: string | null;
   /** From its call record (TranslatedPRI.xml): who called whom, when; null without one. */
   call?: {
     caller: string | null;

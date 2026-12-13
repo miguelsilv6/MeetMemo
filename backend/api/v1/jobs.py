@@ -55,6 +55,7 @@ from models import (
     TranscriptionDataResponse,
     WorkflowActionResponse,
 )
+from pydantic import BaseModel
 from repositories.admin_repository import AdminRepository
 from repositories.job_repository import JobRepository
 from repositories.user_repository import UserRepository
@@ -281,6 +282,8 @@ async def get_job_status(
         current_step_progress=job.get('current_step_progress', 0),
         available_actions=available_actions,
         expires_at=job_expires_at(job, runtime.job_retention_hours),
+        concluded_at=job.get('concluded_at'),
+        concluded_by=job.get('concluded_by'),
         **(await _processing_eta(job, runtime)),
         progress_percentage=job.get('progress_percentage', 0),
         processing_stage=job.get('processing_stage', 'pending'),
@@ -359,6 +362,30 @@ async def retranscribe_job(
     await _restarted(request, settings, job, export_paths)
     logger.info("Job %s will be transcribed again in %s", uuid, body.language)
     return _restart_response(uuid)
+
+
+class ConcludedRequest(BaseModel):
+    """Mark the transcription as concluded (True) or undo the mark (False)."""
+
+    concluded: bool
+
+
+@router.put("/jobs/{uuid}/concluded")
+async def set_concluded(
+    uuid: str,
+    body: ConcludedRequest,
+    principal: Principal = Depends(get_principal),
+    job_repo: JobRepository = Depends(get_job_repository),
+) -> dict:
+    """Mark a transcribed audio as concluded, or undo it."""
+    job = await job_repo.get(uuid)
+    if body.concluded and job["workflow_state"] != "completed":
+        raise HTTPException(status_code=409, detail="The audio has not been transcribed yet")
+    marked = await job_repo.set_concluded(uuid, principal.username if body.concluded else None)
+    logger.info("Job %s %s by %s", uuid,
+                "marked as concluded" if body.concluded else "no longer concluded",
+                principal.username)
+    return marked
 
 
 def _require_privileged(principal: Principal) -> None:

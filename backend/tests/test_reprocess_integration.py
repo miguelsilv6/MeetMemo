@@ -197,3 +197,18 @@ def test_reprocessing_against_real_postgres(monkeypatch, tmp_path):
         assert client.get(f"/api/v1/jobs/{other}/processing", headers=ana).status_code == 403
         assert client.put(f"/api/v1/jobs/{other}/expiry", headers=ana,
                           json={"expires_at": later}).status_code == 403
+
+        # --- Marking the transcription as concluded, and undoing it ---------------
+        run(sql("UPDATE users SET unlimited_tokens = TRUE WHERE uuid = $1", ana_uuid))  # free
+        done, _ = new_job("concluida.wav")
+        url = f"/api/v1/jobs/{done}/concluded"
+        marked = client.put(url, headers=ana, json={"concluded": True}).json()
+        assert marked["concluded_by"] == "ana" and marked["concluded_at"]
+        again = client.put(url, headers=ana, json={"concluded": True}).json()
+        assert again == marked  # marking twice keeps the first date
+        status = client.get(f"/api/v1/jobs/{done}", headers=ana).json()
+        assert status["concluded_by"] == "ana"
+        undone = client.put(url, headers=ana, json={"concluded": False}).json()
+        assert undone == {"concluded_at": None, "concluded_by": None}
+        run(sql("UPDATE jobs SET workflow_state = 'transcribing' WHERE uuid = $1", done))
+        assert client.put(url, headers=ana, json={"concluded": True}).status_code == 409

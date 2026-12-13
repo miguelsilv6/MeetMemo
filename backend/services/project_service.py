@@ -66,6 +66,7 @@ def audio_status(job: dict, current_job: Optional[str], queue: list[str]) -> dic
         "detected_language": job.get("detected_language"),
         "language_probability": job.get("language_probability"),
         "created_at": job["created_at"],
+        "concluded_at": job.get("concluded_at"),
     }
 
 

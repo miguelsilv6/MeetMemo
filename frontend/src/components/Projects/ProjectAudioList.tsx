@@ -112,6 +112,11 @@ export default function ProjectAudioList({
                     ? t('projects.audios.processingAt', { progress: audio.progress })
                     : t(`projects.audios.statuses.${audio.status}`)}
               </Badge>
+              {audio.concluded_at && (
+                <Badge bg="success" className="ms-1" data-testid="audio-concluded">
+                  {t('concluded.badge')}
+                </Badge>
+              )}
               {audio.status === 'processing' && (
                 <ProgressBar
                   now={audio.progress}

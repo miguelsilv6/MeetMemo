@@ -1154,5 +1154,13 @@
   "theme": {
     "toDark": "Modo escuro",
     "toLight": "Modo claro"
+  },
+  "concluded": {
+    "mark": "Marcar como concluída",
+    "done": "Concluída",
+    "markTitle": "Marca esta transcrição como concluída. Podes anular a qualquer momento.",
+    "doneTitle": "Concluída em {{when}}, por {{who}}. Clica para anular.",
+    "failed": "Não foi possível guardar: {{reason}}",
+    "badge": "Concluída"
   }
 }

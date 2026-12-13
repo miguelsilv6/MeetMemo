@@ -1154,5 +1154,13 @@
   "theme": {
     "toDark": "Dark mode",
     "toLight": "Light mode"
+  },
+  "concluded": {
+    "mark": "Mark as concluded",
+    "done": "Concluded",
+    "markTitle": "Mark this transcription as concluded. You can undo it at any time.",
+    "doneTitle": "Concluded on {{when}} by {{who}}. Click to undo.",
+    "failed": "Could not save: {{reason}}",
+    "badge": "Concluded"
   }
 }
