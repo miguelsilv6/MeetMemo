@@ -256,6 +256,50 @@ def test_projects_against_real_postgres(monkeypatch, tmp_path):
         assert run(database.get_job(second))["workflow_state"] == "transcribed"
         run(database.update_workflow_state(second, "completed", 100))
 
+        # --- Controls sort the audios into sub-groups -------------------------------
+        assert client.get(f"/api/v1/projects/{pid}").json()["controls"] == []
+        made = client.post(f"/api/v1/projects/{pid}/controls", json={"name": " Alvo A "})
+        assert made.status_code == 201, made.text
+        control = made.json()["uuid"]
+        assert made.json()["name"] == "Alvo A"
+        assert client.post(
+            f"/api/v1/projects/{pid}/controls", json={"name": "Alvo A"}
+        ).status_code == 409
+        other = client.post(f"/api/v1/projects/{pid}/controls", json={"name": "Alvo B"}).json()
+        assert client.patch(
+            f"/api/v1/projects/{pid}/controls/{other['uuid']}", json={"name": "Alvo A"}
+        ).status_code == 409
+        renamed = client.patch(
+            f"/api/v1/projects/{pid}/controls/{other['uuid']}", json={"name": "Alvo C"}
+        )
+        assert renamed.json()["name"] == "Alvo C"
+        moved = client.put(
+            f"/api/v1/projects/{pid}/audios/{first}/control", json={"control_uuid": control}
+        )
+        assert moved.status_code == 204, moved.text
+        detail = client.get(f"/api/v1/projects/{pid}").json()
+        assert [c["name"] for c in detail["controls"]] == ["Alvo A", "Alvo C"]
+        assert [a["control_uuid"] for a in detail["audios"]] == [control, None]
+        # A control of another project, or none that exists, is refused.
+        stranger = "99999999-9999-9999-9999-999999999999"
+        assert client.put(
+            f"/api/v1/projects/{pid}/audios/{second}/control", json={"control_uuid": stranger}
+        ).status_code == 404
+        assert client.post(
+            f"/api/v1/projects/{pid}/audios", files=files[1:2],
+            data={"control_uuid": stranger},
+        ).status_code == 404
+        # Uploading into a control (the file is a duplicate, so nothing is queued).
+        assert client.post(
+            f"/api/v1/projects/{pid}/audios", files=files[1:2], data={"control_uuid": control},
+        ).json()["results"][0]["status"] == "duplicate"
+        # Deleting a control keeps its audios, without a control.
+        assert client.delete(f"/api/v1/projects/{pid}/controls/{control}").status_code == 204
+        assert client.delete(f"/api/v1/projects/{pid}/controls/{control}").status_code == 404
+        detail = client.get(f"/api/v1/projects/{pid}").json()
+        assert [a["control_uuid"] for a in detail["audios"]] == [None, None]
+        assert [c["name"] for c in detail["controls"]] == ["Alvo C"]
+
         # --- Deleting one audio removes all its files ------------------------------
         base = first
         leftovers = [

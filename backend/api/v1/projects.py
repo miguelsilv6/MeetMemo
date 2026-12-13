@@ -3,10 +3,12 @@ Projects router: group several audios under one case, process them with the
 server-side queue, and delete everything when the project expires.
 """
 import logging
+import uuid as uuid_lib
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 from uuid import UUID
 
+import asyncpg
 from access import (
     NO_TOKENS_DETAIL,
     Principal,
@@ -142,7 +144,7 @@ async def get_project(
     for audio in audios:
         summary = calls.get(audio["uuid"])
         audio["call"] = {key: summary.get(key) for key in CALL_LIST_FIELDS} if summary else None
-    return {**project, "audios": audios}
+    return {**project, "audios": audios, "controls": await repo.controls(project_uuid)}
 
 
 # What the list of a project's audios shows of each call record.
@@ -253,6 +255,7 @@ async def add_audios(  # pylint: disable=too-many-arguments,too-many-positional-
     files: list[UploadFile] = File(...),
     language: Optional[str] = Form(default=None),
     num_speakers: Optional[int] = Form(default=None, ge=2, le=6),
+    control_uuid: Optional[UUID] = Form(default=None),
     _user: Principal = Depends(require_user),
     repo: ProjectRepository = Depends(get_project_repository),
     service: ProjectService = Depends(get_project_service),
@@ -270,7 +273,13 @@ async def add_audios(  # pylint: disable=too-many-arguments,too-many-positional-
     if language not in (None, AUTO_DETECT) and language not in WHISPER_LANGUAGE_CODES:
         raise HTTPException(status_code=400, detail=f"Unsupported language: {language}")
 
-    results = await service.add_audios(str(project_uuid), files, language, num_speakers)
+    if control_uuid and not await repo.control_exists(project_uuid, control_uuid):
+        raise HTTPException(status_code=404, detail="Control not found in this project")
+
+    results = await service.add_audios(
+        str(project_uuid), files, language, num_speakers,
+        str(control_uuid) if control_uuid else None,
+    )
     queue = _queue(request)
     if queue and any(r["status"] == "queued" for r in results):
         queue.notify()
@@ -308,5 +317,83 @@ async def delete_audio(
     """Delete one audio of the project with every file it produced."""
     await _project_or_404(repo, project_uuid)
     if not await service.delete_audio(str(project_uuid), str(job_uuid)):
+        raise HTTPException(status_code=404, detail="Audio not found in this project")
+    return Response(status_code=204)
+
+
+class ControlRequest(BaseModel):
+    """A control's name."""
+
+    name: str = Field(min_length=1, max_length=200)
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def _strip(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+
+class AudioControlRequest(BaseModel):
+    """The control an audio goes to (None: none)."""
+
+    control_uuid: Optional[UUID] = None
+
+
+_DUPLICATE_CONTROL = "The project already has a control with that name"
+
+
+@router.post("/projects/{project_uuid}/controls", status_code=201)
+async def create_control(
+    project_uuid: UUID,
+    body: ControlRequest,
+    repo: ProjectRepository = Depends(get_project_repository),
+) -> dict:
+    """Create a control (a sub-group of the project's audios)."""
+    await _project_or_404(repo, project_uuid)
+    control = await repo.add_control(uuid_lib.uuid4(), project_uuid, body.name)
+    if not control:
+        raise HTTPException(status_code=409, detail=_DUPLICATE_CONTROL)
+    return control
+
+
+@router.patch("/projects/{project_uuid}/controls/{control_uuid}")
+async def rename_control(
+    project_uuid: UUID,
+    control_uuid: UUID,
+    body: ControlRequest,
+    repo: ProjectRepository = Depends(get_project_repository),
+) -> dict:
+    """Rename a control."""
+    try:
+        control = await repo.rename_control(project_uuid, control_uuid, body.name)
+    except asyncpg.UniqueViolationError as e:
+        raise HTTPException(status_code=409, detail=_DUPLICATE_CONTROL) from e
+    if not control:
+        raise HTTPException(status_code=404, detail="Control not found in this project")
+    return control
+
+
+@router.delete("/projects/{project_uuid}/controls/{control_uuid}", status_code=204)
+async def delete_control(
+    project_uuid: UUID,
+    control_uuid: UUID,
+    repo: ProjectRepository = Depends(get_project_repository),
+) -> Response:
+    """Delete a control; its audios stay in the project, without a control."""
+    if not await repo.delete_control(project_uuid, control_uuid):
+        raise HTTPException(status_code=404, detail="Control not found in this project")
+    return Response(status_code=204)
+
+
+@router.put("/projects/{project_uuid}/audios/{job_uuid}/control", status_code=204)
+async def set_audio_control(
+    project_uuid: UUID,
+    job_uuid: UUID,
+    body: AudioControlRequest,
+    repo: ProjectRepository = Depends(get_project_repository),
+) -> Response:
+    """Move an audio of the project to one of its controls, or to none."""
+    if body.control_uuid and not await repo.control_exists(project_uuid, body.control_uuid):
+        raise HTTPException(status_code=404, detail="Control not found in this project")
+    if not await repo.set_job_control(project_uuid, job_uuid, body.control_uuid):
         raise HTTPException(status_code=404, detail="Audio not found in this project")
     return Response(status_code=204)

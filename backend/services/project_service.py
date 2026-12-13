@@ -67,6 +67,7 @@ def audio_status(job: dict, current_job: Optional[str], queue: list[str]) -> dic
         "language_probability": job.get("language_probability"),
         "created_at": job["created_at"],
         "concluded_at": job.get("concluded_at"),
+        "control_uuid": str(job["control_uuid"]) if job.get("control_uuid") else None,
     }
 
 
@@ -127,6 +128,7 @@ class ProjectService:
         files: list[UploadFile],
         language: Optional[str],
         num_speakers: Optional[int] = None,
+        control_uuid: Optional[str] = None,
     ) -> list[dict]:
         """
         Store each file and queue it, skipping files already in the project.
@@ -144,7 +146,9 @@ class ProjectService:
                 continue
             try:
                 results.append(
-                    await self._add_audio(project_uuid, upload, language, num_speakers)
+                    await self._add_audio(
+                        project_uuid, upload, language, num_speakers, control_uuid
+                    )
                 )
             except HTTPException as e:
                 results.append({"file_name": name, "status": "rejected", "detail": e.detail})
@@ -161,6 +165,7 @@ class ProjectService:
         upload: UploadFile,
         language: Optional[str],
         num_speakers: Optional[int] = None,
+        control_uuid: Optional[str] = None,
     ) -> dict:
         job_uuid = str(uuid_lib.uuid4())
         file_name, stored_name, file_hash = await self.audio_service.upload_audio(job_uuid, upload)
@@ -182,7 +187,8 @@ class ProjectService:
 
         try:
             await self.repo.add_job(
-                job_uuid, project_uuid, file_name, file_hash, language, num_speakers
+                job_uuid, project_uuid, file_name, file_hash, language, num_speakers,
+                control_uuid,
             )
         except InsufficientTokensError:
             stored = audio_path(self.settings, job_uuid)

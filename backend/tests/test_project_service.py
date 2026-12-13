@@ -169,10 +169,10 @@ class FakeProjectRepo:
         return None
 
     async def add_job(self, uuid, project_uuid, file_name, file_hash, language,
-                      num_speakers=None):
+                      num_speakers=None, control_uuid=None):
         self.jobs[uuid] = {"uuid": uuid, "project_uuid": project_uuid, "file_name": file_name,
                            "file_hash": file_hash, "language": language,
-                           "num_speakers": num_speakers}
+                           "num_speakers": num_speakers, "control_uuid": control_uuid}
 
     async def files(self, project_uuid):
         return [{"uuid": j["uuid"], "file_name": j["file_name"], "export_paths": []}

@@ -5,6 +5,7 @@ queue of project audios waiting to be processed.
 from datetime import datetime
 from typing import Optional
 
+import asyncpg
 from database import charge_token, get_db, refund_queued
 
 # Workflow states a queued audio can be picked up from, and the step each
@@ -20,7 +21,7 @@ _PROJECT_COLUMNS = "uuid, name, reference, description, created_at, expires_at, 
 # until the audio is transcribed).
 _JOB_COLUMNS = """j.uuid, j.file_name, j.status_code, j.workflow_state, j.current_step_progress,
                   j.error_message, j.language, j.model_name, j.created_at, j.updated_at,
-                  j.num_speakers, j.concluded_at,
+                  j.num_speakers, j.concluded_at, j.control_uuid,
                   j.transcription_data->>'language' AS detected_language,
                   (j.transcription_data->>'language_probability')::float
                       AS language_probability"""
@@ -174,6 +175,7 @@ class ProjectRepository:
         file_hash: str,
         language: Optional[str],
         num_speakers: Optional[int] = None,
+        control_uuid: Optional[str] = None,
     ) -> None:
         """
         Add an uploaded audio to the project (and its owner), paid with one of
@@ -190,10 +192,81 @@ class ProjectRepository:
                 await charge_token(conn, owner, uuid)
                 await conn.execute(
                     """INSERT INTO jobs (uuid, file_name, status_code, file_hash, workflow_state,
-                                         language, project_uuid, user_uuid, num_speakers)
-                       VALUES ($1, $2, 202, $3, 'uploaded', $4, $5, $6, $7)""",
+                                         language, project_uuid, user_uuid, num_speakers,
+                                         control_uuid)
+                       VALUES ($1, $2, 202, $3, 'uploaded', $4, $5, $6, $7, $8)""",
                     uuid, file_name, file_hash, language, project_uuid, owner, num_speakers,
+                    control_uuid,
                 )
+
+    # ------------------------------------------------------------------
+    # Controls
+    # ------------------------------------------------------------------
+
+    async def controls(self, project_uuid) -> list[dict]:
+        """The project's controls, in creation order."""
+        async with get_db() as conn:
+            rows = await conn.fetch(
+                """SELECT uuid, name, created_at FROM project_controls
+                   WHERE project_uuid = $1 ORDER BY created_at, uuid""",
+                project_uuid,
+            )
+        return [{**dict(row), "uuid": str(row["uuid"])} for row in rows]
+
+    async def control_exists(self, project_uuid, control_uuid) -> bool:
+        """Whether the control belongs to the project."""
+        async with get_db() as conn:
+            return bool(await conn.fetchval(
+                "SELECT 1 FROM project_controls WHERE project_uuid = $1 AND uuid = $2",
+                project_uuid, control_uuid,
+            ))
+
+    async def add_control(self, uuid, project_uuid, name: str) -> Optional[dict]:
+        """Create a control; None if the project already has one with that name."""
+        try:
+            async with get_db() as conn:
+                row = await conn.fetchrow(
+                    """INSERT INTO project_controls (uuid, project_uuid, name)
+                       VALUES ($1, $2, $3) RETURNING uuid, name, created_at""",
+                    uuid, project_uuid, name,
+                )
+        except asyncpg.UniqueViolationError:
+            return None
+        return {**dict(row), "uuid": str(row["uuid"])}
+
+    async def rename_control(self, project_uuid, control_uuid, name: str) -> Optional[dict]:
+        """
+        Rename a control. Returns it, None if it is not the project's.
+
+        Raises:
+            asyncpg.UniqueViolationError: If another control has that name.
+        """
+        async with get_db() as conn:
+            row = await conn.fetchrow(
+                """UPDATE project_controls SET name = $3
+                   WHERE project_uuid = $1 AND uuid = $2
+                   RETURNING uuid, name, created_at""",
+                project_uuid, control_uuid, name,
+            )
+        return {**dict(row), "uuid": str(row["uuid"])} if row else None
+
+    async def delete_control(self, project_uuid, control_uuid) -> bool:
+        """Delete a control; its audios stay in the project, without a control."""
+        async with get_db() as conn:
+            result = await conn.execute(
+                "DELETE FROM project_controls WHERE project_uuid = $1 AND uuid = $2",
+                project_uuid, control_uuid,
+            )
+        return result.endswith(" 1")
+
+    async def set_job_control(self, project_uuid, job_uuid, control_uuid) -> bool:
+        """Move an audio of the project to a control (None: to none)."""
+        async with get_db() as conn:
+            result = await conn.execute(
+                "UPDATE jobs SET control_uuid = $3 WHERE project_uuid = $1 AND uuid = $2",
+                project_uuid, job_uuid, control_uuid,
+            )
+        return result.endswith(" 1")
 
     async def delete_job(self, project_uuid: str, job_uuid: str) -> bool:
         """

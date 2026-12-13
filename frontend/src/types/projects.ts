@@ -49,6 +49,8 @@ export interface ProjectAudio {
   created_at: string;
   /** When its transcription was marked as concluded (null: not concluded). */
   concluded_at?: string | null;
+  /** The project control (sub-group) it is in; null: none. */
+  control_uuid?: string | null;
   /** From its call record (TranslatedPRI.xml): who called whom, when; null without one. */
   call?: {
     caller: string | null;
@@ -59,8 +61,16 @@ export interface ProjectAudio {
   } | null;
 }
 
+/** A control: a sub-group of a project's audios. */
+export interface ProjectControl {
+  uuid: string;
+  name: string;
+  created_at: string;
+}
+
 export interface ProjectDetail extends Project {
   audios: ProjectAudio[];
+  controls?: ProjectControl[];
 }
 
 export interface ProjectDetails {

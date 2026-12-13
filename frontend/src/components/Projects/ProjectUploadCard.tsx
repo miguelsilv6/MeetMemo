@@ -9,7 +9,7 @@ import { getPublicConfig, uploadCallRecord } from '../../services/api';
 import { uploadProjectAudios } from '../../services/projectsApi';
 import { exceedsUploadLimit } from '../../utils/uploadLimit';
 import { droppedFiles, findProducts } from '../../utils/productFolders';
-import type { UploadResult } from '../../types/projects';
+import type { ProjectControl, UploadResult } from '../../types/projects';
 
 export const AUDIO_ACCEPT = '.mp3,.wav,.m4a,.webm,.ogg,.flac,.aac';
 const AUDIO_EXTENSIONS = AUDIO_ACCEPT.split(',');
@@ -20,6 +20,8 @@ interface ProjectUploadCardProps {
   onUploaded: () => void;
   /** Tokens left (1 token = 1 transcription); null when unknown. */
   tokenBalance?: number | null;
+  /** The project's controls; the audios can go into one of them. */
+  controls?: ProjectControl[];
 }
 
 /** A file to send, with the TranslatedPRI.xml of its product folder when chosen as a folder. */
@@ -44,12 +46,16 @@ export default function ProjectUploadCard({
   projectUuid,
   onUploaded,
   tokenBalance = null,
+  controls = [],
 }: ProjectUploadCardProps) {
   const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const folderRef = useRef<HTMLInputElement | null>(null);
   const [language, setLanguage] = useState<string | null>(null);
   const [numSpeakers, setNumSpeakers] = useState<number | null>(null);
+  const [controlUuid, setControlUuid] = useState<string | null>(null);
+  // A control deleted meanwhile is no longer offered (nor sent).
+  const control = controls.some((c) => c.uuid === controlUuid) ? controlUuid : null;
   const [progress, setProgress] = useState<{ index: number; total: number; name: string } | null>(
     null
   );
@@ -86,7 +92,13 @@ export default function ProjectUploadCard({
         collected.push({ file_name: file.name, status: 'rejected', detail: 'size' });
       } else {
         try {
-          const results = await uploadProjectAudios(projectUuid, [file], language, numSpeakers);
+          const results = await uploadProjectAudios(
+            projectUuid,
+            [file],
+            language,
+            numSpeakers,
+            control
+          );
           collected.push(...(await withCallRecords(results, callRecord)));
           outOfTokens = results.some((r) => r.status === 'no_tokens');
           onUploaded();
@@ -203,6 +215,26 @@ export default function ProjectUploadCard({
             onChange={setNumSpeakers}
             disabled={busy}
           />
+          {controls.length > 0 && (
+            <Form.Group controlId="project-upload-control" className="project-upload-language">
+              <Form.Label className="small text-muted mb-1">
+                {t('projects.controls.uploadLabel')}
+              </Form.Label>
+              <Form.Select
+                size="sm"
+                value={control ?? ''}
+                disabled={busy}
+                onChange={(e) => setControlUuid(e.target.value || null)}
+              >
+                <option value="">{t('projects.controls.none')}</option>
+                {controls.map((c) => (
+                  <option key={c.uuid} value={c.uuid}>
+                    {c.name}
+                  </option>
+                ))}
+              </Form.Select>
+            </Form.Group>
+          )}
         </div>
 
         {noTokens && (

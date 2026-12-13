@@ -865,6 +865,24 @@
       "body_zero": "Eliminar o inquérito «{{name}}» e os seus {{count}} áudios, com todas as transcrições, resumos e traduções? Esta ação não pode ser desfeita.",
       "body_one": "Eliminar o inquérito «{{name}}» e o seu áudio, com todas as transcrições, resumos e traduções? Esta ação não pode ser desfeita.",
       "body_other": "Eliminar o inquérito «{{name}}» e os seus {{count}} áudios, com todas as transcrições, resumos e traduções? Esta ação não pode ser desfeita."
+    },
+    "controls": {
+      "title": "Controlos",
+      "hint": "Os controlos separam os áudios deste inquérito em subgrupos; dentro de cada um, os áudios ficam agrupados pela data de interceção.",
+      "name": "Nome do controlo",
+      "placeholder": "Novo controlo (ex.: alvo, número)",
+      "add": "Adicionar controlo",
+      "none": "Sem controlo",
+      "uploadLabel": "Controlo",
+      "audioCount_one": "{{count}} áudio",
+      "audioCount_other": "{{count}} áudios",
+      "renameNamed": "Mudar o nome de {{name}}",
+      "deleteNamed": "Eliminar {{name}}",
+      "deleteTitle": "Eliminar controlo",
+      "deleteBody": "Eliminar o controlo «{{name}}»? Os áudios não são eliminados: ficam no inquérito, sem controlo.",
+      "moveNamed": "Controlo de {{name}}",
+      "interceptedOn": "Intercetado em {{date}}",
+      "noDate": "Sem data de interceção"
     }
   },
   "auth": {

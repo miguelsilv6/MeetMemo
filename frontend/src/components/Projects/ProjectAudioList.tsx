@@ -1,7 +1,7 @@
-import { Badge, Button, ProgressBar } from '@govtechsg/sgds-react';
+import { Badge, Button, Form, ProgressBar } from '@govtechsg/sgds-react';
 import { FileText, Phone, RotateCcw, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { ProjectAudio } from '../../types/projects';
+import type { ProjectAudio, ProjectControl } from '../../types/projects';
 import DetectedLanguage from '../Common/DetectedLanguage';
 import SortOrderSelect from '../Common/SortOrderSelect';
 import { formatDateTime } from '../../utils/projectDates';
@@ -16,6 +16,25 @@ interface ProjectAudioListProps {
   onOpen: (audio: ProjectAudio) => void;
   onRetry: (audio: ProjectAudio) => void;
   onDelete: (audio: ProjectAudio) => void;
+  /** The project's controls: the list is grouped by them, and audios can be moved between them. */
+  controls?: ProjectControl[];
+  onMove?: (audio: ProjectAudio, controlUuid: string | null) => void;
+}
+
+interface AudioGroup {
+  key: string;
+  title: string | null;
+  audios: ProjectAudio[];
+}
+
+/** The day the call was intercepted, from its record ("17-11-2026 20:31:50"); null without one. */
+function interceptionDay(audio: ProjectAudio): string | null {
+  return audio.call?.start?.trim().split(/\s+/)[0] || null;
+}
+
+/** "dd-mm-yyyy" as "yyyy-mm-dd", so days sort as text. */
+function dayKey(day: string): string {
+  return day.split(/[-/.]/).reverse().join('-');
 }
 
 const STATUS_BADGE: Record<ProjectAudio['status'], string> = {
@@ -31,6 +50,8 @@ export default function ProjectAudioList({
   onOpen,
   onRetry,
   onDelete,
+  controls = [],
+  onMove,
 }: ProjectAudioListProps) {
   const { t, i18n } = useTranslation();
   // Import order (the queue's) unless the user chose otherwise.
@@ -40,6 +61,171 @@ export default function ProjectAudioList({
     return <p className="text-muted text-center py-4 mb-0">{t('projects.audios.empty')}</p>;
   }
 
+  const renderAudio = (audio: ProjectAudio) => (
+    <li key={audio.uuid} className="list-group-item project-audio-item" data-status={audio.status}>
+      <div className="project-audio-name">
+        {audio.status === 'completed' ? (
+          <Button
+            variant="link"
+            className="p-0 text-start"
+            onClick={() => onOpen(audio)}
+            title={t('projects.audios.open')}
+          >
+            {audio.file_name}
+          </Button>
+        ) : (
+          audio.file_name
+        )}
+        {audio.call && (
+          <small className="d-block text-muted" data-testid="audio-call">
+            <Phone size={12} className="me-1" />
+            {t('callRecord.listLine', {
+              caller: nationalNumber(audio.call.caller) ?? '?',
+              callee: nationalNumber(audio.call.callee) ?? '?',
+            })}
+            {audio.call.start && ` · ${audio.call.start}`}
+            {audio.call.duration_seconds !== null &&
+              ` · ${formatCallDuration(audio.call.duration_seconds)}`}
+          </small>
+        )}
+      </div>
+      <div className="project-audio-product small" data-testid="audio-product">
+        <span className="project-audio-label">{t('projects.audios.columns.product')}: </span>
+        {audio.call?.target_product_number ?? '—'}
+      </div>
+      <div className="project-audio-date small">
+        <span className="project-audio-label">{t('projects.audios.columns.imported')}: </span>
+        {formatDateTime(audio.created_at, i18n.language)}
+      </div>
+      <div className="project-audio-language small" data-testid="audio-language">
+        <span className="project-audio-label">{t('projects.audios.columns.language')}: </span>
+        <DetectedLanguage
+          language={audio.detected_language}
+          probability={audio.language_probability}
+          ready={audio.status === 'completed'}
+        />
+      </div>
+      <div className="project-audio-status">
+        <Badge bg={STATUS_BADGE[audio.status]}>
+          {audio.status === 'queued' && audio.queue_position
+            ? t('projects.audios.queuedAt', { position: audio.queue_position })
+            : audio.status === 'processing'
+              ? t('projects.audios.processingAt', { progress: audio.progress })
+              : t(`projects.audios.statuses.${audio.status}`)}
+        </Badge>
+        {audio.concluded_at && (
+          <Badge bg="success" className="ms-1" data-testid="audio-concluded">
+            {t('concluded.badge')}
+          </Badge>
+        )}
+        {audio.status === 'processing' && (
+          <ProgressBar
+            now={audio.progress}
+            className="mt-1 project-audio-progress"
+            aria-label={t('projects.audios.progress', { progress: audio.progress })}
+          />
+        )}
+        {(audio.status === 'processing' || audio.status === 'queued') && (
+          <EtaText seconds={audio.eta_seconds} at={audio.eta_at} className="mt-1" />
+        )}
+        {audio.status === 'error' && audio.error_message && (
+          <small className="d-block text-danger mt-1">{audio.error_message}</small>
+        )}
+      </div>
+      <div className="project-audio-actions">
+        {audio.status === 'completed' && (
+          <Button variant="outline-primary" size="sm" onClick={() => onOpen(audio)}>
+            <FileText size={14} className="me-1" />
+            {t('projects.audios.open')}
+          </Button>
+        )}
+        {audio.status === 'error' && (
+          <Button variant="outline-secondary" size="sm" onClick={() => onRetry(audio)}>
+            <RotateCcw size={14} className="me-1" />
+            {t('projects.audios.retry')}
+          </Button>
+        )}
+        {onMove && controls.length > 0 && (
+          <Form.Select
+            size="sm"
+            className="project-audio-control-select"
+            value={audio.control_uuid ?? ''}
+            aria-label={t('projects.controls.moveNamed', { name: audio.file_name })}
+            onChange={(e) => onMove(audio, e.target.value || null)}
+          >
+            <option value="">{t('projects.controls.none')}</option>
+            {controls.map((c) => (
+              <option key={c.uuid} value={c.uuid}>
+                {c.name}
+              </option>
+            ))}
+          </Form.Select>
+        )}
+        <Button
+          variant="link"
+          size="sm"
+          className="text-danger"
+          onClick={() => onDelete(audio)}
+          title={t('projects.audios.delete')}
+          aria-label={t('projects.audios.deleteNamed', { name: audio.file_name })}
+        >
+          <Trash2 size={16} />
+        </Button>
+      </div>
+    </li>
+  );
+
+  // By control (when the project has any), then by the day each call was intercepted.
+  const sorted = sortByDate(audios, order);
+  const known = new Set(controls.map((c) => c.uuid));
+  const groups: AudioGroup[] = controls.length
+    ? [
+        ...controls.map((c) => ({
+          key: c.uuid,
+          title: c.name,
+          audios: sorted.filter((a) => a.control_uuid === c.uuid),
+        })),
+        {
+          key: 'none',
+          title: t('projects.controls.none'),
+          audios: sorted.filter((a) => !a.control_uuid || !known.has(a.control_uuid)),
+        },
+      ].filter((g) => g.audios.length > 0)
+    : [{ key: 'all', title: null, audios: sorted }];
+  const byDay = audios.some((a) => interceptionDay(a));
+  const days = (list: ProjectAudio[]) => {
+    const keys = [...new Set(list.map((a) => interceptionDay(a)))].sort((a, b) => {
+      if (!a || !b) return (a ? 0 : 1) - (b ? 0 : 1);
+      const cmp = dayKey(a).localeCompare(dayKey(b));
+      return order === 'newest' ? -cmp : cmp;
+    });
+    return keys.map((day) => ({ day, audios: list.filter((a) => interceptionDay(a) === day) }));
+  };
+
+  let first = true;
+  const list = (key: string, items: ProjectAudio[]) => {
+    const withHeader = first;
+    first = false;
+    return (
+      <ul key={key} className="list-group list-group-flush project-audio-list">
+        {withHeader && (
+          <li
+            className="list-group-item project-audio-item project-audio-header"
+            aria-hidden="true"
+          >
+            <div className="project-audio-name">{t('projects.audios.columns.audio')}</div>
+            <div className="project-audio-product">{t('projects.audios.columns.product')}</div>
+            <div className="project-audio-date">{t('projects.audios.columns.imported')}</div>
+            <div className="project-audio-language">{t('projects.audios.columns.language')}</div>
+            <div className="project-audio-status">{t('projects.audios.columns.status')}</div>
+            <div className="project-audio-actions" />
+          </li>
+        )}
+        {items.map(renderAudio)}
+      </ul>
+    );
+  };
+
   return (
     <>
       {audios.length > 1 && (
@@ -47,117 +233,27 @@ export default function ProjectAudioList({
           <SortOrderSelect id="project-audios-sort" value={order} onChange={setOrder} />
         </div>
       )}
-      <ul className="list-group list-group-flush project-audio-list">
-        <li className="list-group-item project-audio-item project-audio-header" aria-hidden="true">
-          <div className="project-audio-name">{t('projects.audios.columns.audio')}</div>
-          <div className="project-audio-product">{t('projects.audios.columns.product')}</div>
-          <div className="project-audio-date">{t('projects.audios.columns.imported')}</div>
-          <div className="project-audio-language">{t('projects.audios.columns.language')}</div>
-          <div className="project-audio-status">{t('projects.audios.columns.status')}</div>
-          <div className="project-audio-actions" />
-        </li>
-        {sortByDate(audios, order).map((audio) => (
-          <li
-            key={audio.uuid}
-            className="list-group-item project-audio-item"
-            data-status={audio.status}
-          >
-            <div className="project-audio-name">
-              {audio.status === 'completed' ? (
-                <Button
-                  variant="link"
-                  className="p-0 text-start"
-                  onClick={() => onOpen(audio)}
-                  title={t('projects.audios.open')}
-                >
-                  {audio.file_name}
-                </Button>
-              ) : (
-                audio.file_name
-              )}
-              {audio.call && (
-                <small className="d-block text-muted" data-testid="audio-call">
-                  <Phone size={12} className="me-1" />
-                  {t('callRecord.listLine', {
-                    caller: nationalNumber(audio.call.caller) ?? '?',
-                    callee: nationalNumber(audio.call.callee) ?? '?',
-                  })}
-                  {audio.call.start && ` · ${audio.call.start}`}
-                  {audio.call.duration_seconds !== null &&
-                    ` · ${formatCallDuration(audio.call.duration_seconds)}`}
-                </small>
-              )}
-            </div>
-            <div className="project-audio-product small" data-testid="audio-product">
-              <span className="project-audio-label">{t('projects.audios.columns.product')}: </span>
-              {audio.call?.target_product_number ?? '—'}
-            </div>
-            <div className="project-audio-date small">
-              <span className="project-audio-label">{t('projects.audios.columns.imported')}: </span>
-              {formatDateTime(audio.created_at, i18n.language)}
-            </div>
-            <div className="project-audio-language small" data-testid="audio-language">
-              <span className="project-audio-label">{t('projects.audios.columns.language')}: </span>
-              <DetectedLanguage
-                language={audio.detected_language}
-                probability={audio.language_probability}
-                ready={audio.status === 'completed'}
-              />
-            </div>
-            <div className="project-audio-status">
-              <Badge bg={STATUS_BADGE[audio.status]}>
-                {audio.status === 'queued' && audio.queue_position
-                  ? t('projects.audios.queuedAt', { position: audio.queue_position })
-                  : audio.status === 'processing'
-                    ? t('projects.audios.processingAt', { progress: audio.progress })
-                    : t(`projects.audios.statuses.${audio.status}`)}
-              </Badge>
-              {audio.concluded_at && (
-                <Badge bg="success" className="ms-1" data-testid="audio-concluded">
-                  {t('concluded.badge')}
-                </Badge>
-              )}
-              {audio.status === 'processing' && (
-                <ProgressBar
-                  now={audio.progress}
-                  className="mt-1 project-audio-progress"
-                  aria-label={t('projects.audios.progress', { progress: audio.progress })}
-                />
-              )}
-              {(audio.status === 'processing' || audio.status === 'queued') && (
-                <EtaText seconds={audio.eta_seconds} at={audio.eta_at} className="mt-1" />
-              )}
-              {audio.status === 'error' && audio.error_message && (
-                <small className="d-block text-danger mt-1">{audio.error_message}</small>
-              )}
-            </div>
-            <div className="project-audio-actions">
-              {audio.status === 'completed' && (
-                <Button variant="outline-primary" size="sm" onClick={() => onOpen(audio)}>
-                  <FileText size={14} className="me-1" />
-                  {t('projects.audios.open')}
-                </Button>
-              )}
-              {audio.status === 'error' && (
-                <Button variant="outline-secondary" size="sm" onClick={() => onRetry(audio)}>
-                  <RotateCcw size={14} className="me-1" />
-                  {t('projects.audios.retry')}
-                </Button>
-              )}
-              <Button
-                variant="link"
-                size="sm"
-                className="text-danger"
-                onClick={() => onDelete(audio)}
-                title={t('projects.audios.delete')}
-                aria-label={t('projects.audios.deleteNamed', { name: audio.file_name })}
-              >
-                <Trash2 size={16} />
-              </Button>
-            </div>
-          </li>
-        ))}
-      </ul>
+      {groups.map((group) => (
+        <section key={group.key} data-testid="audio-group">
+          {group.title && (
+            <h6 className="project-audio-group px-3 pt-3 mb-1">
+              {group.title} <small className="text-muted fw-normal">({group.audios.length})</small>
+            </h6>
+          )}
+          {byDay
+            ? days(group.audios).map(({ day, audios: dayAudios }) => (
+                <div key={day ?? 'none'}>
+                  <div className="project-audio-day small text-muted px-3 pt-2 pb-1">
+                    {day
+                      ? t('projects.controls.interceptedOn', { date: day })
+                      : t('projects.controls.noDate')}
+                  </div>
+                  {list(`${group.key}-${day ?? 'none'}`, dayAudios)}
+                </div>
+              ))
+            : list(group.key, group.audios)}
+        </section>
+      ))}
     </>
   );
 }

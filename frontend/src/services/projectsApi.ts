@@ -3,6 +3,7 @@
 import { apiCall } from './api';
 import type {
   Project,
+  ProjectControl,
   ProjectDetail,
   ProjectDetails,
   ProjectListResponse,
@@ -44,12 +45,14 @@ export async function uploadProjectAudios(
   uuid: string,
   files: File[],
   language: string | null,
-  numSpeakers: number | null = null
+  numSpeakers: number | null = null,
+  controlUuid: string | null = null
 ): Promise<UploadResult[]> {
   const formData = new FormData();
   files.forEach((file) => formData.append('files', file));
   if (language) formData.append('language', language);
   if (numSpeakers) formData.append('num_speakers', String(numSpeakers));
+  if (controlUuid) formData.append('control_uuid', controlUuid);
   const response = await apiCall<{ results: UploadResult[] }>(`/projects/${uuid}/audios`, {
     method: 'POST',
     body: formData,
@@ -74,5 +77,42 @@ export async function setProjectNeverExpires(
     method: 'PUT',
     headers: JSON_HEADERS,
     body: JSON.stringify({ never_expires: neverExpires }),
+  });
+}
+
+export async function createProjectControl(uuid: string, name: string): Promise<ProjectControl> {
+  return apiCall<ProjectControl>(`/projects/${uuid}/controls`, {
+    method: 'POST',
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ name }),
+  });
+}
+
+export async function renameProjectControl(
+  uuid: string,
+  controlUuid: string,
+  name: string
+): Promise<ProjectControl> {
+  return apiCall<ProjectControl>(`/projects/${uuid}/controls/${controlUuid}`, {
+    method: 'PATCH',
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ name }),
+  });
+}
+
+export async function deleteProjectControl(uuid: string, controlUuid: string): Promise<void> {
+  await apiCall<void>(`/projects/${uuid}/controls/${controlUuid}`, { method: 'DELETE' });
+}
+
+/** Move an audio to one of the project's controls (null: to none). */
+export async function setProjectAudioControl(
+  uuid: string,
+  audioUuid: string,
+  controlUuid: string | null
+): Promise<void> {
+  await apiCall<void>(`/projects/${uuid}/audios/${audioUuid}/control`, {
+    method: 'PUT',
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ control_uuid: controlUuid }),
   });
 }
