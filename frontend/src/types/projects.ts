@@ -15,6 +15,8 @@ export interface ProjectSummary extends Project {
   owner?: string | null;
   audio_count: number;
   completed_count: number;
+  /** Audios whose transcription was marked as concluded. */
+  concluded_count?: number;
   error_count: number;
 }
 

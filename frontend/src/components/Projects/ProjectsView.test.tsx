@@ -50,6 +50,22 @@ describe('ProjectsView', () => {
     expect(onOpen).toHaveBeenCalledWith('p1');
   });
 
+  it('marks with a green check a project whose transcriptions are all concluded', async () => {
+    vi.mocked(projectsApi.listProjects).mockResolvedValue({
+      projects: [
+        { ...project, concluded_count: 3 },
+        { ...project, uuid: 'p2', name: 'Inquiry 13', concluded_count: 4 },
+      ],
+      retention_days: 7,
+    });
+    render(<ProjectsView onOpenProject={vi.fn()} />);
+    await screen.findByText('Inquiry 13');
+    const checks = screen.getAllByTestId('project-concluded');
+    expect(checks).toHaveLength(1);
+    expect(checks[0].closest('button')).toHaveTextContent('Inquiry 13');
+    expect(checks[0]).toHaveAccessibleName(/Inquérito concluído/);
+  });
+
   it('creates a project and opens it', async () => {
     vi.mocked(projectsApi.createProject).mockResolvedValue({ ...project, uuid: 'new' });
     const onOpen = vi.fn();

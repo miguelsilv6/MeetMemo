@@ -69,7 +69,9 @@ class ProjectRepository:
                           COUNT(j.uuid) FILTER (WHERE j.workflow_state = 'completed')
                               AS completed_count,
                           COUNT(j.uuid) FILTER (WHERE j.workflow_state = 'error')
-                              AS error_count
+                              AS error_count,
+                          COUNT(j.uuid) FILTER (WHERE j.concluded_at IS NOT NULL)
+                              AS concluded_count
                    FROM projects p
                    LEFT JOIN jobs j ON j.project_uuid = p.uuid
                    LEFT JOIN users u ON u.uuid = p.user_uuid

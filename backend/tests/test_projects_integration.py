@@ -249,6 +249,11 @@ def test_projects_against_real_postgres(monkeypatch, tmp_path):
         assert (listing["audio_count"], listing["completed_count"], listing["error_count"]) == (
             2, 2, 0
         )
+        # Concluded only when its transcription is marked so (the green check needs all).
+        assert listing["concluded_count"] == 0
+        run(JobRepository().set_concluded(first, "ana"))
+        listing = client.get("/api/v1/projects").json()["projects"][0]
+        assert listing["concluded_count"] == 1
 
         # --- A restart mid-step resumes before that step ---------------------------
         run(database.update_workflow_state(second, "diarizing", 40))

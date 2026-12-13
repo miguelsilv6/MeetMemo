@@ -177,6 +177,14 @@ describe('AudioWaveform', () => {
       expect(props.onSeek).toHaveBeenCalledWith(10);
     });
 
+    it('keeps the drawn canvas when the first marker is added', () => {
+      const { rerender, props } = renderWaveform();
+      const canvas = screen.getByRole('slider');
+      rerender(<AudioWaveform {...props} markers={[{ id: 1, time: 10, label: '0:10' }]} />);
+      // The same element: a new one would be blank until something redrew it.
+      expect(screen.getByRole('slider')).toBe(canvas);
+    });
+
     it('only draws the markers inside a zoomed view, placed within it', () => {
       renderWaveform({ markers, duration: 100, viewStart: 50, viewEnd: 75 });
       expect(screen.queryByRole('button', { name: '0:10 · morada' })).not.toBeInTheDocument();

@@ -48,7 +48,16 @@ export default function CuePointList({
 
   return (
     <div className="cue-point-list" data-testid="cue-point-list">
-      <div className="d-flex align-items-center justify-content-between">
+      <div className="d-flex align-items-center gap-2">
+        <Button
+          variant="outline-secondary"
+          size="sm"
+          onClick={onAdd}
+          title={t('cuePoints.addHint')}
+        >
+          <Bookmark size={14} className="me-1" />
+          {t('cuePoints.add')}
+        </Button>
         <div className="d-flex align-items-center gap-1">
           <h6 className="mb-0 small fw-semibold">
             {t('cuePoints.title', { count: cuePoints.length })}
@@ -66,15 +75,6 @@ export default function CuePointList({
             <CircleQuestionMark size={14} />
           </Button>
         </div>
-        <Button
-          variant="outline-secondary"
-          size="sm"
-          onClick={onAdd}
-          title={t('cuePoints.addHint')}
-        >
-          <Bookmark size={14} className="me-1" />
-          {t('cuePoints.add')}
-        </Button>
       </div>
       {error && (
         <Alert show variant="danger" className="py-1 px-2 mt-2 mb-0 small">
