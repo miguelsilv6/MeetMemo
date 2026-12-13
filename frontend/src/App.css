@@ -1610,6 +1610,39 @@ button.kanban-add-column:hover {
   background: var(--mm-surface);
 }
 
+.login-form {
+  --mm-glyph: #000080; /* navy words */
+}
+
+[data-theme='dark'] .login-form {
+  --mm-glyph: #6f86d6; /* pure navy vanishes on the dark surface */
+}
+
+.login-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px;
+  margin: -24px;
+  border-radius: 12px;
+  /* the words show faintly through, but never under the labels */
+  background: color-mix(in srgb, var(--mm-surface) 88%, transparent);
+}
+
+.glyph-background {
+  position: relative;
+  isolation: isolate;
+}
+
+.glyph-background-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+
 .login-form h1 {
   font-size: 24px;
   font-weight: 600;
