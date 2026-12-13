@@ -37,7 +37,7 @@ describe('ProjectsView', () => {
     render(<ProjectsView onOpenProject={onOpen} />);
 
     expect(await screen.findByText('Inquiry 12')).toBeInTheDocument();
-    expect(screen.getByText('3 de 4 áudios concluídos')).toBeInTheDocument();
+    expect(screen.getByText('3 de 4 áudios transcritos')).toBeInTheDocument();
     expect(screen.getByText('1 com erro')).toBeInTheDocument();
     expect(screen.getByText('Expira em 5 dias')).toBeInTheDocument();
     expect(
