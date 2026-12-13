@@ -670,7 +670,7 @@ async def upload_docx_template(
     """Use this Word document (.docx) as the template of the transcript export."""
     content = await file.read(MAX_TEMPLATE_BYTES + 1)
     try:
-        check_template(content)
+        content = check_template(content)  # a .dotx is kept as the .docx it holds
     except TemplateError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
     # Only the name, not a path the browser may send.

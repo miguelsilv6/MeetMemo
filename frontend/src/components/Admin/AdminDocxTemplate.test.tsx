@@ -36,6 +36,18 @@ describe('AdminDocxTemplate', () => {
     expect(writeText).toHaveBeenCalledWith('{{caller_imei}}');
   });
 
+  it('copies over plain HTTP too, where there is no Clipboard API', async () => {
+    vi.mocked(adminApi.getDocxTemplate).mockResolvedValue({ template: null, markers: MARKERS });
+    Object.assign(navigator, { clipboard: undefined });
+    const execCommand = vi.fn().mockReturnValue(true);
+    Object.assign(document, { execCommand });
+    render(<AdminDocxTemplate active onUnauthorized={vi.fn()} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Copy {{titulo}}' }));
+    expect(await screen.findByText('Copied')).toBeInTheDocument();
+    expect(execCommand).toHaveBeenCalledWith('copy');
+  });
+
   it('imports a template and goes back to the built-in layout', async () => {
     vi.mocked(adminApi.getDocxTemplate).mockResolvedValue({ template: null, markers: MARKERS });
     vi.mocked(adminApi.uploadDocxTemplate).mockResolvedValue({

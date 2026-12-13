@@ -123,9 +123,12 @@ def test_markers_in_tables_and_the_header_are_filled():
         cell.text = "{{transcricao}}"
         document.sections[0].header.paragraphs[0].text = "Processo — {{titulo}}"
 
-    document = _fill(build)
+    document = _fill(build, call=None)
     cell = document.tables[0].cell(0, 0)
     assert [p.text for p in cell.paragraphs] == ["Speaker 1: Olá", "Speaker 2: Boa tarde", ""]
+    # With a call, its data goes before the transcript, in the same cell.
+    cell = _fill(build).tables[0].cell(0, 0)
+    assert cell.paragraphs[0].text == "Dados da chamada" and len(cell.tables) == 1
     assert document.sections[0].header.paragraphs[0].text == "Processo — escuta.wav"
 
 
@@ -141,3 +144,65 @@ def test_only_word_documents_are_accepted():
     for content in (b"not a zip", b"PK\x03\x04broken", b"x" * (10 * 1024 * 1024 + 1)):
         with pytest.raises(TemplateError):
             check_template(content)
+
+
+def test_markers_in_hyperlinks_content_controls_and_tracked_changes_are_found():
+    from docx.oxml import parse_xml  # pylint: disable=import-outside-toplevel
+
+    w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+
+    def build(document):
+        p = document.add_paragraph("Título: ")
+        p._p.append(parse_xml(f'<w:sdt {w}><w:sdtContent><w:r><w:t>{{{{titulo}}}}</w:t></w:r>'
+                              '</w:sdtContent></w:sdt>'))
+        p = document.add_paragraph()
+        p._p.append(parse_xml(f'<w:ins {w} w:id="1" w:author="a"><w:r><w:t>{{{{transcricao}}}}'
+                              '</w:t></w:r></w:ins>'))
+
+    texts = [p.text for p in _fill(build, call=None).paragraphs]
+    assert texts[0] == "Título: " and texts[1:] == ["Speaker 1: Olá", "Speaker 2: Boa tarde"]
+    assert "escuta.wav" in _fill(build, call=None).element.body.xml
+
+
+def test_transcript_lines_keep_the_marker_line_alignment_and_indent():
+    from docx.enum.text import WD_ALIGN_PARAGRAPH  # pylint: disable=import-outside-toplevel
+    from docx.shared import Cm  # pylint: disable=import-outside-toplevel
+
+    def build(document):
+        p = document.add_paragraph("{{transcricao}}")
+        p.alignment, p.paragraph_format.left_indent = WD_ALIGN_PARAGRAPH.JUSTIFY, Cm(1)
+
+    indent = Document(BytesIO(_template(build))).paragraphs[0].paragraph_format.left_indent  # Cm(1), as Word rounds it
+    for p in _fill(build, call=None).paragraphs:
+        assert (p.alignment, p.paragraph_format.left_indent) == (WD_ALIGN_PARAGRAPH.JUSTIFY, indent)
+
+
+def test_control_characters_do_not_break_the_export():
+    transcript = [{"speaker": "Ana\x0b", "text": "linha\x0bcolada\x00"}]
+    call = {"caller": "9120\x0c52349"}
+    filled = fill_template(_template(lambda d: d.add_paragraph("{{transcricao}} {{caller}}")),
+                           "a\x01.wav", "hoje", transcript, call)
+    assert "Ana: linhacolada" in [p.text for p in Document(filled).paragraphs]
+    built_in = generate_transcript_docx("a\x01.wav", transcript, generated_on="hoje",
+                                        settings=SimpleNamespace(), call_record=call)
+    assert "Ana: linhacolada" in [p.text for p in Document(built_in).paragraphs]
+
+
+def test_a_word_template_dotx_is_kept_as_a_document():
+    import zipfile  # pylint: disable=import-outside-toplevel
+
+    docx = _template(lambda d: d.add_paragraph("Modelo {{titulo}}"))
+    dotx = BytesIO()
+    with zipfile.ZipFile(BytesIO(docx)) as src, zipfile.ZipFile(dotx, "w") as dst:
+        for item in src.infolist():
+            data = src.read(item)
+            if item.filename == "[Content_Types].xml":
+                data = data.replace(b"document.main+xml", b"template.main+xml")
+            dst.writestr(item, data)
+    with pytest.raises(ValueError):
+        Document(BytesIO(dotx.getvalue()))  # what python-docx makes of a .dotx
+
+    content = check_template(dotx.getvalue())
+    filled = fill_template(content, "escuta.wav", "hoje", TRANSCRIPT)
+    assert [p.text for p in Document(filled).paragraphs] == ["Modelo escuta.wav"]
+    assert check_template(docx) == docx

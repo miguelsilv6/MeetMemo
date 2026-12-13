@@ -751,7 +751,7 @@
       "remove": "Use the built-in layout",
       "uploaded": "Template imported. The next Word transcript exports use it.",
       "removed": "Template removed. The transcript is exported in the built-in layout again.",
-      "fileHint": "Create the document in Word with the header, footer, logo and styles you want, and type the markers where the data should go. .docx files only, up to 10 MB. Importing and removing are recorded in the audit trail.",
+      "fileHint": "Create the document in Word with the header, footer, logo and styles you want, and type the markers where the data should go. .docx files or Word templates (.dotx), up to 10 MB. Importing and removing are recorded in the audit trail.",
       "markersTitle": "Markers",
       "markersHint": "Copy a marker and paste it in Word. The value takes the marker's formatting (font, size, colour). {{transcript}} and {{table}} must be alone on their line. The other markers also work in tables, the header and the footer. A field the call does not have is left empty. If the call has data and the template uses none of these markers, the export adds the “Dados da chamada” section before the transcript (or at the end, without {{transcript}}).",
       "marker": "Marker",

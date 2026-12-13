@@ -15,6 +15,11 @@ const PREVIEW_LENGTH = 80;
 function formatValue(value: unknown): string {
   if (value === null || value === undefined) return '—';
   if (Array.isArray(value)) return value.join(' · ');
+  // An event's details (e.g. the template's name and hash).
+  if (typeof value === 'object')
+    return Object.entries(value)
+      .map(([field, detail]) => `${field}: ${formatValue(detail)}`)
+      .join(' · ');
   return String(value);
 }
 
@@ -35,8 +40,8 @@ export default function AdminAuditLog({ entries, loading, onRefresh }: AdminAudi
   const settingLabel = (key: string) =>
     key === 'admin_password'
       ? t('admin.audit.passwordChanged')
-      : key.startsWith('user_') || key.startsWith('expiry_')
-        ? t(`admin.audit.events.${key}`, { defaultValue: key })
+      : i18n.exists(`admin.audit.events.${key}`)
+        ? t(`admin.audit.events.${key}`)
         : t(`admin.settings.fields.${key}.label`, { defaultValue: key });
 
   return (

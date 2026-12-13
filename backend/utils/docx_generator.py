@@ -14,7 +14,7 @@ from docx.shared import RGBColor
 
 from utils.call_record_text import TITLE as CALL_RECORD_TITLE
 from utils.call_record_text import call_record_lines
-from utils.docx_template import fill_template
+from utils.docx_template import fill_template, xml_safe
 from utils.formatters import format_speaker_name
 
 
@@ -64,7 +64,7 @@ def generate_transcript_docx(
 
     document = Document()
 
-    document.add_heading(meeting_title or 'MeetMemo Meeting Transcript', level=1)
+    document.add_heading(xml_safe(meeting_title or 'MeetMemo Meeting Transcript'), level=1)
 
     subtitle = document.add_paragraph()
     subtitle_run = subtitle.add_run(f"Generated on {generated_on}")
@@ -79,15 +79,15 @@ def generate_transcript_docx(
         for label, value in lines:
             label_cell, value_cell = table.add_row().cells
             label_cell.paragraphs[0].add_run(label).bold = True
-            value_cell.text = value
+            value_cell.text = xml_safe(value)
         document.add_paragraph()
 
     for entry in transcript_data:
-        text = (entry.get('text') or '').strip()
+        text = xml_safe(entry.get('text') or '').strip()
         if not text:
             continue
 
-        speaker = format_speaker_name(entry.get('speaker', 'Unknown Speaker'))
+        speaker = xml_safe(format_speaker_name(entry.get('speaker', 'Unknown Speaker')))
         paragraph = document.add_paragraph()
         speaker_run = paragraph.add_run(f"{speaker}: ")
         speaker_run.bold = True

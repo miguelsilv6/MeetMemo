@@ -22,6 +22,21 @@ interface AdminDocxTemplateProps {
 const BLOCKS = new Set(['transcricao', 'dados_chamada']);
 const marker = (name: string) => `{{${name}}}`;
 
+/** The Clipboard API only exists on HTTPS (or localhost); over plain HTTP, the old way. */
+async function copyText(text: string) {
+  if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text);
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.setAttribute('readonly', '');
+  area.style.position = 'fixed';
+  area.style.opacity = '0';
+  document.body.appendChild(area);
+  area.select();
+  const copied = document.execCommand('copy');
+  area.remove();
+  if (!copied) throw new Error('copy refused');
+}
+
 /** The markers to type in a Word template, and the template the transcript export uses. */
 export default function AdminDocxTemplate({
   active,
@@ -73,7 +88,7 @@ export default function AdminDocxTemplate({
 
   const copy = async (name: string) => {
     try {
-      await navigator.clipboard.writeText(marker(name));
+      await copyText(marker(name));
       setCopied(name);
     } catch {
       setError(t('admin.template.copyFailed'));
@@ -118,7 +133,7 @@ export default function AdminDocxTemplate({
           <input
             ref={fileInput}
             type="file"
-            accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            accept=".docx,.dotx"
             className="d-none"
             aria-label={t('admin.template.choose')}
             onChange={(e) => upload(e.target.files?.[0])}
