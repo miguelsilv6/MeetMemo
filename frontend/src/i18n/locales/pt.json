@@ -799,9 +799,9 @@
       "title": "Inquéritos ativos",
       "empty": "Ainda não há inquéritos.",
       "created": "Criado em {{date}}",
-      "progress_zero": "{{done}} de {{count}} áudios concluídos",
-      "progress_one": "{{done}} de {{count}} áudio concluído",
-      "progress_other": "{{done}} de {{count}} áudios concluídos",
+      "progress_zero": "{{done}} de {{count}} áudios transcritos",
+      "progress_one": "{{done}} de {{count}} áudio transcrito",
+      "progress_other": "{{done}} de {{count}} áudios transcritos",
       "errors_zero": "{{count}} com erro",
       "errors_one": "{{count}} com erro",
       "errors_other": "{{count}} com erro",
@@ -840,8 +840,14 @@
       "statuses": {
         "queued": "Em fila",
         "processing": "A processar",
-        "completed": "Concluído",
+        "completed": "Transcrita",
+        "concluded": "Concluída",
         "error": "Erro"
+      },
+      "filter": {
+        "label": "Estado",
+        "all": "Todos",
+        "none": "Nenhum áudio neste estado."
       },
       "queuedAt": "Em fila (n.º {{position}})",
       "processingAt": "A processar · {{progress}}%",
@@ -1179,7 +1185,6 @@
     "done": "Concluída",
     "markTitle": "Marca esta transcrição como concluída. Podes anular a qualquer momento.",
     "doneTitle": "Concluída em {{when}}, por {{who}}. Clica para anular.",
-    "failed": "Não foi possível guardar: {{reason}}",
-    "badge": "Concluída"
+    "failed": "Não foi possível guardar: {{reason}}"
   }
 }

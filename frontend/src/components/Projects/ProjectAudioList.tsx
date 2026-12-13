@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { DragEvent } from 'react';
-import { Badge, Button, ProgressBar } from '@govtechsg/sgds-react';
+import { Badge, Button, Form, ProgressBar } from '@govtechsg/sgds-react';
 import { FileText, GripVertical, Pencil, Phone, RotateCcw, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ProjectAudio, ProjectControl } from '../../types/projects';
@@ -43,12 +43,22 @@ function dayKey(day: string): string {
   return day.split(/[-/.]/).reverse().join('-');
 }
 
-const STATUS_BADGE: Record<ProjectAudio['status'], string> = {
+/** What the list shows: the job's status, or "concluded" once marked as such. */
+type AudioState = ProjectAudio['status'] | 'concluded';
+
+const STATES: AudioState[] = ['queued', 'processing', 'completed', 'concluded', 'error'];
+
+const STATUS_BADGE: Record<AudioState, string> = {
   queued: 'secondary',
   processing: 'info',
-  completed: 'success',
+  completed: 'primary',
+  concluded: 'success',
   error: 'danger',
 };
+
+function audioState(audio: ProjectAudio): AudioState {
+  return audio.status === 'completed' && audio.concluded_at ? 'concluded' : audio.status;
+}
 
 /** The project's audios with their import date, language, status and actions. */
 export default function ProjectAudioList({
@@ -65,6 +75,7 @@ export default function ProjectAudioList({
   const [order, setOrder] = useSortOrder(SORT_STORAGE_KEY, 'oldest');
   // The section an audio is being dragged over, highlighted as the drop target.
   const [dropTarget, setDropTarget] = useState<string | null>(null);
+  const [stateFilter, setStateFilter] = useState<AudioState | 'all'>('all');
 
   if (audios.length === 0) {
     return <p className="text-muted text-center py-4 mb-0">{t('projects.audios.empty')}</p>;
@@ -136,18 +147,13 @@ export default function ProjectAudioList({
         />
       </div>
       <div className="project-audio-status">
-        <Badge bg={STATUS_BADGE[audio.status]}>
+        <Badge bg={STATUS_BADGE[audioState(audio)]} data-testid="audio-state">
           {audio.status === 'queued' && audio.queue_position
             ? t('projects.audios.queuedAt', { position: audio.queue_position })
             : audio.status === 'processing'
               ? t('projects.audios.processingAt', { progress: audio.progress })
-              : t(`projects.audios.statuses.${audio.status}`)}
+              : t(`projects.audios.statuses.${audioState(audio)}`)}
         </Badge>
-        {audio.concluded_at && (
-          <Badge bg="success" className="ms-1" data-testid="audio-concluded">
-            {t('concluded.badge')}
-          </Badge>
-        )}
         {audio.status === 'processing' && (
           <ProgressBar
             now={audio.progress}
@@ -190,7 +196,9 @@ export default function ProjectAudioList({
   );
 
   // By control (when the project has any), then by the day each call was intercepted.
-  const sorted = sortByDate(audios, order);
+  const sorted = sortByDate(audios, order).filter(
+    (a) => stateFilter === 'all' || audioState(a) === stateFilter
+  );
   const known = new Set(controls.map((c) => c.uuid));
   const groups: AudioGroup[] = controls.length
     ? [
@@ -249,7 +257,29 @@ export default function ProjectAudioList({
   return (
     <>
       {audios.length > 1 && (
-        <div className="d-flex justify-content-end px-3 pt-3 pb-1">
+        <div className="d-flex flex-wrap justify-content-end gap-3 px-3 pt-3 pb-1">
+          <div className="d-flex align-items-center gap-2">
+            <Form.Label
+              htmlFor="project-audios-state"
+              className="mb-0 small text-muted text-nowrap"
+            >
+              {t('projects.audios.filter.label')}
+            </Form.Label>
+            <Form.Select
+              id="project-audios-state"
+              size="sm"
+              value={stateFilter}
+              onChange={(e) => setStateFilter(e.target.value as AudioState | 'all')}
+            >
+              <option value="all">{t('projects.audios.filter.all')}</option>
+              {STATES.map((state) => (
+                <option key={state} value={state}>
+                  {t(`projects.audios.statuses.${state}`)} (
+                  {audios.filter((a) => audioState(a) === state).length})
+                </option>
+              ))}
+            </Form.Select>
+          </div>
           <SortOrderSelect id="project-audios-sort" value={order} onChange={setOrder} />
         </div>
       )}
@@ -293,7 +323,11 @@ export default function ProjectAudioList({
             </div>
           )}
           {group.audios.length === 0 && (
-            <p className="small text-muted px-3 py-2 mb-0">{t('projects.controls.dropHere')}</p>
+            <p className="small text-muted px-3 py-2 mb-0">
+              {stateFilter === 'all'
+                ? t('projects.controls.dropHere')
+                : t('projects.audios.filter.none')}
+            </p>
           )}
           {byDay
             ? days(group.audios).map(({ day, audios: dayAudios }) => (

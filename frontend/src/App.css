@@ -1561,6 +1561,7 @@ button.kanban-add-column:hover {
 }
 
 .login-brand {
+  --mm-glyph: #8fa6ff; /* light blue: navy itself vanishes on the navy panel */
   background: radial-gradient(
     120% 90% at 0% 0%,
     color-mix(in srgb, var(--mm-primary) 35%, var(--mm-brand-bg)),
@@ -1608,25 +1609,6 @@ button.kanban-add-column:hover {
   gap: 18px;
   padding: 48px 40px;
   background: var(--mm-surface);
-}
-
-.login-form {
-  --mm-glyph: #000080; /* navy words */
-}
-
-[data-theme='dark'] .login-form {
-  --mm-glyph: #6f86d6; /* pure navy vanishes on the dark surface */
-}
-
-.login-card {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 24px;
-  margin: -24px;
-  border-radius: 12px;
-  /* the words show faintly through, but never under the labels */
-  background: color-mix(in srgb, var(--mm-surface) 88%, transparent);
 }
 
 .glyph-background {

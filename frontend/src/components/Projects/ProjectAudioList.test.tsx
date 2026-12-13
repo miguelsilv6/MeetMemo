@@ -134,3 +134,34 @@ describe('ProjectAudioList controls', () => {
     expect(onEditControl).toHaveBeenCalledWith(controls[1]);
   });
 });
+
+describe('ProjectAudioList states', () => {
+  it('shows one state per audio and filters by it', () => {
+    render(
+      <ProjectAudioList
+        audios={[
+          audio({ uuid: 'a1', file_name: 'transcrita.wav' }),
+          audio({ uuid: 'a2', file_name: 'concluida.wav', concluded_at: '2026-12-01T10:00:00Z' }),
+          audio({ uuid: 'a3', file_name: 'erro.wav', status: 'error' }),
+        ]}
+        onOpen={vi.fn()}
+        onRetry={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+    expect(screen.getAllByTestId('audio-state').map((el) => el.textContent)).toEqual([
+      'Transcrita',
+      'Concluída',
+      'Erro',
+    ]);
+
+    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'concluded' } });
+    expect(screen.getByText('concluida.wav')).toBeInTheDocument();
+    expect(screen.queryByText('transcrita.wav')).not.toBeInTheDocument();
+    expect(screen.queryByText('erro.wav')).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'completed' } });
+    expect(screen.getByText('transcrita.wav')).toBeInTheDocument();
+    expect(screen.queryByText('concluida.wav')).not.toBeInTheDocument();
+  });
+});

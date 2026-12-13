@@ -89,7 +89,7 @@ describe('ProjectView', () => {
 
     const row = (name: string) =>
       screen.getByText(`${name}.wav`).closest('[data-status]') as HTMLElement;
-    expect(within(row('done')).getByText('Concluído')).toBeInTheDocument();
+    expect(within(row('done')).getByText('Transcrita')).toBeInTheDocument();
     expect(within(row('running')).getByText('A processar · 45%')).toBeInTheDocument();
     expect(within(row('waiting')).getByText('Em fila (n.º 2)')).toBeInTheDocument();
     // Waiting and processing audios say how long they still take; done ones do not.
@@ -170,7 +170,7 @@ describe('ProjectView', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(PROJECT_POLL_MS);
     });
-    expect(await screen.findByText('Concluído')).toBeInTheDocument();
+    expect(await screen.findByText('Transcrita')).toBeInTheDocument();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(PROJECT_POLL_MS * 3);
     });
