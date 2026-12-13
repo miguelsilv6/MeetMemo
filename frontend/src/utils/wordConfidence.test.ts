@@ -24,14 +24,14 @@ describe('doubtfulWordCount', () => {
 
 describe('reviewHint', () => {
   it('says why a line should be checked, or nothing', () => {
-    expect(reviewHint(line(), t)).toBe('2 words with low confidence: check them against the audio');
+    expect(reviewHint(line(), t)).toBe('2 palavras com baixa confiança: confirma com o áudio');
     expect(reviewHint(line({ words: [word(' Hello there friend', 0.3)] }), t)).toBe(
-      '1 word with low confidence: check it against the audio'
+      '1 palavra com baixa confiança: confirma com o áudio'
     );
     expect(reviewHint(line({ low_confidence: true }), t)).toBe(
-      'Low confidence: check this line against the audio'
+      'Baixa confiança: confirma esta frase com o áudio'
     );
     expect(reviewHint(line({ words: [word(' Hello there friend', 0.9)] }), t)).toBeNull();
-    expect(reviewHint(line({ text: 'edited' }), t)).toBeNull();
+    expect(reviewHint(line({ text: 'editado' }), t)).toBeNull();
   });
 });

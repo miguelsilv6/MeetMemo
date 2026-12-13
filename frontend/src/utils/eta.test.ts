@@ -8,7 +8,7 @@ const at = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000).toISO
 
 describe('eta', () => {
   it('says how long in minutes, then hours and minutes', () => {
-    expect(etaDuration(20, t)).toBe('less than 1 min');
+    expect(etaDuration(20, t)).toBe('menos de 1 min');
     expect(etaDuration(4 * 60 + 10, t)).toBe('4 min');
     expect(etaDuration(80 * 60, t)).toBe('1 h 20 min');
     expect(etaDuration(120 * 60, t)).toBe('2 h');
@@ -21,14 +21,14 @@ describe('eta', () => {
 
   it('says the time left and when it is done', () => {
     expect(etaText(240, at(4), t, 'en-GB', { now: NOW })).toBe(
-      'About 4 min left (done around 14:32)'
+      'Faltam cerca de 4 min (termina por volta das 14:32)'
     );
     expect(etaText(240, at(4), t, 'en-GB', { compact: true, now: NOW })).toBe('≈ 4 min');
   });
 
   it('says less than a minute plainly', () => {
     expect(etaText(40, at(1), t, 'en-GB', { now: NOW })).toBe(
-      'Less than 1 min left (done around 14:29)'
+      'Falta menos de 1 min (termina por volta das 14:29)'
     );
     expect(etaText(40, at(1), i18n.getFixedT('pt'), 'pt-PT', { now: NOW })).toBe(
       'Falta menos de 1 min (termina por volta das 14:29)'
@@ -37,8 +37,8 @@ describe('eta', () => {
   });
 
   it('says when there is no estimate yet, or nothing left', () => {
-    expect(etaText(null, null, t, 'en-GB')).toBe('Working out the time left…');
-    expect(etaText(undefined, undefined, t, 'en-GB')).toBe('Working out the time left…');
-    expect(etaText(0, at(0), t, 'en-GB')).toBe('Finishing…');
+    expect(etaText(null, null, t, 'en-GB')).toBe('A calcular o tempo restante…');
+    expect(etaText(undefined, undefined, t, 'en-GB')).toBe('A calcular o tempo restante…');
+    expect(etaText(0, at(0), t, 'en-GB')).toBe('A terminar…');
   });
 });

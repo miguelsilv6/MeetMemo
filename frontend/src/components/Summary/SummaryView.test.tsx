@@ -24,7 +24,7 @@ describe('SummaryView', () => {
     const setCurrentStep = vi.fn();
     renderView({ setCurrentStep });
 
-    fireEvent.click(screen.getByText('Back to Transcript'));
+    fireEvent.click(screen.getByText('Voltar à Transcrição'));
 
     expect(setCurrentStep).toHaveBeenCalledWith('transcript');
   });
@@ -33,32 +33,34 @@ describe('SummaryView', () => {
     const handleEditSummary = vi.fn();
     renderView({ handleEditSummary });
 
-    fireEvent.click(screen.getByText('Edit'));
+    fireEvent.click(screen.getByText('Editar'));
 
     expect(handleEditSummary).toHaveBeenCalled();
   });
 
   it('disables editing when there is no summary yet', () => {
     renderView({ summary: null });
-    expect(screen.getByText('Edit').closest('button')).toBeDisabled();
+    expect(screen.getByText('Editar').closest('button')).toBeDisabled();
   });
 
   it('offers a new summary only when given the handler (the administrator)', () => {
     renderView();
-    expect(screen.queryByText('New summary')).not.toBeInTheDocument();
+    expect(screen.queryByText('Novo resumo')).not.toBeInTheDocument();
   });
 
   it('asks before replacing the summary, and starts it once confirmed', () => {
     const handleRegenerateSummary = vi.fn();
     renderView({ handleRegenerateSummary });
 
-    fireEvent.click(screen.getByText('New summary'));
-    expect(screen.getByText(/including any changes made by hand/)).toBeInTheDocument();
-    fireEvent.click(screen.getByText('Cancel'));
+    fireEvent.click(screen.getByText('Novo resumo'));
+    expect(
+      screen.getByText(/O resumo atual é substituído pelo novo, incluindo as/)
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Cancelar'));
     expect(handleRegenerateSummary).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByText('New summary'));
-    fireEvent.click(screen.getByText('Generate new summary'));
+    fireEvent.click(screen.getByText('Novo resumo'));
+    fireEvent.click(screen.getByText('Gerar novo resumo'));
     expect(handleRegenerateSummary).toHaveBeenCalledTimes(1);
   });
 
@@ -67,8 +69,8 @@ describe('SummaryView', () => {
       handleRegenerateSummary: vi.fn(),
       generatingSummary: true,
     });
-    expect(screen.getByText('Generating...').closest('button')).toBeDisabled();
-    expect(screen.getByText('Edit').closest('button')).toBeDisabled();
+    expect(screen.getByText('A gerar...').closest('button')).toBeDisabled();
+    expect(screen.getByText('Editar').closest('button')).toBeDisabled();
 
     rerender(<SummaryView {...props} generatingSummary={false} summaryError="LLM down" />);
     expect(screen.getByRole('alert')).toHaveTextContent('LLM down');

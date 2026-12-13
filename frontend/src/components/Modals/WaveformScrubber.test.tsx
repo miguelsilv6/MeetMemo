@@ -40,7 +40,7 @@ afterEach(() => {
 describe('WaveformScrubber', () => {
   it('shows a loading message while peaks are being fetched', () => {
     renderScrubber({ loading: true, peaks: null });
-    expect(screen.getByText('Loading waveform…')).toBeInTheDocument();
+    expect(screen.getByText('A carregar forma de onda…')).toBeInTheDocument();
     expect(screen.queryByRole('slider')).not.toBeInTheDocument();
   });
 

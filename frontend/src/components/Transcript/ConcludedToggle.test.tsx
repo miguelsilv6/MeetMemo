@@ -15,14 +15,14 @@ describe('ConcludedToggle', () => {
       .mockResolvedValueOnce({ concluded_at: null, concluded_by: null });
     render(<ConcludedToggle jobId="j1" />);
 
-    fireEvent.click(await screen.findByRole('button', { name: /Mark as concluded/ }));
-    const done = await screen.findByRole('button', { name: /Concluded/ });
+    fireEvent.click(await screen.findByRole('button', { name: /Marcar como concluída/ }));
+    const done = await screen.findByRole('button', { name: /Concluída/ });
     expect(done).toHaveAttribute('aria-pressed', 'true');
-    expect(done.title).toMatch(/by ana\. Click to undo/);
+    expect(done.title).toMatch(/por ana\. Clica para anular/);
     expect(api.setJobConcluded).toHaveBeenLastCalledWith('j1', true);
 
     fireEvent.click(done);
-    expect(await screen.findByRole('button', { name: /Mark as concluded/ })).toHaveAttribute(
+    expect(await screen.findByRole('button', { name: /Marcar como concluída/ })).toHaveAttribute(
       'aria-pressed',
       'false'
     );
@@ -35,7 +35,7 @@ describe('ConcludedToggle', () => {
       concluded_by: 'ana',
     });
     render(<ConcludedToggle jobId="j1" />);
-    expect(await screen.findByRole('button', { name: /Concluded/ })).toHaveAttribute(
+    expect(await screen.findByRole('button', { name: /Concluída/ })).toHaveAttribute(
       'aria-pressed',
       'true'
     );

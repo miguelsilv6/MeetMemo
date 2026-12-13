@@ -19,7 +19,7 @@ function renderSidebar(overrides: Partial<ComponentProps<typeof MeetingInfoSideb
 describe('MeetingInfoSidebar detected language', () => {
   it('renders nothing language-related when the transcript has no language', () => {
     renderSidebar({ transcript: { segments: [] } });
-    expect(screen.queryByText('Detected Language')).not.toBeInTheDocument();
+    expect(screen.queryByText('Idioma Detetado')).not.toBeInTheDocument();
   });
 
   it('shows a green badge for high-confidence detection', () => {
@@ -77,17 +77,15 @@ describe('MeetingInfoSidebar re-transcription', () => {
       onRetranscribe,
     });
 
-    expect(screen.getByTestId('low-confidence')).toHaveTextContent(/low confidence/i);
-    fireEvent.click(
-      screen.getByRole('button', { name: /choose the language and transcribe again/i })
-    );
+    expect(screen.getByTestId('low-confidence')).toHaveTextContent(/confiança baixa/i);
+    fireEvent.click(screen.getByRole('button', { name: /Escolher idioma e transcrever de novo/i }));
 
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/Detected language: English/)).toBeInTheDocument();
-    expect(within(dialog).getByText(/summary, translations and exports/)).toBeInTheDocument();
-    const confirm = within(dialog).getByRole('button', { name: /^transcribe again$/i });
+    expect(within(dialog).getByText(/Idioma detetado: English/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/o resumo, as traduções e as exportações/)).toBeInTheDocument();
+    const confirm = within(dialog).getByRole('button', { name: /^transcrever de novo$/i });
     expect(confirm).toBeDisabled(); // no language chosen yet
-    const select = within(dialog).getByLabelText('Language of the communication');
+    const select = within(dialog).getByLabelText('Idioma da comunicação');
     // The detected language is not offered again.
     expect(within(select).queryByRole('option', { name: 'English (en)' })).toBeNull();
     fireEvent.change(select, { target: { value: 'pt' } });
@@ -108,12 +106,10 @@ describe('MeetingInfoSidebar re-transcription', () => {
       onRetranscribe,
       retranscribeLanguage: 'pt',
     });
-    fireEvent.click(
-      screen.getByRole('button', { name: /choose the language and transcribe again/i })
-    );
+    fireEvent.click(screen.getByRole('button', { name: /Escolher idioma e transcrever de novo/i }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByLabelText('Language of the communication')).toHaveValue('pt');
-    fireEvent.click(within(dialog).getByRole('button', { name: /^transcribe again$/i }));
+    expect(within(dialog).getByLabelText('Idioma da comunicação')).toHaveValue('pt');
+    fireEvent.click(within(dialog).getByRole('button', { name: /^transcrever de novo$/i }));
 
     expect(await within(dialog).findByText(/processing has finished/)).toBeInTheDocument();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -145,7 +141,7 @@ describe('MeetingInfoSidebar language detection details', () => {
     });
     // Below 1% is noise and left out.
     expect(screen.getByTestId('language-candidates')).toHaveTextContent(
-      'Other candidates: Spanish 9%'
+      'Outros candidatos: Spanish 9%'
     );
   });
 
@@ -162,15 +158,15 @@ describe('MeetingInfoSidebar language detection details', () => {
     });
 
     expect(screen.getByTestId('language-flag-mixed_languages')).toHaveTextContent(
-      /seems to change during the recording/
+      /O idioma parece mudar ao longo da gravação \(podem ser/
     );
-    expect(screen.getByTestId('language-flag-possibly_unsupported')).toHaveTextContent(/creole/);
+    expect(screen.getByTestId('language-flag-possibly_unsupported')).toHaveTextContent(
+      /Pode ser um idioma que o modelo não reconhece \(ex\.:/
+    );
     // Offered despite 86%: the flags say the detection deserves a second look.
-    fireEvent.click(
-      screen.getByRole('button', { name: /choose the language and transcribe again/i })
-    );
+    fireEvent.click(screen.getByRole('button', { name: /Escolher idioma e transcrever de novo/i }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByLabelText('Language of the communication')).toHaveValue('es');
+    expect(within(dialog).getByLabelText('Idioma da comunicação')).toHaveValue('es');
   });
 
   it('says when the language was set rather than detected', () => {
@@ -183,8 +179,8 @@ describe('MeetingInfoSidebar language detection details', () => {
       },
       onRetranscribe: vi.fn(),
     });
-    expect(screen.getByText('Language set (not detected).')).toBeInTheDocument();
-    expect(screen.queryByText('Detected Language')).not.toBeInTheDocument();
+    expect(screen.getByText('Idioma definido (não detetado).')).toBeInTheDocument();
+    expect(screen.queryByText('Idioma Detetado')).not.toBeInTheDocument();
     expect(screen.queryByText(/%/)).not.toBeInTheDocument();
     expect(screen.queryByTestId('low-confidence')).not.toBeInTheDocument();
   });
@@ -227,16 +223,14 @@ describe('MeetingInfoSidebar calls transcribed per channel', () => {
     renderSidebar({ transcript: channelTranscript, onRetranscribe: vi.fn() });
 
     const list = screen.getByTestId('channel-languages');
-    expect(list).toHaveTextContent('Left channel (SPEAKER_00)Portuguese96%');
-    expect(list).toHaveTextContent('Right channel (SPEAKER_01)Romanian55%');
+    expect(list).toHaveTextContent('Canal esquerdo (SPEAKER_00)Portuguese96%');
+    expect(list).toHaveTextContent('Canal direito (SPEAKER_01)Romanian55%');
     // The right side's doubt is shown and offers a new transcription…
     expect(screen.getByTestId('language-flag-uncertain')).toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole('button', { name: /choose the language and transcribe again/i })
-    );
+    fireEvent.click(screen.getByRole('button', { name: /Escolher idioma e transcrever de novo/i }));
     // …warning that the choice applies to both sides.
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByTestId('channels-differ')).toHaveTextContent(/both channels/);
+    expect(within(dialog).getByTestId('channels-differ')).toHaveTextContent(/aos dois canais/);
   });
 
   it('names each side by its renamed speaker', () => {
@@ -254,8 +248,8 @@ describe('MeetingInfoSidebar calls transcribed per channel', () => {
     });
 
     const list = screen.getByTestId('channel-languages');
-    expect(list).toHaveTextContent('Left channel (Ana Silva)');
-    expect(list).toHaveTextContent('Right channel (SPEAKER_01)');
+    expect(list).toHaveTextContent('Canal esquerdo (Ana Silva)');
+    expect(list).toHaveTextContent('Canal direito (SPEAKER_01)');
   });
 });
 
@@ -263,7 +257,7 @@ describe('MeetingInfoSidebar transcribing again from the start', () => {
   it('offers it only when given (the administrator)', () => {
     renderSidebar();
     expect(
-      screen.queryByRole('button', { name: 'Transcribe again from the start' })
+      screen.queryByRole('button', { name: 'Transcrever de novo desde o início' })
     ).not.toBeInTheDocument();
   });
 
@@ -271,13 +265,15 @@ describe('MeetingInfoSidebar transcribing again from the start', () => {
     const onReprocess = vi.fn().mockResolvedValue(undefined);
     renderSidebar({ onReprocess });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Transcribe again from the start' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Transcrever de novo desde o início' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/admin panel's current settings/)).toBeInTheDocument();
-    expect(within(dialog).getByText(/its cue points .* are kept/)).toBeInTheDocument();
-    expect(within(dialog).getByText(/cannot be recovered/)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/O áudio volta a passar por todo o processo — preparação do/)
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText(/Mantêm-se o áudio, os cue points/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/não podem ser recuperados/)).toBeInTheDocument();
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Transcribe again' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Transcrever de novo' }));
     await waitFor(() => expect(onReprocess).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
@@ -290,9 +286,9 @@ describe('MeetingInfoSidebar transcribing again from the start', () => {
       );
     renderSidebar({ onReprocess });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Transcribe again from the start' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Transcrever de novo desde o início' }));
     const dialog = await screen.findByRole('dialog');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Transcribe again' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Transcrever de novo' }));
 
     expect(await within(dialog).findByText(/processing has finished/)).toBeInTheDocument();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -333,7 +329,7 @@ describe('MeetingInfoSidebar summary estimate', () => {
 
   it('shows how long the summary still takes while it is made', () => {
     renderSidebar({ generatingSummary: true, summaryTask: task });
-    expect(screen.getByTestId('eta')).toHaveTextContent(/About 3 min left/);
+    expect(screen.getByTestId('eta')).toHaveTextContent(/Faltam cerca de 3 min/);
   });
 
   it('shows no estimate when no summary is being made', () => {

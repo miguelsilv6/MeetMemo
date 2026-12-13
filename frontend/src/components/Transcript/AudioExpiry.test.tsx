@@ -18,16 +18,16 @@ describe('AudioExpiry', () => {
     vi.mocked(api.getJobStatus).mockResolvedValue({ expires_at: expires });
     render(<AudioExpiry jobId="j1" fileName="call.wav" />);
 
-    expect(await screen.findByText(formatDateTime(expires, 'en'))).not.toHaveClass('text-danger');
-    expect(screen.getByText('Deleted automatically on')).toBeInTheDocument();
-    expect(screen.queryByText('Extend')).not.toBeInTheDocument();
+    expect(await screen.findByText(formatDateTime(expires, 'pt'))).not.toHaveClass('text-danger');
+    expect(screen.getByText('Apagado automaticamente em')).toBeInTheDocument();
+    expect(screen.queryByText('Prolongar')).not.toBeInTheDocument();
   });
 
   it('is red with less than an hour left', async () => {
     const expires = new Date(Date.now() + 0.5 * HOUR).toISOString();
     vi.mocked(api.getJobStatus).mockResolvedValue({ expires_at: expires });
     render(<AudioExpiry jobId="j1" fileName="call.wav" />);
-    expect(await screen.findByText(formatDateTime(expires, 'en'))).toHaveClass('text-danger');
+    expect(await screen.findByText(formatDateTime(expires, 'pt'))).toHaveClass('text-danger');
   });
 
   it('shows nothing for an audio in a project', async () => {
@@ -44,14 +44,14 @@ describe('AudioExpiry', () => {
     vi.mocked(api.extendAudioExpiry).mockResolvedValue({ expires_at: later });
     render(<AudioExpiry jobId="j1" fileName="call.wav" privileged />);
 
-    fireEvent.click(await screen.findByText('Extend'));
-    expect(screen.getByText('Extend expiry — call.wav')).toBeInTheDocument();
-    fireEvent.click(screen.getByText('Save new date'));
+    fireEvent.click(await screen.findByText('Prolongar'));
+    expect(screen.getByText('Prolongar expiração — call.wav')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Guardar nova data'));
 
     await waitFor(() => expect(api.extendAudioExpiry).toHaveBeenCalled());
     expect(vi.mocked(api.extendAudioExpiry).mock.calls[0][0]).toBe('j1');
-    expect(await screen.findByText(formatDateTime(later, 'en'))).toBeInTheDocument();
+    expect(await screen.findByText(formatDateTime(later, 'pt'))).toBeInTheDocument();
     // Let the window finish closing: its transition timer must not outlive the test's document.
-    await waitFor(() => expect(screen.queryByText('Extend expiry — call.wav')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('Prolongar expiração — call.wav')).toBeNull());
   });
 });

@@ -293,7 +293,9 @@ describe('useTranslation', () => {
       await done;
     });
 
-    expect(setError).toHaveBeenLastCalledWith(expect.stringMatching(/did not answer in time/i));
+    expect(setError).toHaveBeenLastCalledWith(
+      expect.stringMatching(/O modelo de linguagem não respondeu a tempo\. O/i)
+    );
     expect(setError).toHaveBeenLastCalledWith(expect.stringContaining('no answer in 60 s'));
     expect(result.current.showTranslation).toBe(false);
     expect(result.current.translating).toBe(false);

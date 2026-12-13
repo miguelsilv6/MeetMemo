@@ -123,10 +123,10 @@ function openTab(name: string) {
 describe('AdminView', () => {
   it('shows the dashboard for the signed-in administrator', async () => {
     await renderSignedIn();
-    expect(tab('Transcription')).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText('Signed in as admin')).toBeInTheDocument();
+    expect(tab('Transcrição')).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('Sessão iniciada como admin')).toBeInTheDocument();
     // There is no separate sign-in form: everyone signs in on the app's page.
-    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Palavra-passe')).not.toBeInTheDocument();
   });
 
   it('reports an expired session when the dashboard cannot load', async () => {
@@ -143,9 +143,9 @@ describe('AdminView', () => {
     await renderSignedIn();
 
     fireEvent.change(screen.getByLabelText('Beam size'), { target: { value: '3' } });
-    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    fireEvent.click(screen.getByRole('button', { name: /guardar alterações/i }));
 
-    expect(await screen.findByText('1 setting saved.')).toBeInTheDocument();
+    expect(await screen.findByText('1 definição guardada.')).toBeInTheDocument();
     expect(adminApi.saveAdminSettings).toHaveBeenCalledWith(
       expect.objectContaining({ beam_size: 3, whisper_model_name: 'large-v3' })
     );
@@ -156,10 +156,10 @@ describe('AdminView', () => {
     vi.mocked(adminApi.saveAdminSettings).mockResolvedValue({ settings, changed: [] });
     await renderSignedIn();
 
-    fireEvent.change(screen.getByLabelText('Phrases removed as hallucinations'), {
+    fireEvent.change(screen.getByLabelText('Frases removidas como alucinação'), {
       target: { value: 'Obrigado por assistir\n\n  Legendas   extra  \n' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    fireEvent.click(screen.getByRole('button', { name: /guardar alterações/i }));
 
     await waitFor(() => expect(adminApi.saveAdminSettings).toHaveBeenCalled());
     expect(vi.mocked(adminApi.saveAdminSettings).mock.calls[0][0].hallucination_phrases).toEqual([
@@ -171,22 +171,22 @@ describe('AdminView', () => {
   it('blocks saving while a field is invalid', async () => {
     await renderSignedIn();
 
-    fireEvent.change(screen.getByLabelText('VAD silence threshold'), {
+    fireEvent.change(screen.getByLabelText('Limiar de silêncio do VAD'), {
       target: { value: '0.5' },
     });
-    expect(screen.getByText('Must be lower than the speech threshold.')).toBeInTheDocument();
+    expect(screen.getByText('Tem de ser inferior ao limiar de voz.')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    fireEvent.click(screen.getByRole('button', { name: /guardar alterações/i }));
     expect(
-      await screen.findByText('Fix the highlighted fields before saving.')
+      await screen.findByText('Corrige os campos assinalados antes de guardar.')
     ).toBeInTheDocument();
     expect(adminApi.saveAdminSettings).not.toHaveBeenCalled();
   });
 
   it('says there is nothing to save when nothing changed', async () => {
     await renderSignedIn();
-    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
-    expect(await screen.findByText('No changes to save.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /guardar alterações/i }));
+    expect(await screen.findByText('Não há alterações para guardar.')).toBeInTheDocument();
     expect(adminApi.saveAdminSettings).not.toHaveBeenCalled();
   });
 
@@ -195,14 +195,14 @@ describe('AdminView', () => {
     const { props } = await renderSignedIn();
 
     fireEvent.change(screen.getByLabelText('Beam size'), { target: { value: '3' } });
-    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    fireEvent.click(screen.getByRole('button', { name: /guardar alterações/i }));
 
     await waitFor(() => expect(props.onSessionExpired).toHaveBeenCalled());
   });
 
   it('signs out through the app', async () => {
     const { props } = await renderSignedIn();
-    fireEvent.click(screen.getByRole('button', { name: /sign out/i }));
+    fireEvent.click(screen.getByRole('button', { name: /terminar sessão/i }));
     expect(props.onLogout).toHaveBeenCalled();
   });
 
@@ -226,14 +226,16 @@ describe('AdminView', () => {
       },
     ]);
     await renderSignedIn();
-    openTab('History');
+    openTab('Histórico');
 
     const table = screen.getByRole('table');
     const rows = within(table).getAllByRole('row');
     expect(within(rows[1]).getByText('Beam size')).toBeInTheDocument();
     expect(within(rows[1]).getByText('5')).toBeInTheDocument();
     expect(within(rows[1]).getByText('3')).toBeInTheDocument();
-    expect(within(rows[2]).getByText('Admin password changed')).toBeInTheDocument();
+    expect(
+      within(rows[2]).getByText('Palavra-passe de administrador alterada')
+    ).toBeInTheDocument();
   });
 
   it('saves an edited prompt and resets a prompt to its default', async () => {
@@ -244,20 +246,20 @@ describe('AdminView', () => {
     await renderSignedIn();
     openTab('Prompts');
 
-    const request = screen.getByLabelText(/Summary: request/);
+    const request = screen.getByLabelText(/Resumo: pedido/);
     fireEvent.change(request, { target: { value: '  Resume em três pontos.\r\n' } });
     expect(
-      within(request.closest('.form-group, .mb-4') as HTMLElement).getByText('(edited)')
+      within(request.closest('.form-group, .mb-4') as HTMLElement).getByText('(editado)')
     ).toBeInTheDocument();
 
     // Reset another edited prompt back to its default.
-    const reminder = screen.getByLabelText(/Final reminder/);
+    const reminder = screen.getByLabelText(/Lembrete final/);
     fireEvent.change(reminder, { target: { value: 'Other reminder.' } });
-    const resetButtons = screen.getAllByRole('button', { name: 'Reset to default' });
+    const resetButtons = screen.getAllByRole('button', { name: 'Repor predefinição' });
     fireEvent.click(resetButtons[4]);
     expect(reminder).toHaveValue('Default reminder.');
 
-    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    fireEvent.click(screen.getByRole('button', { name: /guardar alterações/i }));
     await waitFor(() => expect(adminApi.saveAdminSettings).toHaveBeenCalled());
     const saved = vi.mocked(adminApi.saveAdminSettings).mock.calls[0][0];
     expect(saved.llm_summary_request).toBe('Resume em três pontos.');
@@ -268,12 +270,12 @@ describe('AdminView', () => {
     await renderSignedIn();
     openTab('Prompts');
 
-    fireEvent.change(screen.getByLabelText(/Summary: system instructions/), {
+    fireEvent.change(screen.getByLabelText(/Resumo: instruções de sistema/), {
       target: { value: '   ' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    fireEvent.click(screen.getByRole('button', { name: /guardar alterações/i }));
 
-    expect(await screen.findByText('No changes to save.')).toBeInTheDocument();
+    expect(await screen.findByText('Não há alterações para guardar.')).toBeInTheDocument();
     expect(adminApi.saveAdminSettings).not.toHaveBeenCalled();
   });
 
@@ -281,12 +283,12 @@ describe('AdminView', () => {
     await renderSignedIn();
     openTab('Prompts');
 
-    fireEvent.change(screen.getByLabelText(/Final reminder/), {
+    fireEvent.change(screen.getByLabelText(/Lembrete final/), {
       target: { value: 'x'.repeat(1001) },
     });
 
-    expect(screen.getByText('At most 1000 characters.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    expect(screen.getByText('No máximo 1000 caracteres.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /guardar alterações/i }));
     expect(adminApi.saveAdminSettings).not.toHaveBeenCalled();
   });
 
@@ -310,10 +312,10 @@ describe('AdminView', () => {
       },
     ]);
     await renderSignedIn();
-    openTab('History');
+    openTab('Histórico');
 
     const row = within(screen.getByRole('table')).getAllByRole('row')[1];
-    expect(within(row).getByText('Summary: system instructions')).toBeInTheDocument();
+    expect(within(row).getByText('Resumo: instruções de sistema')).toBeInTheDocument();
     expect(within(row).getByText(longPrompt)).toBeInTheDocument(); // full text, collapsed
     expect(row.querySelector('details summary')?.textContent?.endsWith('…')).toBe(true);
     expect(within(row).getByText('Short.')).toBeInTheDocument();
@@ -321,28 +323,28 @@ describe('AdminView', () => {
 
   it('shows restart-only configuration read-only', async () => {
     await renderSignedIn();
-    openTab('System');
+    openTab('Sistema');
     expect(screen.getByText('int8')).toBeInTheDocument();
     // The diarization model is chosen in the Transcription tab instead.
     expect(screen.queryByText('pyannote/speaker-diarization-3.1')).toBeNull();
-    expect(screen.queryByRole('button', { name: /save changes/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /guardar alterações/i })).not.toBeInTheDocument();
   });
 
   it('shows only the selected tab', async () => {
     await renderSignedIn();
     expect(screen.getByLabelText('Beam size')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Maximum size per file (MB)')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Tamanho máximo por ficheiro (MB)')).not.toBeInTheDocument();
 
-    openTab('Uploads');
-    expect(tab('Uploads')).toHaveAttribute('aria-selected', 'true');
-    expect(tab('Transcription')).toHaveAttribute('aria-selected', 'false');
-    expect(screen.getByLabelText('Maximum size per file (MB)')).toBeInTheDocument();
+    openTab('Carregamentos');
+    expect(tab('Carregamentos')).toHaveAttribute('aria-selected', 'true');
+    expect(tab('Transcrição')).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByLabelText('Tamanho máximo por ficheiro (MB)')).toBeInTheDocument();
     expect(screen.queryByLabelText('Beam size')).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Default daily tokens')).toHaveValue(0);
+    expect(screen.getByLabelText('Tokens diários por omissão')).toHaveValue(0);
 
-    openTab('Security');
-    expect(screen.queryByRole('button', { name: /save changes/i })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /change password/i })).toBeVisible();
+    openTab('Segurança');
+    expect(screen.queryByRole('button', { name: /guardar alterações/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /alterar palavra-passe/i })).toBeVisible();
   });
 
   it('keeps unsaved edits across tabs and marks the tab that has them', async () => {
@@ -353,64 +355,66 @@ describe('AdminView', () => {
     await renderSignedIn();
 
     fireEvent.change(screen.getByLabelText('Beam size'), { target: { value: '3' } });
-    expect(tab('Transcription')).toHaveAccessibleName(/unsaved changes/);
-    expect(tab('Uploads')).not.toHaveAccessibleName(/unsaved changes/);
+    expect(tab('Transcrição')).toHaveAccessibleName(/alterações por guardar/);
+    expect(tab('Carregamentos')).not.toHaveAccessibleName(/alterações por guardar/);
 
-    openTab('Users');
-    openTab('Transcription');
+    openTab('Utilizadores');
+    openTab('Transcrição');
     expect(screen.getByLabelText('Beam size')).toHaveValue(3);
 
-    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
-    expect(await screen.findByText('1 setting saved.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /guardar alterações/i }));
+    expect(await screen.findByText('1 definição guardada.')).toBeInTheDocument();
     expect(adminApi.saveAdminSettings).toHaveBeenCalledWith(
       expect.objectContaining({ beam_size: 3 })
     );
-    await waitFor(() => expect(tab('Transcription')).not.toHaveAccessibleName(/unsaved changes/));
+    await waitFor(() =>
+      expect(tab('Transcrição')).not.toHaveAccessibleName(/alterações por guardar/)
+    );
   });
 
   it('jumps to the tab with an invalid field when saving from another tab', async () => {
     await renderSignedIn();
-    fireEvent.change(screen.getByLabelText('VAD silence threshold'), {
+    fireEvent.change(screen.getByLabelText('Limiar de silêncio do VAD'), {
       target: { value: '0.5' },
     });
-    expect(tab('Transcription')).toHaveAccessibleName(/has errors/);
+    expect(tab('Transcrição')).toHaveAccessibleName(/com erros/);
 
-    openTab('Uploads');
-    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    openTab('Carregamentos');
+    fireEvent.click(screen.getByRole('button', { name: /guardar alterações/i }));
 
-    expect(tab('Transcription')).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText('Must be lower than the speech threshold.')).toBeInTheDocument();
-    expect(screen.getByText('Fix the highlighted fields before saving.')).toBeInTheDocument();
+    expect(tab('Transcrição')).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('Tem de ser inferior ao limiar de voz.')).toBeInTheDocument();
+    expect(screen.getByText('Corrige os campos assinalados antes de guardar.')).toBeInTheDocument();
     expect(adminApi.saveAdminSettings).not.toHaveBeenCalled();
   });
 
   it('refreshes the history when its tab is opened', async () => {
     await renderSignedIn();
     expect(adminApi.getAdminAudit).toHaveBeenCalledTimes(1);
-    openTab('History');
+    openTab('Histórico');
     await waitFor(() => expect(adminApi.getAdminAudit).toHaveBeenCalledTimes(2));
-    openTab('History');
+    openTab('Histórico');
     expect(adminApi.getAdminAudit).toHaveBeenCalledTimes(2);
   });
 
   it('moves between tabs with the arrow keys', async () => {
     await renderSignedIn();
-    fireEvent.keyDown(tab('Transcription'), { key: 'ArrowRight' });
-    expect(tab('Language & retention')).toHaveAttribute('aria-selected', 'true');
-    expect(tab('Language & retention')).toHaveFocus();
-    fireEvent.keyDown(tab('Language & retention'), { key: 'End' });
-    expect(tab('System')).toHaveAttribute('aria-selected', 'true');
-    fireEvent.keyDown(tab('System'), { key: 'ArrowRight' });
-    expect(tab('Transcription')).toHaveAttribute('aria-selected', 'true');
+    fireEvent.keyDown(tab('Transcrição'), { key: 'ArrowRight' });
+    expect(tab('Idioma e retenção')).toHaveAttribute('aria-selected', 'true');
+    expect(tab('Idioma e retenção')).toHaveFocus();
+    fireEvent.keyDown(tab('Idioma e retenção'), { key: 'End' });
+    expect(tab('Sistema')).toHaveAttribute('aria-selected', 'true');
+    fireEvent.keyDown(tab('Sistema'), { key: 'ArrowRight' });
+    expect(tab('Transcrição')).toHaveAttribute('aria-selected', 'true');
   });
 
   it('reopens on the last tab used', async () => {
     const { view } = await renderSignedIn();
-    openTab('Users');
+    openTab('Utilizadores');
     view.unmount();
 
     await renderSignedIn();
-    expect(tab('Users')).toHaveAttribute('aria-selected', 'true');
+    expect(tab('Utilizadores')).toHaveAttribute('aria-selected', 'true');
   });
 
   it('saves the default daily tokens from the Uploads tab', async () => {
@@ -419,12 +423,12 @@ describe('AdminView', () => {
       changed: ['default_daily_tokens'],
     });
     await renderSignedIn();
-    openTab('Uploads');
-    const field = screen.getByLabelText('Default daily tokens');
+    openTab('Carregamentos');
+    const field = screen.getByLabelText('Tokens diários por omissão');
     fireEvent.change(field, { target: { value: '10001' } });
     expect(screen.getByText(/10000/)).toBeInTheDocument();
     fireEvent.change(field, { target: { value: '5' } });
-    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    fireEvent.click(screen.getByRole('button', { name: /guardar alterações/i }));
     await waitFor(() =>
       expect(adminApi.saveAdminSettings).toHaveBeenCalledWith(
         expect.objectContaining({ default_daily_tokens: 5 })
@@ -438,13 +442,15 @@ describe('AdminView', () => {
       changed: ['translation_engine'],
     });
     await renderSignedIn();
-    openTab('Language');
-    const engine = screen.getByLabelText('Translation engine');
+    openTab('Idioma');
+    const engine = screen.getByLabelText('Motor de tradução');
     expect(engine).toHaveValue('llm');
-    expect(screen.getByText(/European Portuguese/)).toBeInTheDocument();
+    expect(screen.getByText(/norma europeia do português/)).toBeInTheDocument();
     fireEvent.change(engine, { target: { value: 'nllb' } });
-    expect(screen.getByText(/CC-BY-NC 4.0: non-commercial use only/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    expect(
+      screen.getByText(/Traduz no próprio servidor com o NLLB-200 da Meta, sem/)
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /guardar alterações/i }));
     await waitFor(() =>
       expect(adminApi.saveAdminSettings).toHaveBeenCalledWith(
         expect.objectContaining({ translation_engine: 'nllb' })
@@ -458,8 +464,8 @@ describe('AdminView', () => {
       changed: ['diarization_model'],
     });
     await renderSignedIn();
-    openTab('Transcription');
-    const model = screen.getByLabelText('Diarization model');
+    openTab('Transcrição');
+    const model = screen.getByLabelText('Modelo de diarização');
     expect(model).toHaveValue('pyannote/speaker-diarization-3.1');
     expect(
       [...model.querySelectorAll('option')].map((option) => option.getAttribute('value'))
@@ -468,16 +474,18 @@ describe('AdminView', () => {
       'pyannote/speaker-diarization-community-1',
       'nvidia/Nemotron-3-Diarization',
     ]);
-    expect(screen.getByText(/without a restart. The pyannote ones/)).toBeInTheDocument();
-    expect(screen.getByText(/Nemotron 3 Diarization is light and fast/)).toBeInTheDocument();
+    expect(screen.getByText(/sem reiniciar\. Os do pyannote/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/O Nemotron 3 Diarization \(NVIDIA\) é leve e rápido/)
+    ).toBeInTheDocument();
     // No longer listed as restart-only configuration.
-    openTab('System');
-    expect(screen.queryByText(/Diarization model:/)).toBeNull();
-    openTab('Transcription');
-    fireEvent.change(screen.getByLabelText('Diarization model'), {
+    openTab('Sistema');
+    expect(screen.queryByText(/Modelo de diarização:/)).toBeNull();
+    openTab('Transcrição');
+    fireEvent.change(screen.getByLabelText('Modelo de diarização'), {
       target: { value: 'nvidia/Nemotron-3-Diarization' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    fireEvent.click(screen.getByRole('button', { name: /guardar alterações/i }));
     await waitFor(() =>
       expect(adminApi.saveAdminSettings).toHaveBeenCalledWith(
         expect.objectContaining({ diarization_model: 'nvidia/Nemotron-3-Diarization' })
@@ -492,16 +500,18 @@ describe('AdminView', () => {
       changed: ['portuguese_whisper_model'],
     });
     await renderSignedIn();
-    openTab('Transcription');
-    const model = screen.getByLabelText('Whisper model for Portuguese');
+    openTab('Transcrição');
+    const model = screen.getByLabelText('Modelo Whisper para português');
     expect(model).toHaveValue(''); // off
     expect(
       [...model.querySelectorAll('option')].map((option) => option.getAttribute('value'))
     ).toEqual(['', EP]);
-    expect(screen.getByText(/the model above does every language/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Desligado \(o modelo acima faz todos os idiomas\)/)
+    ).toBeInTheDocument();
 
     fireEvent.change(model, { target: { value: EP } });
-    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    fireEvent.click(screen.getByRole('button', { name: /guardar alterações/i }));
     await waitFor(() =>
       expect(adminApi.saveAdminSettings).toHaveBeenCalledWith(
         expect.objectContaining({ portuguese_whisper_model: EP })
@@ -509,10 +519,10 @@ describe('AdminView', () => {
     );
 
     // Off again: sent as null (not an empty text), which the server reads as "not used".
-    fireEvent.change(screen.getByLabelText('Whisper model for Portuguese'), {
+    fireEvent.change(screen.getByLabelText('Modelo Whisper para português'), {
       target: { value: '' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    fireEvent.click(screen.getByRole('button', { name: /guardar alterações/i }));
     await waitFor(() =>
       expect(adminApi.saveAdminSettings).toHaveBeenLastCalledWith(
         expect.objectContaining({ portuguese_whisper_model: null })
@@ -523,10 +533,10 @@ describe('AdminView', () => {
   it('reloads the users each time their tab is opened', async () => {
     await renderSignedIn();
     expect(adminApi.listUsers).not.toHaveBeenCalled();
-    openTab('Users');
+    openTab('Utilizadores');
     await waitFor(() => expect(adminApi.listUsers).toHaveBeenCalledTimes(1));
-    openTab('Uploads');
-    openTab('Users');
+    openTab('Carregamentos');
+    openTab('Utilizadores');
     await waitFor(() => expect(adminApi.listUsers).toHaveBeenCalledTimes(2));
   });
 });

@@ -215,12 +215,14 @@ describe('useSummary', () => {
       await done;
     });
 
-    expect(setError).toHaveBeenLastCalledWith(expect.stringMatching(/not available/));
+    expect(setError).toHaveBeenLastCalledWith(
+      expect.stringMatching(/O modelo de linguagem não está disponível\. Confirma que o/)
+    );
     expect(setError).toHaveBeenLastCalledWith(expect.stringContaining('connection refused'));
     expect(setCurrentStep).not.toHaveBeenCalled();
     expect(result.current.generatingSummary).toBe(false);
     // Also kept for the button that asked (the page banner may be out of view).
-    expect(result.current.summaryError).toMatch(/not available.*connection refused/);
+    expect(result.current.summaryError).toMatch(/não está disponível.*connection refused/);
 
     // Asking again clears it.
     vi.mocked(api.generateSummary).mockResolvedValue({ status: 'cached', summary: 'Resumo' });
@@ -248,7 +250,7 @@ describe('useSummary', () => {
       await done;
     });
 
-    expect(result.current.summaryError).toBe('Failed to generate summary');
+    expect(result.current.summaryError).toBe('Falha ao gerar o resumo');
     expect(setCurrentStep).not.toHaveBeenCalled();
   });
 

@@ -33,7 +33,7 @@ describe('ErrorBoundary', () => {
     );
 
     const alert = screen.getByRole('alert');
-    expect(alert).toHaveTextContent('Something went wrong');
-    expect(screen.getByRole('button', { name: /reload/i })).toBeInTheDocument();
+    expect(alert).toHaveTextContent('Ocorreu um problema');
+    expect(screen.getByRole('button', { name: /Recarregar Aplicação/i })).toBeInTheDocument();
   });
 });

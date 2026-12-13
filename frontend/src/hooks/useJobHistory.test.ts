@@ -113,7 +113,7 @@ describe('useJobHistory', () => {
 
   it('shows a friendly message when the transcript is missing (404)', async () => {
     vi.mocked(api.getJobs).mockResolvedValue({ jobs: {} });
-    const notFound = Object.assign(new Error('The requested resource was not found.'), {
+    const notFound = Object.assign(new Error('O recurso pedido não foi encontrado.'), {
       status: 404,
     });
     vi.mocked(api.getTranscript).mockRejectedValue(notFound);
@@ -124,7 +124,9 @@ describe('useJobHistory', () => {
       await hook.result.current.handleLoadJob({ uuid: 'u1', filename: 'a.mp3', status_code: 200 });
     });
 
-    expect(setError).toHaveBeenCalledWith(expect.stringMatching(/transcript not found/i));
+    expect(setError).toHaveBeenCalledWith(
+      expect.stringMatching(/Transcrição não encontrada para esta comunicação\. Pode ter/i)
+    );
   });
 
   it('is opening a job while its transcript loads, and stops after (also on failure)', async () => {

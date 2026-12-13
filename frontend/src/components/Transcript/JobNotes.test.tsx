@@ -19,12 +19,12 @@ describe('JobNotes', () => {
     render(<JobNotes jobId="job1" />);
 
     expect(await screen.findByTestId('job-notes-text')).toHaveTextContent('Primeira nota');
-    fireEvent.click(screen.getByRole('button', { name: 'Edit notes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Editar observações' }));
     const box = await screen.findByDisplayValue('Primeira nota');
-    const save = screen.getByRole('button', { name: 'Save notes' });
+    const save = screen.getByRole('button', { name: 'Guardar observações' });
     expect(save).toBeDisabled(); // nothing changed yet
     fireEvent.change(box, { target: { value: 'Fala de um encontro' } });
-    expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
+    expect(screen.getByText('Alterações por guardar')).toBeInTheDocument();
     fireEvent.click(save);
 
     await vi.waitFor(() =>
@@ -38,13 +38,13 @@ describe('JobNotes', () => {
     vi.mocked(api.saveJobNotes).mockRejectedValue(new Error('Job not found'));
     render(<JobNotes jobId="job1" />);
 
-    const add = await screen.findByRole('button', { name: 'Add notes' });
+    const add = await screen.findByRole('button', { name: 'Adicionar observações' });
     await vi.waitFor(() => expect(add).toBeEnabled());
     expect(screen.queryByTestId('job-notes-text')).toBeNull();
     expect(screen.queryByRole('textbox')).toBeNull();
     fireEvent.click(add);
     fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'x' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save notes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar observações' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Job not found');
   });
 });
@@ -55,11 +55,11 @@ describe('EditableFileName', () => {
     const onRenamed = vi.fn();
     render(<EditableFileName jobId="job1" name="e153c371.wav" onRenamed={onRenamed} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Change the file name' }));
-    fireEvent.change(screen.getByLabelText('File name'), {
+    fireEvent.click(screen.getByRole('button', { name: 'Mudar o nome do ficheiro' }));
+    fireEvent.change(screen.getByLabelText('Nome do ficheiro'), {
       target: { value: ' Chamada 2414.wav ' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar Alterações' }));
 
     await vi.waitFor(() => expect(onRenamed).toHaveBeenCalledWith('Chamada 2414.wav'));
     expect(api.renameJob).toHaveBeenCalledWith('job1', 'Chamada 2414.wav');
@@ -67,6 +67,6 @@ describe('EditableFileName', () => {
 
   it('cannot be edited without an audio', () => {
     render(<EditableFileName jobId={null} name="x.wav" />);
-    expect(screen.queryByRole('button', { name: 'Change the file name' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Mudar o nome do ficheiro' })).toBeNull();
   });
 });

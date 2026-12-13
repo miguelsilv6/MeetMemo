@@ -49,7 +49,7 @@ describe('TranscriptSegment', () => {
   it('hands the original segment to the edit modal even while displayText is shown', () => {
     const handleEditText = vi.fn();
     renderSegment({ displayText: 'Bem-vindos a todos', handleEditText });
-    fireEvent.click(screen.getByTitle('Edit text, times and speaker'));
+    fireEvent.click(screen.getByTitle('Editar texto, tempos e interlocutor'));
     expect(handleEditText).toHaveBeenCalledWith(segment, 0);
   });
 
@@ -57,7 +57,7 @@ describe('TranscriptSegment', () => {
     const handleEditText = vi.fn();
     const onSeekToSegment = vi.fn();
     renderSegment({ index: 3, handleEditText, onSeekToSegment });
-    fireEvent.click(screen.getByTitle('Edit text, times and speaker'));
+    fireEvent.click(screen.getByTitle('Editar texto, tempos e interlocutor'));
     expect(handleEditText).toHaveBeenCalledWith(segment, 3);
     expect(onSeekToSegment).not.toHaveBeenCalled();
   });
@@ -72,23 +72,23 @@ describe('TranscriptSegment', () => {
   it('requests inserting a segment after this one', () => {
     const onInsertSegmentAfter = vi.fn();
     renderSegment({ index: 4, onInsertSegmentAfter });
-    fireEvent.click(screen.getByTitle('Insert segment after this one'));
+    fireEvent.click(screen.getByTitle('Inserir segmento a seguir a este'));
     expect(onInsertSegmentAfter).toHaveBeenCalledWith(4);
   });
 
   it('requests splitting this segment', () => {
     const onSplitSegment = vi.fn();
     renderSegment({ index: 1, onSplitSegment });
-    fireEvent.click(screen.getByTitle('Split into two speakers'));
+    fireEvent.click(screen.getByTitle('Dividir em dois interlocutores'));
     expect(onSplitSegment).toHaveBeenCalledWith(segment, 1);
   });
 
   it('shows a checkbox and hides the action buttons in select mode', () => {
     renderSegment({ selectMode: true });
     expect(screen.getByRole('checkbox')).toBeInTheDocument();
-    expect(screen.queryByTitle('Edit text, times and speaker')).not.toBeInTheDocument();
-    expect(screen.queryByTitle('Insert segment after this one')).not.toBeInTheDocument();
-    expect(screen.queryByTitle('Split into two speakers')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('Editar texto, tempos e interlocutor')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('Inserir segmento a seguir a este')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('Dividir em dois interlocutores')).not.toBeInTheDocument();
   });
 
   it('toggles selection when clicked in select mode, instead of seeking', () => {
@@ -125,15 +125,15 @@ describe('TranscriptSegment', () => {
 
   it('flags a low-confidence segment for review', () => {
     renderSegment({ segment: { ...segment, low_confidence: true } });
-    expect(screen.getByText('Review')).toHaveAttribute(
+    expect(screen.getByText('Rever')).toHaveAttribute(
       'title',
-      'Low confidence: check this line against the audio'
+      'Baixa confiança: confirma esta frase com o áudio'
     );
   });
 
   it('shows no review flag for a normal segment', () => {
     renderSegment();
-    expect(screen.queryByText('Review')).not.toBeInTheDocument();
+    expect(screen.queryByText('Rever')).not.toBeInTheDocument();
   });
 
   it('underlines the words the model was unsure of, with their confidence', () => {
@@ -164,9 +164,9 @@ describe('TranscriptSegment', () => {
         ],
       },
     });
-    expect(screen.getByText('Review')).toHaveAttribute(
+    expect(screen.getByText('Rever')).toHaveAttribute(
       'title',
-      '1 word with low confidence: check it against the audio'
+      '1 palavra com baixa confiança: confirma com o áudio'
     );
     expect(container.querySelector('.transcript-segment')).toHaveClass(
       'transcript-segment-low-confidence'
@@ -208,14 +208,14 @@ describe('TranscriptSegment', () => {
     const { props } = renderSegment({ onUpdateText, onSeekToSegment });
 
     fireEvent.doubleClick(screen.getByText('Welcome everyone'));
-    const field = screen.getByLabelText('Line text');
+    const field = screen.getByLabelText('Texto da fala');
     expect(field).toHaveValue('Welcome everyone');
     expect(props.handleEditText).not.toHaveBeenCalled();
 
     fireEvent.change(field, { target: { value: 'Welcome, everyone' } });
     fireEvent.keyDown(field, { key: 'Enter' });
     expect(onUpdateText).toHaveBeenCalledWith(0, 'Welcome, everyone');
-    expect(screen.queryByLabelText('Line text')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Texto da fala')).not.toBeInTheDocument();
     expect(onSeekToSegment).not.toHaveBeenCalled();
   });
 
@@ -223,7 +223,7 @@ describe('TranscriptSegment', () => {
     const onUpdateText = vi.fn();
     renderSegment({ onUpdateText });
     fireEvent.doubleClick(screen.getByText('Welcome everyone'));
-    fireEvent.keyDown(screen.getByLabelText('Line text'), { key: 'Escape' });
+    fireEvent.keyDown(screen.getByLabelText('Texto da fala'), { key: 'Escape' });
     expect(onUpdateText).not.toHaveBeenCalled();
     expect(screen.getByText('Welcome everyone')).toBeInTheDocument();
   });
@@ -231,13 +231,13 @@ describe('TranscriptSegment', () => {
   it('edits the original text even while a translation is shown', () => {
     renderSegment({ onUpdateText: vi.fn(), displayText: 'Bem-vindos todos' });
     fireEvent.doubleClick(screen.getByText('Bem-vindos todos'));
-    expect(screen.getByLabelText('Line text')).toHaveValue('Welcome everyone');
+    expect(screen.getByLabelText('Texto da fala')).toHaveValue('Welcome everyone');
   });
 
   it('still opens the full editor (text, times and speaker) from the pencil', () => {
     const handleEditText = vi.fn();
     renderSegment({ handleEditText, onUpdateText: vi.fn() });
-    fireEvent.click(screen.getByTitle('Edit text, times and speaker'));
+    fireEvent.click(screen.getByTitle('Editar texto, tempos e interlocutor'));
     expect(handleEditText).toHaveBeenCalledWith(segment, 0);
   });
 });

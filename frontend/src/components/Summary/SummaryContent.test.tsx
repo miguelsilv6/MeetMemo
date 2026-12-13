@@ -5,7 +5,7 @@ import SummaryContent from './SummaryContent';
 describe('SummaryContent', () => {
   it('shows a placeholder when there is no summary', () => {
     render(<SummaryContent summary={null} />);
-    expect(screen.getByText('AI summary will appear here')).toBeInTheDocument();
+    expect(screen.getByText('O resumo da IA vai aparecer aqui')).toBeInTheDocument();
   });
 
   it('renders the summary text, key points, and action items', () => {
@@ -20,15 +20,15 @@ describe('SummaryContent', () => {
     );
 
     expect(screen.getByText('The team discussed the roadmap.')).toBeInTheDocument();
-    expect(screen.getByText('Key Points')).toBeInTheDocument();
+    expect(screen.getByText('Pontos Principais')).toBeInTheDocument();
     expect(screen.getByText('Ship v2')).toBeInTheDocument();
-    expect(screen.getByText('Action Items')).toBeInTheDocument();
+    expect(screen.getByText('Ações a Realizar')).toBeInTheDocument();
     expect(screen.getByText('Email stakeholders')).toBeInTheDocument();
   });
 
   it('omits empty sections', () => {
     render(<SummaryContent summary={{ summary: 'Just a summary.' }} />);
-    expect(screen.queryByText('Key Points')).not.toBeInTheDocument();
-    expect(screen.queryByText('Action Items')).not.toBeInTheDocument();
+    expect(screen.queryByText('Pontos Principais')).not.toBeInTheDocument();
+    expect(screen.queryByText('Ações a Realizar')).not.toBeInTheDocument();
   });
 });

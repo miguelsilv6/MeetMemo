@@ -874,6 +874,7 @@
       "add": "Adicionar controlo",
       "none": "Sem controlo",
       "uploadLabel": "Controlo",
+      "audioCount_zero": "{{count}} áudios",
       "audioCount_one": "{{count}} áudio",
       "audioCount_other": "{{count}} áudios",
       "renameNamed": "Mudar o nome de {{name}}",

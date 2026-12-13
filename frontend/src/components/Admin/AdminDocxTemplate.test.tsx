@@ -29,10 +29,12 @@ describe('AdminDocxTemplate', () => {
     render(<AdminDocxTemplate active onUnauthorized={vi.fn()} />);
 
     expect(await screen.findByText('{{transcricao}}')).toBeInTheDocument();
-    expect(screen.getByText('Call data: From (IMEI)')).toBeInTheDocument();
-    expect(screen.getByText(/No template/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Copy {{caller_imei}}' }));
-    expect(await screen.findByText('Copied')).toBeInTheDocument();
+    expect(screen.getByText('Dados da chamada: De (IMEI)')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Sem template: a transcrição é exportada no formato/)
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar {{caller_imei}}' }));
+    expect(await screen.findByText('Copiado')).toBeInTheDocument();
     expect(writeText).toHaveBeenCalledWith('{{caller_imei}}');
   });
 
@@ -43,8 +45,8 @@ describe('AdminDocxTemplate', () => {
     Object.assign(document, { execCommand });
     render(<AdminDocxTemplate active onUnauthorized={vi.fn()} />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Copy {{titulo}}' }));
-    expect(await screen.findByText('Copied')).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Copiar {{titulo}}' }));
+    expect(await screen.findByText('Copiado')).toBeInTheDocument();
     expect(execCommand).toHaveBeenCalledWith('copy');
   });
 
@@ -59,16 +61,20 @@ describe('AdminDocxTemplate', () => {
     render(<AdminDocxTemplate active onUnauthorized={vi.fn()} onChanged={onChanged} />);
 
     const file = new File(['PK'], 'Relatório.docx');
-    fireEvent.change(await screen.findByLabelText('Import template (.docx)'), {
+    fireEvent.change(await screen.findByLabelText('Importar template (.docx)'), {
       target: { files: [file] },
     });
-    expect(await screen.findByText(/In use: Relatório.docx \(20 KB\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/Em uso: Relatório.docx \(20 KB\)/)).toBeInTheDocument();
     expect(adminApi.uploadDocxTemplate).toHaveBeenCalledWith(file);
     expect(onChanged).toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: /Use the built-in layout/ }));
-    expect(await screen.findByText(/Template removed/)).toBeInTheDocument();
-    expect(screen.getByText(/No template/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Usar o formato predefinido/ }));
+    expect(
+      await screen.findByText(/Template removido\. A transcrição volta a ser exportada no/)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Sem template: a transcrição é exportada no formato/)
+    ).toBeInTheDocument();
   });
 
   it('says why a file was refused', async () => {
@@ -78,7 +84,7 @@ describe('AdminDocxTemplate', () => {
     );
     render(<AdminDocxTemplate active onUnauthorized={vi.fn()} />);
 
-    fireEvent.change(await screen.findByLabelText('Import template (.docx)'), {
+    fireEvent.change(await screen.findByLabelText('Importar template (.docx)'), {
       target: { files: [new File(['x'], 'x.docx')] },
     });
     expect(await screen.findByText(/not a Word document/)).toBeInTheDocument();

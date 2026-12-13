@@ -29,7 +29,7 @@ describe('OriginalTimes', () => {
       />
     );
     expect(screen.getByText('original 0:20 – 0:22')).toBeInTheDocument();
-    fireEvent.click(screen.getByText('merged from 0:50 – 0:54'));
+    fireEvent.click(screen.getByText('juntado de 0:50 – 0:54'));
     expect(onSeekToSegment).toHaveBeenCalledWith(50);
   });
 });

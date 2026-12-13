@@ -37,11 +37,13 @@ describe('ProjectsView', () => {
     render(<ProjectsView onOpenProject={onOpen} />);
 
     expect(await screen.findByText('Inquiry 12')).toBeInTheDocument();
-    expect(screen.getByText('3 of 4 audios completed')).toBeInTheDocument();
-    expect(screen.getByText('1 failed')).toBeInTheDocument();
-    expect(screen.getByText('Expires in 5 days')).toBeInTheDocument();
+    expect(screen.getByText('3 de 4 áudios concluídos')).toBeInTheDocument();
+    expect(screen.getByText('1 com erro')).toBeInTheDocument();
+    expect(screen.getByText('Expira em 5 dias')).toBeInTheDocument();
     expect(
-      screen.getByText('The project and all its files are deleted automatically after 7 days.')
+      screen.getByText(
+        'O inquérito e todos os seus ficheiros são eliminados automaticamente ao fim de 7 dias.'
+      )
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByText('Inquiry 12'));
@@ -54,10 +56,12 @@ describe('ProjectsView', () => {
     render(<ProjectsView onOpenProject={onOpen} />);
     await screen.findByText('Inquiry 12');
 
-    const submit = screen.getByRole('button', { name: /create project/i });
+    const submit = screen.getByRole('button', { name: /Criar inquérito/i });
     expect(submit).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('Project name'), { target: { value: '  Case 13 ' } });
-    fireEvent.change(screen.getByLabelText('Reference'), { target: { value: ' ' } });
+    fireEvent.change(screen.getByLabelText('Nome do inquérito'), {
+      target: { value: '  Case 13 ' },
+    });
+    fireEvent.change(screen.getByLabelText('Referência'), { target: { value: ' ' } });
     fireEvent.click(submit);
 
     await waitFor(() => expect(onOpen).toHaveBeenCalledWith('new'));
@@ -71,6 +75,6 @@ describe('ProjectsView', () => {
   it('says when there are no projects', async () => {
     vi.mocked(projectsApi.listProjects).mockResolvedValue({ projects: [], retention_days: 7 });
     render(<ProjectsView onOpenProject={vi.fn()} />);
-    expect(await screen.findByText('No projects yet.')).toBeInTheDocument();
+    expect(await screen.findByText('Ainda não há inquéritos.')).toBeInTheDocument();
   });
 });

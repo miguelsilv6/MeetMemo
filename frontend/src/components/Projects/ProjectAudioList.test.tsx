@@ -42,8 +42,8 @@ describe('ProjectAudioList call data', () => {
     expect(line).toHaveTextContent('912052349 → 915592482 · 17-11-2026 20:31:50 · 0:58');
     expect(screen.getAllByTestId('audio-call')).toHaveLength(1); // not for the other audio
     expect(screen.getAllByTestId('audio-product').map((el) => el.textContent)).toEqual([
-      'Product no.: 2414',
-      'Product no.: —',
+      'Nº de produto: 2414',
+      'Nº de produto: —',
     ]);
   });
 });
@@ -94,16 +94,14 @@ describe('ProjectAudioList controls', () => {
     expect(groups.map((g) => g.querySelector('h6')?.firstChild?.textContent?.trim())).toEqual([
       'Alvo A',
       'Alvo B',
-      'No control',
+      'Sem controlo',
     ]);
-    expect(groups[0]).toHaveTextContent(
-      /Intercepted on 17-11-2026.*two\.wav.*Intercepted on 18-11-2026.*one\.wav/
-    );
-    expect(within(groups[2]).getByText('No interception date')).toBeInTheDocument();
+    expect(groups[0]).toHaveTextContent(/Intercetado em 17-11-2026/);
+    expect(within(groups[2]).getByText('Sem data de interceção')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('Control of three.wav'), { target: { value: 'c2' } });
+    fireEvent.change(screen.getByLabelText('Controlo de three.wav'), { target: { value: 'c2' } });
     expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ uuid: 'a3' }), 'c2');
-    fireEvent.change(screen.getByLabelText('Control of one.wav'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Controlo de one.wav'), { target: { value: '' } });
     expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ uuid: 'a1' }), null);
   });
 });

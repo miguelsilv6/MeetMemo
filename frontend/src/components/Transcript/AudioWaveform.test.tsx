@@ -142,7 +142,7 @@ describe('AudioWaveform', () => {
       const { container } = renderWaveform({ channelPeaks: [left, right], layout: 'split' });
       const labels = [...container.querySelectorAll('.audio-waveform-lane-label')];
 
-      expect(labels.map((label) => label.textContent)).toEqual(['L', 'R']);
+      expect(labels.map((label) => label.textContent)).toEqual(['E', 'D']);
       expect(labels.map((label) => (label as HTMLElement).style.top)).toEqual(['0px', '70px']);
     });
 

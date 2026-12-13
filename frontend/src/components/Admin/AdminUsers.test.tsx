@@ -58,9 +58,9 @@ describe('AdminUsers', () => {
   it('lists accounts with their state and what they own', async () => {
     renderUsers();
     expect(await screen.findByText('Ana Silva')).toBeInTheDocument();
-    expect(within(row()).getByText('Active')).toBeInTheDocument();
-    expect(within(row()).getByText('Temporary password')).toBeInTheDocument();
-    expect(row()).toHaveTextContent('2 projects, 5 audios');
+    expect(within(row()).getByText('Ativo')).toBeInTheDocument();
+    expect(within(row()).getByText('Palavra-passe temporária')).toBeInTheDocument();
+    expect(row()).toHaveTextContent('2 inquéritos, 5 áudios');
   });
 
   it('creates an account with a temporary password of at least 12 characters', async () => {
@@ -72,12 +72,14 @@ describe('AdminUsers', () => {
     const props = renderUsers();
     await screen.findByText('Ana Silva');
 
-    const submit = screen.getByRole('button', { name: /create user/i });
-    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'bruno' } });
-    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Bruno Costa' } });
-    fireEvent.change(screen.getByLabelText('Temporary password'), { target: { value: 'short' } });
+    const submit = screen.getByRole('button', { name: /Criar utilizador/i });
+    fireEvent.change(screen.getByLabelText('Utilizador'), { target: { value: 'bruno' } });
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Bruno Costa' } });
+    fireEvent.change(screen.getByLabelText('Palavra-passe temporária'), {
+      target: { value: 'short' },
+    });
     expect(submit).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('Temporary password'), {
+    fireEvent.change(screen.getByLabelText('Palavra-passe temporária'), {
       target: { value: 'long enough pass' },
     });
     fireEvent.click(submit);
@@ -91,7 +93,7 @@ describe('AdminUsers', () => {
         null
       )
     );
-    expect(await screen.findByText('User bruno created.')).toBeInTheDocument();
+    expect(await screen.findByText('Utilizador bruno criado.')).toBeInTheDocument();
     expect(props.onChanged).toHaveBeenCalled();
   });
 
@@ -100,12 +102,12 @@ describe('AdminUsers', () => {
     renderUsers();
     await screen.findByText('Ana Silva');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete ana' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar ana' }));
     const dialog = await screen.findByRole('dialog');
-    const confirm = within(dialog).getByRole('button', { name: 'Delete' });
-    expect(within(dialog).getByText(/2 projects, 5 audios/)).toBeInTheDocument();
+    const confirm = within(dialog).getByRole('button', { name: 'Eliminar' });
+    expect(within(dialog).getByText(/2 inquéritos, 5 áudios/)).toBeInTheDocument();
     expect(confirm).toBeDisabled();
-    fireEvent.change(within(dialog).getByLabelText('To confirm, type ana'), {
+    fireEvent.change(within(dialog).getByLabelText('Para confirmar, escreve ana'), {
       target: { value: 'ana' },
     });
     fireEvent.click(confirm);
@@ -119,17 +121,17 @@ describe('AdminUsers', () => {
     renderUsers();
     await screen.findByText('Ana Silva');
 
-    fireEvent.click(within(row()).getByRole('button', { name: 'Deactivate' }));
+    fireEvent.click(within(row()).getByRole('button', { name: 'Desativar' }));
     await waitFor(() =>
       expect(adminApi.updateUser).toHaveBeenCalledWith('u-ana', { is_active: false })
     );
 
-    fireEvent.click(screen.getByRole('button', { name: "Reset ana's password" }));
+    fireEvent.click(screen.getByRole('button', { name: 'Repor a palavra-passe de ana' }));
     const dialog = await screen.findByRole('dialog');
-    fireEvent.change(within(dialog).getByLabelText('Temporary password'), {
+    fireEvent.change(within(dialog).getByLabelText('Palavra-passe temporária'), {
       target: { value: 'another temp pass' },
     });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Reset password' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Repor palavra-passe' }));
     await waitFor(() =>
       expect(adminApi.resetUserPassword).toHaveBeenCalledWith('u-ana', 'another temp pass')
     );
@@ -160,7 +162,7 @@ describe('AdminUsers', () => {
     renderUsers();
     await screen.findByText('Ana Silva');
 
-    fireEvent.click(screen.getByRole('button', { name: /view content/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Ver conteúdo/i }));
     expect(await screen.findByRole('link', { name: 'Caso 12' })).toHaveAttribute(
       'href',
       '/#/projects/p1'
@@ -169,13 +171,13 @@ describe('AdminUsers', () => {
 
     // Each one says when it is deleted, and can be kept longer right there.
     const audioItem = screen.getByRole('link', { name: 'call.wav' }).closest('li') as HTMLElement;
-    expect(audioItem).toHaveTextContent(/expires on/);
+    expect(audioItem).toHaveTextContent(/expira em/);
     vi.mocked(adminApi.extendJobExpiry).mockResolvedValue({ expires_at: '2027-01-01T10:00:00Z' });
-    fireEvent.click(within(audioItem).getByText('Extend'));
-    fireEvent.change(within(audioItem).getByLabelText('New expiry date'), {
+    fireEvent.click(within(audioItem).getByText('Prolongar'));
+    fireEvent.change(within(audioItem).getByLabelText('Nova data de expiração'), {
       target: { value: '2026-12-31T23:00' },
     });
-    fireEvent.click(within(audioItem).getByText('Save new date'));
+    fireEvent.click(within(audioItem).getByText('Guardar nova data'));
     await waitFor(() =>
       expect(adminApi.extendJobExpiry).toHaveBeenCalledWith(
         'j1',
@@ -183,9 +185,9 @@ describe('AdminUsers', () => {
       )
     );
     expect(
-      await within(audioItem).findByText(new RegExp(formatDateTime('2027-01-01T10:00:00Z', 'en')))
+      await within(audioItem).findByText(new RegExp(formatDateTime('2027-01-01T10:00:00Z', 'pt')))
     ).toBeInTheDocument();
-    expect(within(audioItem).queryByLabelText('New expiry date')).not.toBeInTheDocument();
+    expect(within(audioItem).queryByLabelText('Nova data de expiração')).not.toBeInTheDocument();
   });
 
   it('gives and takes tokens and shows their history', async () => {
@@ -218,7 +220,7 @@ describe('AdminUsers', () => {
           job_uuid: null,
           file_name: null,
           actor: 'admin',
-          note: 'Initial tokens',
+          note: 'Tokens iniciais',
           pool: 'balance',
           quota_day: null,
         },
@@ -233,24 +235,24 @@ describe('AdminUsers', () => {
     renderUsers();
     await screen.findByText('Ana Silva');
 
-    fireEvent.click(screen.getByRole('button', { name: "Manage ana's tokens" }));
+    fireEvent.click(screen.getByRole('button', { name: 'Gerir os tokens de ana' }));
     const dialog = await screen.findByRole('dialog');
-    expect(await within(dialog).findByText('Extra balance: 3 tokens.')).toBeInTheDocument();
+    expect(await within(dialog).findByText('Saldo extra: 3 tokens.')).toBeInTheDocument();
     expect(within(dialog).getByText('call.wav · ana')).toBeInTheDocument();
     expect(within(dialog).getByText('+4')).toBeInTheDocument();
 
-    const remove = within(dialog).getByRole('button', { name: 'Remove' });
-    fireEvent.change(within(dialog).getByLabelText('Amount'), { target: { value: '5' } });
+    const remove = within(dialog).getByRole('button', { name: 'Retirar' });
+    fireEvent.change(within(dialog).getByLabelText('Quantidade'), { target: { value: '5' } });
     expect(remove).toBeDisabled(); // more than the balance
-    fireEvent.change(within(dialog).getByLabelText('Reason (optional)'), {
+    fireEvent.change(within(dialog).getByLabelText('Motivo (opcional)'), {
       target: { value: 'Monthly top-up' },
     });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Adicionar' }));
 
     await waitFor(() =>
       expect(adminApi.changeUserTokens).toHaveBeenCalledWith('u-ana', 5, 'Monthly top-up')
     );
-    expect(await screen.findByText('5 tokens added to ana.')).toBeInTheDocument();
+    expect(await screen.findByText('5 tokens adicionados a ana.')).toBeInTheDocument();
   });
 
   it('creates an account with its own daily quota', async () => {
@@ -258,16 +260,16 @@ describe('AdminUsers', () => {
     renderUsers();
     await screen.findByText('Ana Silva');
 
-    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'rui' } });
-    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Rui' } });
-    fireEvent.change(screen.getByLabelText('Temporary password'), {
+    fireEvent.change(screen.getByLabelText('Utilizador'), { target: { value: 'rui' } });
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Rui' } });
+    fireEvent.change(screen.getByLabelText('Palavra-passe temporária'), {
       target: { value: 'long enough pass' },
     });
-    const daily = screen.getByLabelText('Daily quota');
+    const daily = screen.getByLabelText('Quota diária');
     fireEvent.change(daily, { target: { value: '-1' } });
-    expect(screen.getByRole('button', { name: /create user/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Criar utilizador/i })).toBeDisabled();
     fireEvent.change(daily, { target: { value: '4' } });
-    fireEvent.click(screen.getByRole('button', { name: /create user/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Criar utilizador/i }));
 
     await waitFor(() =>
       expect(adminApi.createUser).toHaveBeenCalledWith('rui', 'Rui', 'long enough pass', 0, 4)
@@ -308,24 +310,26 @@ describe('AdminUsers', () => {
     });
     renderUsers();
 
-    const cell = await screen.findByRole('button', { name: "Manage ana's tokens" });
-    expect(cell).toHaveTextContent('3/5 today · +3');
+    const cell = await screen.findByRole('button', { name: 'Gerir os tokens de ana' });
+    expect(cell).toHaveTextContent('3/5 hoje · +3');
     fireEvent.click(cell);
     const dialog = await screen.findByRole('dialog');
-    expect(await within(dialog).findByText('Today: 2 of 5 used.')).toBeInTheDocument();
-    expect(within(dialog).getByText('(own value)')).toBeInTheDocument();
-    expect(within(dialog).getByText('daily quota')).toBeInTheDocument(); // the charge's pool
+    expect(await within(dialog).findByText('Hoje: 2 de 5 usados.')).toBeInTheDocument();
+    expect(within(dialog).getByText('(valor próprio)')).toBeInTheDocument();
+    expect(within(dialog).getByText('quota diária')).toBeInTheDocument(); // the charge's pool
 
-    const perDay = within(dialog).getByLabelText('Tokens per day');
+    const perDay = within(dialog).getByLabelText('Tokens por dia');
     expect(perDay).toHaveValue(5);
-    const save = within(dialog).getByRole('button', { name: 'Save quota' });
+    const save = within(dialog).getByRole('button', { name: 'Guardar quota' });
     expect(save).toBeDisabled(); // unchanged
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Use the default' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Usar o valor por omissão' }));
     expect(perDay).toHaveValue(null);
     fireEvent.click(save);
 
     await waitFor(() => expect(adminApi.setUserDailyQuota).toHaveBeenCalledWith('u-ana', null));
-    expect(await screen.findByText('ana now follows the default daily quota.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('ana passa a usar a quota diária por omissão.')
+    ).toBeInTheDocument();
   });
 
   it('shows no "+0" in the list when there is no extra balance', async () => {
@@ -333,8 +337,8 @@ describe('AdminUsers', () => {
       { ...ana, token_balance: 0, daily_token_quota: 5, daily_quota: 5, daily_used: 2 },
     ]);
     renderUsers();
-    const cell = await screen.findByRole('button', { name: "Manage ana's tokens" });
-    expect(cell).toHaveTextContent('3/5 today');
+    const cell = await screen.findByRole('button', { name: 'Gerir os tokens de ana' });
+    expect(cell).toHaveTextContent('3/5 hoje');
     expect(cell).not.toHaveTextContent('+');
   });
 
@@ -357,12 +361,14 @@ describe('AdminUsers', () => {
     });
     renderUsers();
 
-    const cell = await screen.findByRole('button', { name: "Manage ana's tokens" });
+    const cell = await screen.findByRole('button', { name: 'Gerir os tokens de ana' });
     fireEvent.click(cell);
     const dialog = await screen.findByRole('dialog');
-    const toggle = await within(dialog).findByLabelText('Unlimited tokens');
+    const toggle = await within(dialog).findByLabelText('Tokens ilimitados');
     expect(toggle).not.toBeChecked();
-    expect(within(dialog).queryByText(/are not being used/)).toBeNull();
+    expect(
+      within(dialog).queryByText(/Tokens ilimitados ativos: a quota diária e o saldo extra/)
+    ).toBeNull();
 
     vi.mocked(adminApi.listUsers).mockResolvedValue([{ ...ana, unlimited_tokens: true }]);
     fireEvent.click(toggle);
@@ -370,11 +376,13 @@ describe('AdminUsers', () => {
     await waitFor(() =>
       expect(adminApi.setUserUnlimitedTokens).toHaveBeenCalledWith('u-ana', true)
     );
-    expect(await screen.findByText('ana now has unlimited tokens.')).toBeInTheDocument();
-    expect(await within(dialog).findByText(/are not being used/)).toBeInTheDocument();
-    expect(within(dialog).getByLabelText('Unlimited tokens')).toBeChecked();
+    expect(await screen.findByText('ana passou a ter tokens ilimitados.')).toBeInTheDocument();
+    expect(
+      await within(dialog).findByText(/Tokens ilimitados ativos: a quota diária e o saldo extra/)
+    ).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Tokens ilimitados')).toBeChecked();
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: "Manage ana's tokens" })).toHaveTextContent('∞')
+      expect(screen.getByRole('button', { name: 'Gerir os tokens de ana' })).toHaveTextContent('∞')
     );
   });
 });

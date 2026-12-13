@@ -39,10 +39,10 @@ describe('EditSpeakersModal', () => {
     const props = renderModal();
     const dialog = screen.getByRole('dialog');
 
-    fireEvent.click(within(dialog).getByRole('button', { name: /save/i }));
+    fireEvent.click(within(dialog).getByRole('button', { name: /guardar/i }));
     expect(props.handleSaveSpeakers).toHaveBeenCalled();
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
     expect(props.onHide).toHaveBeenCalled();
   });
 
@@ -50,28 +50,26 @@ describe('EditSpeakersModal', () => {
     renderModal();
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(screen.queryByText(/suggestion/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/sugest/i)).not.toBeInTheDocument();
   });
 
   it('before a summary, says the summary uses these names and offers to go on without', () => {
     const props = renderModal({ beforeSummary: true, onSkip: vi.fn() });
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByTestId('names-before-summary')).toHaveTextContent(
-      /AI summary will use these names/
+      /O resumo por IA vai usar estes nomes\. Alguns/
     );
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Continue without changing' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Continuar sem alterar' }));
     expect(props.onSkip).toHaveBeenCalled();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Save and generate summary' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar e gerar resumo' }));
     expect(props.handleSaveSpeakers).toHaveBeenCalled();
   });
 
   it('a plain edit has neither the notice nor the skip button', () => {
     renderModal({ onSkip: vi.fn() });
     expect(screen.queryByTestId('names-before-summary')).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Continue without changing' })
-    ).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Continuar sem alterar' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Guardar Alterações' })).toBeInTheDocument();
   });
 });

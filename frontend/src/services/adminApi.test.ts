@@ -14,7 +14,7 @@ function response(status: number, body?: unknown): Response {
   return {
     ok: status >= 200 && status < 300,
     status,
-    statusText: 'Status',
+    statusText: 'Estado',
     json: async () => {
       if (body === undefined) throw new Error('no body');
       return body;

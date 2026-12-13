@@ -25,16 +25,18 @@ describe('ProjectControls', () => {
         onError={vi.fn()}
       />
     );
-    expect(screen.getByText('(0 audios)')).toBeInTheDocument();
+    expect(screen.getByText('(0 áudios)')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByPlaceholderText(/New control/), { target: { value: ' Alvo B ' } });
-    fireEvent.click(screen.getByRole('button', { name: /Add control/ }));
+    fireEvent.change(screen.getByPlaceholderText(/Novo controlo \(ex\.: alvo, número\)/), {
+      target: { value: ' Alvo B ' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Adicionar controlo/ }));
     await waitFor(() =>
       expect(projectsApi.createProjectControl).toHaveBeenCalledWith('p1', 'Alvo B')
     );
     expect(onChanged).toHaveBeenCalled();
 
-    fireEvent.click(screen.getByLabelText('Rename Alvo A'));
+    fireEvent.click(screen.getByLabelText('Mudar o nome de Alvo A'));
     const input = screen.getByDisplayValue('Alvo A');
     fireEvent.change(input, { target: { value: 'Alvo C' } });
     fireEvent.submit(input);
@@ -42,8 +44,8 @@ describe('ProjectControls', () => {
       expect(projectsApi.renameProjectControl).toHaveBeenCalledWith('p1', 'c1', 'Alvo C')
     );
 
-    fireEvent.click(screen.getByLabelText('Delete Alvo A'));
-    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    fireEvent.click(screen.getByLabelText('Eliminar Alvo A'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Eliminar' }));
     await waitFor(() => expect(projectsApi.deleteProjectControl).toHaveBeenCalledWith('p1', 'c1'));
   });
 
@@ -59,8 +61,10 @@ describe('ProjectControls', () => {
         onError={onError}
       />
     );
-    fireEvent.change(screen.getByPlaceholderText(/New control/), { target: { value: 'X' } });
-    fireEvent.click(screen.getByRole('button', { name: /Add control/ }));
+    fireEvent.change(screen.getByPlaceholderText(/Novo controlo \(ex\.: alvo, número\)/), {
+      target: { value: 'X' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Adicionar controlo/ }));
     await waitFor(() => expect(onError).toHaveBeenCalledWith('duplicate'));
   });
 });
