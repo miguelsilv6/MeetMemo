@@ -10,6 +10,7 @@ from types import SimpleNamespace
 from docx import Document
 from services.call_record import parse_call_record
 from utils.call_record_text import (
+    call_names,
     call_record_lines,
     call_record_markdown,
     call_record_prompt,
@@ -33,6 +34,16 @@ def test_a_target_number_names_its_target_with_or_without_351():
     assert target_name(targets, "914000000") is None
     assert target_name(targets, None) is None
     assert target_name([], "912000000") is None
+
+
+def test_a_contact_or_else_a_target_names_de_and_para():
+    targets = [{"name": "Alvo", "numbers": ["911111", "915000000"]}]
+    contacts = [{"name": "Carla", "numbers": ["912000000"]}]
+    names = call_names({"target_number": "911111", "caller": "351912000000",
+                        "callee": "+351915000000"}, targets, contacts)
+    assert names == {"target_name": "Alvo", "caller_name": "Carla", "callee_name": "Alvo"}
+    assert call_names({}, [], []) == {"target_name": None, "caller_name": None,
+                                      "callee_name": None}
 
 
 def test_durations_read_like_a_clock():

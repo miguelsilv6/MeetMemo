@@ -14,9 +14,9 @@ import {
 import { useTranslation } from 'react-i18next';
 import type { ProjectAudio, ProjectControl } from '../../types/projects';
 import DetectedLanguage from '../Common/DetectedLanguage';
-import SortOrderSelect from '../Common/SortOrderSelect';
 import { formatDateTime } from '../../utils/projectDates';
-import { sortByDate, useSortOrder } from '../../utils/sortOrder';
+import { AUDIO_SORTS, matchesSearch, sortAudios, useAudioSort } from '../../utils/audioSort';
+import type { AudioSort } from '../../utils/audioSort';
 import EtaText from '../Common/EtaText';
 import { formatCallDuration, nationalNumber } from '../../utils/callRecord';
 
@@ -84,7 +84,8 @@ export default function ProjectAudioList({
 }: ProjectAudioListProps) {
   const { t, i18n } = useTranslation();
   // Import order (the queue's) unless the user chose otherwise.
-  const [order, setOrder] = useSortOrder(SORT_STORAGE_KEY, 'oldest');
+  const [sort, setSort] = useAudioSort(SORT_STORAGE_KEY, 'imported-asc');
+  const [search, setSearch] = useState('');
   // The section an audio is being dragged over, highlighted as the drop target.
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [stateFilter, setStateFilter] = useState<AudioState | 'all'>('all');
@@ -140,16 +141,16 @@ export default function ProjectAudioList({
             <Sparkles size={14} className="align-text-bottom" aria-hidden />
           </span>
         )}
-        {audio.call && (
+        {audio.call && (audio.call.start || audio.call.duration_seconds !== null) && (
           <small className="d-block text-muted" data-testid="audio-call">
             <Phone size={12} className="me-1" />
-            {t('callRecord.listLine', {
-              caller: nationalNumber(audio.call.caller) ?? '?',
-              callee: nationalNumber(audio.call.callee) ?? '?',
-            })}
-            {audio.call.start && ` · ${audio.call.start}`}
-            {audio.call.duration_seconds !== null &&
-              ` · ${formatCallDuration(audio.call.duration_seconds)}`}
+            {[
+              audio.call.start,
+              audio.call.duration_seconds !== null &&
+                formatCallDuration(audio.call.duration_seconds),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </small>
         )}
         {audio.call?.target_name && (
@@ -159,6 +160,15 @@ export default function ProjectAudioList({
           </small>
         )}
       </div>
+      {(['caller', 'callee'] as const).map((side) => (
+        <div key={side} className="project-audio-party small" data-testid={`audio-${side}`}>
+          <span className="project-audio-label">{t(`callRecord.fields.${side}`)}: </span>
+          {nationalNumber(audio.call?.[side]) || '—'}
+          {audio.call?.[`${side}_name`] && (
+            <span className="d-block fw-semibold">{audio.call[`${side}_name`]}</span>
+          )}
+        </div>
+      ))}
       <div className="project-audio-product small" data-testid="audio-product">
         <span className="project-audio-label">{t('projects.audios.columns.product')}: </span>
         {audio.call?.target_product_number ?? '—'}
@@ -236,9 +246,10 @@ export default function ProjectAudioList({
   );
 
   // By control (when the project has any), then by the day each call was intercepted.
-  const sorted = sortByDate(audios, order).filter(
-    (a) => stateFilter === 'all' || audioState(a) === stateFilter
+  const sorted = sortAudios(audios, sort).filter(
+    (a) => (stateFilter === 'all' || audioState(a) === stateFilter) && matchesSearch(a, search)
   );
+  const filtering = stateFilter !== 'all' || !!search.trim();
   const known = new Set(controls.map((c) => c.uuid));
   const groups: AudioGroup[] = controls.length
     ? [
@@ -283,7 +294,7 @@ export default function ProjectAudioList({
     const keys = [...new Set(list.map((a) => interceptionDay(a)))].sort((a, b) => {
       if (!a || !b) return (a ? 0 : 1) - (b ? 0 : 1);
       const cmp = dayKey(a).localeCompare(dayKey(b));
-      return order === 'newest' ? -cmp : cmp;
+      return sort.endsWith('-desc') ? -cmp : cmp;
     });
     return keys.map((day) => ({ day, audios: list.filter((a) => interceptionDay(a) === day) }));
   };
@@ -298,6 +309,15 @@ export default function ProjectAudioList({
     <>
       {audios.length > 1 && (
         <div className="d-flex flex-wrap justify-content-end gap-3 px-3 pt-3 pb-1">
+          <Form.Control
+            type="search"
+            size="sm"
+            className="project-audio-search"
+            placeholder={t('projects.audios.search.placeholder')}
+            aria-label={t('projects.audios.search.label')}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
           <div className="d-flex align-items-center gap-2">
             <Form.Label
               htmlFor="project-audios-state"
@@ -320,12 +340,30 @@ export default function ProjectAudioList({
               ))}
             </Form.Select>
           </div>
-          <SortOrderSelect id="project-audios-sort" value={order} onChange={setOrder} />
+          <div className="d-flex align-items-center gap-2">
+            <Form.Label htmlFor="project-audios-sort" className="mb-0 small text-muted text-nowrap">
+              {t('sortOrder.label')}
+            </Form.Label>
+            <Form.Select
+              id="project-audios-sort"
+              size="sm"
+              value={sort}
+              onChange={(e) => setSort(e.target.value as AudioSort)}
+            >
+              {AUDIO_SORTS.map((key) => (
+                <option key={key} value={key}>
+                  {t(`projects.audios.sorts.${key}`)}
+                </option>
+              ))}
+            </Form.Select>
+          </div>
         </div>
       )}
       <ul className="list-group list-group-flush project-audio-list">
         <li className="list-group-item project-audio-item project-audio-header" aria-hidden="true">
           <div className="project-audio-name">{t('projects.audios.columns.audio')}</div>
+          <div className="project-audio-party">{t('callRecord.fields.caller')}</div>
+          <div className="project-audio-party">{t('callRecord.fields.callee')}</div>
           <div className="project-audio-product">{t('projects.audios.columns.product')}</div>
           <div className="project-audio-date">{t('projects.audios.columns.imported')}</div>
           <div className="project-audio-language">{t('projects.audios.columns.language')}</div>
@@ -364,9 +402,7 @@ export default function ProjectAudioList({
           )}
           {group.audios.length === 0 && (
             <p className="small text-muted px-3 py-2 mb-0">
-              {stateFilter === 'all'
-                ? t('projects.controls.dropHere')
-                : t('projects.audios.filter.none')}
+              {!filtering ? t('projects.controls.dropHere') : t('projects.audios.filter.none')}
             </p>
           )}
           {byDay

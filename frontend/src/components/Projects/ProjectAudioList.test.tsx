@@ -29,6 +29,8 @@ describe('ProjectAudioList call data', () => {
               duration_seconds: 58,
               target_product_number: '2414',
               target_name: 'Arlindo',
+              caller_name: 'Carla',
+              callee_name: null,
             },
           }),
           audio({ uuid: 'a2', file_name: 'other.wav', call: null }),
@@ -40,7 +42,9 @@ describe('ProjectAudioList call data', () => {
     );
 
     const [line] = screen.getAllByTestId('audio-call');
-    expect(line).toHaveTextContent('912052349 → 915592482 · 17-11-2026 20:31:50 · 0:58');
+    expect(line).toHaveTextContent('17-11-2026 20:31:50 · 0:58');
+    expect(screen.getAllByTestId('audio-caller')[0]).toHaveTextContent('912052349Carla');
+    expect(screen.getAllByTestId('audio-callee')[0]).toHaveTextContent('915592482');
     expect(screen.getAllByTestId('audio-call')).toHaveLength(1); // not for the other audio
     expect(screen.getByTestId('audio-target')).toHaveTextContent('Alvo: Arlindo');
     expect(screen.getAllByTestId('audio-product').map((el) => el.textContent)).toEqual([

@@ -12,6 +12,7 @@ import type {
   JobProcessingInfo,
   LlmStatus,
   DocxTemplateResponse,
+  ErrorLogEntry,
   RuntimeSettings,
   SaveSettingsResponse,
 } from '../types/admin';
@@ -83,6 +84,14 @@ async function adminRequest<T>(
 }
 
 /** Whether the LLM server answers, the configured model and what it has loaded. */
+export function getErrorLog(): Promise<ErrorLogEntry[]> {
+  return adminRequest('/errors');
+}
+
+export function clearErrorLog(): Promise<{ deleted: number }> {
+  return adminRequest('/errors', { method: 'DELETE' });
+}
+
 export function getLlmStatus(): Promise<LlmStatus> {
   return adminRequest('/llm-status');
 }

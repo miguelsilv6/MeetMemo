@@ -79,7 +79,12 @@ function value(summary: CallRecordSummary, key: keyof CallRecordSummary): string
   if (key === 'duration_seconds') return formatCallDuration(summary.duration_seconds);
   const raw = summary[key];
   if (raw === null || raw === undefined || raw === '') return null;
-  return PHONE_FIELDS.has(key) ? nationalNumber(String(raw)) : String(raw);
+  if (!PHONE_FIELDS.has(key)) return String(raw);
+  const number = nationalNumber(String(raw));
+  // "De" / "Para" with the name the inquiry gives the number.
+  const name =
+    key === 'caller' ? summary.caller_name : key === 'callee' ? summary.callee_name : null;
+  return name ? `${number} (${name})` : number;
 }
 
 /** An attribute of the file as shown: phone numbers without the Portuguese country code. */

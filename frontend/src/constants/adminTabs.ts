@@ -8,6 +8,7 @@ export const ADMIN_TABS = [
   'users',
   'security',
   'audit',
+  'errors',
   'system',
 ] as const;
 

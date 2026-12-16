@@ -191,7 +191,8 @@ def test_call_records_against_real_postgres(monkeypatch, tmp_path):
                               headers=ana).json()["audios"]
         assert listed["call"] == {"caller": "351912052349", "callee": "+351915592482",
                                   "start": "17-11-2026 20:31:50", "duration_seconds": 58,
-                                  "target_product_number": "2414", "target_name": None}
+                                  "target_product_number": "2414", "target_name": None,
+                                  "caller_name": None, "callee_name": None}
 
         # --- The project's targets name its target numbers ------------------------------
         targets_url = f"/api/v1/projects/{project['uuid']}/targets"
@@ -206,6 +207,26 @@ def test_call_records_against_real_postgres(monkeypatch, tmp_path):
         summary = client.get(f"/api/v1/jobs/{in_project}/call-record",
                              headers=ana).json()["data"]["summary"]
         assert (summary["target_number"], summary["target_name"]) == ("911111", "Arlindo")
+
+        # --- Its contacts name who is behind "De" and "Para" ---------------------------
+        contacts_url = f"/api/v1/projects/{project['uuid']}/contacts"
+        assert client.put(contacts_url, headers=ana, json={"contacts": [
+            {"name": "Carla", "numbers": ["912052349"]},
+        ]}).status_code == 200
+        # "Para" is a target's number: the target names it.
+        client.put(targets_url, headers=ana, json={"targets": [
+            {"name": "Arlindo", "numbers": ["911111", "915592482"]}]})
+        call = client.get(f"/api/v1/projects/{project['uuid']}",
+                          headers=ana).json()["audios"][0]["call"]
+        assert (call["caller_name"], call["callee_name"]) == ("Carla", "Arlindo")
+        summary = client.get(f"/api/v1/jobs/{in_project}/call-record",
+                             headers=ana).json()["data"]["summary"]
+        assert (summary["caller_name"], summary["callee_name"]) == ("Carla", "Arlindo")
+        assert client.put(contacts_url, headers=ana, json={"contacts": [
+            {"name": "Carla", "numbers": ["912052349"]},
+            {"name": "Dora", "numbers": ["+351 912 052 349"]},
+        ]}).status_code == 422
+        assert client.put(contacts_url, headers=rui, json={"contacts": []}).status_code == 404
         # A number is one target's (with or without 351); names are not repeated.
         assert client.put(targets_url, headers=ana, json={"targets": [
             {"name": "Arlindo", "numbers": ["913000000"]},

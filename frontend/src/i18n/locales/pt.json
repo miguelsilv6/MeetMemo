@@ -307,7 +307,7 @@
   },
   "errorBoundary": {
     "title": "Ocorreu um problema",
-    "description": "A aplicação encontrou um erro inesperado. Para o reportar, abre a consola do browser (F12 → Consola) e copia a mensagem de erro a vermelho.",
+    "description": "A aplicação encontrou um erro inesperado. Foi guardado no registo de erros do painel de administração.",
     "detailsSummary": "Detalhes do Erro (Apenas em Desenvolvimento)",
     "reload": "Recarregar Aplicação",
     "goHome": "Voltar ao Início"
@@ -359,9 +359,24 @@
       "users": "Utilizadores",
       "security": "Segurança",
       "audit": "Histórico",
+      "errors": "Erros",
       "system": "Sistema",
       "unsaved": "alterações por guardar",
       "hasErrors": "com erros"
+    },
+    "errors": {
+      "title": "Registo de erros",
+      "intro": "Os erros do servidor e os que os browsers encontram (uma página que falhou). Guardam-se os {{count}} mais recentes.",
+      "refresh": "Atualizar",
+      "clear": "Limpar registo",
+      "confirmClear": "Eliminar todos os erros do registo?",
+      "empty": "Não há erros registados.",
+      "when": "Quando",
+      "source": "Origem",
+      "sources": { "server": "Servidor", "browser": "Browser" },
+      "user": "Utilizador",
+      "message": "Erro",
+      "details": "Detalhes"
     },
     "backToApp": "Voltar à aplicação",
     "signedInAs": "Sessão iniciada como {{username}}",
@@ -591,6 +606,7 @@
       "to": "Novo valor",
       "passwordChanged": "Palavra-passe de administrador alterada",
       "events": {
+        "error_log_cleared": "Registo de erros limpo",
         "user_created": "Utilizador criado",
         "user_renamed": "Nome de utilizador alterado",
         "user_activated": "Utilizador ativado",
@@ -844,10 +860,25 @@
         "concluded": "Concluída",
         "error": "Erro"
       },
+      "search": {
+        "label": "Pesquisar áudios",
+        "placeholder": "Pesquisar nome, número, alvo…"
+      },
+      "sorts": {
+        "imported-desc": "Importação: mais recentes",
+        "imported-asc": "Importação: mais antigas",
+        "call-desc": "Data da chamada: mais recentes",
+        "call-asc": "Data da chamada: mais antigas",
+        "duration-desc": "Duração: mais longas",
+        "duration-asc": "Duração: mais curtas",
+        "caller": "De (A–Z)",
+        "callee": "Para (A–Z)",
+        "product": "Nº de produto"
+      },
       "filter": {
         "label": "Estado",
         "all": "Todos",
-        "none": "Nenhum áudio neste estado."
+        "none": "Nenhum áudio corresponde aos filtros."
       },
       "queuedAt": "Em fila (n.º {{position}})",
       "processingAt": "A processar · {{progress}}%",
@@ -885,6 +916,16 @@
       "numbersPlaceholder": "Ex.: 912345678",
       "remove": "Remover o alvo {{index}}",
       "add": "Adicionar alvo"
+    },
+    "contacts": {
+      "title": "Interlocutores",
+      "help": "Associa a cada nome os seus números (um por linha ou separados por vírgulas). Nos dados da chamada, o \"De\" e o \"Para\" passam a mostrar o nome.",
+      "name": "Nome do interlocutor {{index}}",
+      "namePlaceholder": "Nome",
+      "numbers": "Números do interlocutor {{index}}",
+      "numbersPlaceholder": "Ex.: 912345678",
+      "remove": "Remover o interlocutor {{index}}",
+      "add": "Adicionar interlocutor"
     },
     "controls": {
       "create": "Criar controlo",
@@ -1024,7 +1065,6 @@
     "imported": "{{name}}, importado por {{who}} em {{when}}.",
     "replaced": "Substituiu {{name}} (SHA-256 {{sha256}}), por {{who}} em {{when}}.",
     "download": "Descarregar o XML original",
-    "listLine": "{{caller}} → {{callee}}",
     "fields": {
       "product_id": "Produto",
       "target_product_number": "Nº de produto do alvo",

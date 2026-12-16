@@ -41,6 +41,7 @@ from services.alignment_service import AlignmentService
 from services.audio_service import AudioService
 from services.cleanup_service import CleanupService
 from services.diarization_service import DiarizationService
+from services.error_log import install_error_log_handler
 from services.job_files import rename_legacy_files
 from services.llm_tasks import LlmTaskQueue, LlmTaskRunner
 from services.pipeline import JobPipeline
@@ -248,6 +249,8 @@ async def lifespan(fastapi_app: FastAPI):
         except Exception as e:  # pylint: disable=broad-exception-caught
             logger.error("Admin panel unavailable: %s", e, exc_info=True)
         logger.info("Database initialized")
+        # From here on, every error logged is also kept for the admin panel.
+        install_error_log_handler()
 
         # Initialize HTTP client
         await init_http_client()

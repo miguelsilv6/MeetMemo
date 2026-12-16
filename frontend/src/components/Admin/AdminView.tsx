@@ -11,6 +11,7 @@ import { ADMIN_PANEL_ID, adminTabId, isAdminTab } from '../../constants/adminTab
 import type { AdminTab } from '../../constants/adminTabs';
 import AdminPasswordForm from './AdminPasswordForm';
 import AdminAuditLog from './AdminAuditLog';
+import AdminErrorLog from './AdminErrorLog';
 import AdminUsers from './AdminUsers';
 import { AdminApiError, getAdminAudit, getAdminSettings } from '../../services/adminApi';
 import type { AdminSettingsResponse, AuditEntry, RuntimeSettings } from '../../types/admin';
@@ -197,6 +198,9 @@ export default function AdminView({
                 <AdminPasswordForm onChanged={refreshAudit} onUnauthorized={showLogin} />
               </Col>
             </Row>
+            <div hidden={activeTab !== 'errors'}>
+              <AdminErrorLog active={activeTab === 'errors'} onUnauthorized={showLogin} />
+            </div>
             <div hidden={activeTab !== 'audit'}>
               <AdminAuditLog entries={audit} loading={auditLoading} onRefresh={refreshAudit} />
             </div>
