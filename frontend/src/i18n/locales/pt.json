@@ -307,7 +307,7 @@
   },
   "errorBoundary": {
     "title": "Ocorreu um problema",
-    "description": "A aplicação encontrou um erro inesperado. Este foi registado para investigação.",
+    "description": "A aplicação encontrou um erro inesperado. Para o reportar, abre a consola do browser (F12 → Consola) e copia a mensagem de erro a vermelho.",
     "detailsSummary": "Detalhes do Erro (Apenas em Desenvolvimento)",
     "reload": "Recarregar Aplicação",
     "goHome": "Voltar ao Início"
