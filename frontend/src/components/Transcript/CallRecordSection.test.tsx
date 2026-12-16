@@ -47,6 +47,21 @@ describe('CallRecordSection', () => {
     expect(within(section).queryByText(/O GUID do ficheiro \(/)).toBeNull();
   });
 
+  it('names De and Para with the inquiry’s contacts', async () => {
+    vi.mocked(api.getCallRecord).mockResolvedValue({
+      ...CALL_RECORD,
+      data: {
+        ...CALL_RECORD.data,
+        summary: { ...CALL_RECORD.data.summary, caller_name: 'Carla', callee_name: null },
+      },
+    });
+    render(<CallRecordSection jobId="job1" />);
+
+    const section = await screen.findByTestId('call-record');
+    expect(within(row(section, 'De')).getByText('912052349 (Carla)')).toBeInTheDocument();
+    expect(within(row(section, 'Para')).getByText('915592482')).toBeInTheDocument();
+  });
+
   it('names the target number with the inquiry’s target', async () => {
     vi.mocked(api.getCallRecord).mockResolvedValue({
       ...CALL_RECORD,

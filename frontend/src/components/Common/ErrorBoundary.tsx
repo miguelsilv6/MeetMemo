@@ -3,6 +3,7 @@ import type { ErrorInfo, ReactNode } from 'react';
 import { Container, Alert } from '@govtechsg/sgds-react';
 import { AlertTriangle } from 'lucide-react';
 import i18n from '../../i18n';
+import { reportClientError } from '../../services/errorReporting';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -33,8 +34,8 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
     // Log error details to console
     console.error('ErrorBoundary caught an error:', error, errorInfo);
 
-    // You could also log to an error reporting service here
-    // Example: logErrorToService(error, errorInfo);
+    // Kept in the server's error log, for the administrator.
+    reportClientError(error, errorInfo.componentStack);
 
     this.setState({
       error,

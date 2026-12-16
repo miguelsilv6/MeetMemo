@@ -280,6 +280,9 @@ export interface CallRecordSummary {
   target_number: string | null;
   /** The inquiry's name for the target number (set in the inquiry's targets), if any. */
   target_name?: string | null;
+  /** The inquiry's names for "De" and "Para" (a contact, else a target), if any. */
+  caller_name?: string | null;
+  callee_name?: string | null;
   interception_id: string | null;
   interception_criterion: string | null;
   guid: string | null;

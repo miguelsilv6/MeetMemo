@@ -64,6 +64,9 @@ export interface ProjectAudio {
     target_product_number?: string | null;
     /** The inquiry's name for the call's target number, if any. */
     target_name?: string | null;
+    /** The inquiry's names for "De" and "Para" (a contact, else a target), if any. */
+    caller_name?: string | null;
+    callee_name?: string | null;
   } | null;
 }
 
@@ -84,6 +87,8 @@ export interface ProjectDetail extends Project {
   audios: ProjectAudio[];
   controls?: ProjectControl[];
   targets?: ProjectTarget[];
+  /** Who is behind the calls' "De" and "Para" numbers. */
+  contacts?: ProjectTarget[];
 }
 
 export interface ProjectDetails {

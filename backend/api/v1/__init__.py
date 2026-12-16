@@ -11,6 +11,7 @@ from api.v1 import (
     auth,
     call_records,
     cue_points,
+    errors,
     export_jobs,
     exports,
     health,
@@ -30,6 +31,11 @@ api_router = APIRouter()
 api_router.include_router(
     health.router,
     tags=["health"]
+)
+
+api_router.include_router(
+    errors.router,
+    tags=["errors"]
 )
 
 api_router.include_router(

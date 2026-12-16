@@ -51,6 +51,7 @@ from runtime_settings import (
     WHISPER_LANGUAGE_CODES,
     RuntimeSettings,
 )
+from services.error_log import MAX_ENTRIES, clear_errors, list_errors
 from services.expiry import extension_error, job_expires_at
 from services.llm_status import llm_status
 from services.processing_info import processing_info
@@ -242,6 +243,26 @@ async def audit_log(
 ) -> list[dict]:
     """Settings change history, newest first."""
     return await repo.list_audit(limit)
+
+
+@router.get("/errors")
+async def error_log(
+    limit: int = Query(default=200, ge=1, le=MAX_ENTRIES),
+    _admin: dict = Depends(require_admin),
+) -> list[dict]:
+    """The server's and the browsers' errors, newest first."""
+    return await list_errors(limit)
+
+
+@router.delete("/errors", dependencies=[Depends(require_admin_header)])
+async def clear_error_log(
+    admin: dict = Depends(require_admin),
+    repo: AdminRepository = Depends(get_admin_repository),
+) -> dict:
+    """Empty the error log (kept in the audit trail)."""
+    deleted = await clear_errors()
+    await repo.record_audit(admin["username"], "error_log_cleared", deleted, None)
+    return {"deleted": deleted}
 
 
 @router.post("/password", status_code=204, dependencies=[Depends(require_admin_header)])

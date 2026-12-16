@@ -21,6 +21,7 @@ vi.mock('../../services/projectsApi', () => ({
   deleteProjectAudio: vi.fn(),
   setProjectNeverExpires: vi.fn(),
   setProjectTargets: vi.fn(),
+  setProjectContacts: vi.fn(),
 }));
 
 function audio(uuid: string, status: ProjectAudio['status'], extra = {}): ProjectAudio {
@@ -149,9 +150,11 @@ describe('ProjectView', () => {
       );
 
     expect(names()).toEqual(['first.wav', 'second.wav', 'third.wav']);
-    fireEvent.change(screen.getByLabelText('Ordenar:'), { target: { value: 'newest' } });
+    fireEvent.change(screen.getByLabelText('Ordenar:'), { target: { value: 'imported-desc' } });
     expect(names()).toEqual(['third.wav', 'second.wav', 'first.wav']);
-    expect(localStorage.getItem('meetmemo-project-audios-sort')).toBe('newest');
+    expect(localStorage.getItem('meetmemo-project-audios-sort')).toBe('imported-desc');
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'SECOND' } });
+    expect(names()).toEqual(['second.wav']);
     localStorage.clear();
   });
 
@@ -357,6 +360,35 @@ describe('ProjectView', () => {
         { name: 'Bruno', numbers: ['914000000', '915000000'] },
       ])
     );
+  });
+
+  it('names the De and Para numbers with the inquiry’s contacts', async () => {
+    vi.mocked(projectsApi.getProject).mockResolvedValue({
+      ...project([]),
+      contacts: [{ name: 'Carla', numbers: ['912052349'] }],
+    });
+    vi.mocked(projectsApi.updateProject).mockResolvedValue(undefined as never);
+    vi.mocked(projectsApi.setProjectContacts).mockResolvedValue([]);
+    renderView();
+    expect(await screen.findByTestId('project-contacts')).toHaveTextContent('Carla: 912052349');
+
+    fireEvent.click(screen.getByRole('button', { name: /Edit/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar interlocutor' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nome do interlocutor 2' }), {
+      target: { value: 'Rui' },
+    });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Números do interlocutor 2' }), {
+      target: { value: '913000000' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
+
+    await waitFor(() =>
+      expect(projectsApi.setProjectContacts).toHaveBeenCalledWith('p1', [
+        { name: 'Carla', numbers: ['912052349'] },
+        { name: 'Rui', numbers: ['913000000'] },
+      ])
+    );
+    expect(projectsApi.setProjectTargets).not.toHaveBeenCalled();
   });
 
   it('explains that an expired project is gone', async () => {

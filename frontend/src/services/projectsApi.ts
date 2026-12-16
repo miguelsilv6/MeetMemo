@@ -129,3 +129,15 @@ export async function setProjectTargets(
     body: JSON.stringify({ targets }),
   });
 }
+
+/** Replace the inquiry's contacts (name → the numbers behind "De" / "Para"). */
+export async function setProjectContacts(
+  uuid: string,
+  contacts: ProjectTarget[]
+): Promise<ProjectTarget[]> {
+  return apiCall<ProjectTarget[]>(`/projects/${uuid}/contacts`, {
+    method: 'PUT',
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ contacts }),
+  });
+}

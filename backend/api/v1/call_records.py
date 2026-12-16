@@ -26,7 +26,7 @@ from services.call_record import (
     sha256,
 )
 from services.imei import add_online_lookups, devices, summary_with_imeis
-from utils.call_record_text import target_name
+from utils.call_record_text import call_names
 
 logger = logging.getLogger(__name__)
 
@@ -79,8 +79,12 @@ async def get_call_record(
     shown = _with_match(record, job)
     summary = (shown.get("data") or {}).get("summary")
     if summary and job.get("project_uuid"):
-        targets = await ProjectRepository().targets(str(job["project_uuid"]))
-        summary["target_name"] = target_name(targets, summary.get("target_number"))
+        projects, project = ProjectRepository(), str(job["project_uuid"])
+        summary.update(call_names(
+            summary,
+            await projects.named_numbers(project, "targets"),
+            await projects.named_numbers(project, "contacts"),
+        ))
     return shown
 
 

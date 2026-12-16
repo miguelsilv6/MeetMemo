@@ -241,3 +241,15 @@ export interface DocxTemplateResponse {
   /** Marker names, as typed in Word between {{ and }}. */
   markers: string[];
 }
+
+/** An error of the server's log, or one a browser reported. */
+export interface ErrorLogEntry {
+  id: number;
+  logged_at: string;
+  source: 'server' | 'browser';
+  logger: string | null;
+  message: string;
+  details: string | null;
+  username: string | null;
+  url: string | null;
+}

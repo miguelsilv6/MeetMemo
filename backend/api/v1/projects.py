@@ -36,7 +36,7 @@ from services.eta import eta_fields, job_remaining, load_step_rates, queue_remai
 from services.expiry import NEVER_EXPIRES
 from services.project_service import MAX_FILES_PER_UPLOAD, ProjectService, audio_status
 from services.runtime_settings_service import RuntimeSettingsService
-from utils.call_record_text import national_number, target_name
+from utils.call_record_text import call_names, national_number
 
 logger = logging.getLogger(__name__)
 
@@ -144,18 +144,19 @@ async def get_project(
     audios = [audio_status(job, current, order) for job in await repo.jobs(project_uuid)]
     await _add_estimates(repo, settings, audios, current, order)
     calls = await records.summaries([audio["uuid"] for audio in audios])
-    targets = await repo.targets(project_uuid)
+    targets = await repo.named_numbers(project_uuid, "targets")
+    contacts = await repo.named_numbers(project_uuid, "contacts")
     for audio in audios:
         summary = calls.get(audio["uuid"])
         audio["call"] = {
             **{key: summary.get(key) for key in CALL_LIST_FIELDS},
-            "target_name": target_name(targets, summary.get("target_number")),
+            **call_names(summary, targets, contacts),
         } if summary else None
         audio["has_summary"] = await aioos.path.exists(
             os.path.join(settings.summary_dir, f"{audio['uuid']}.txt")
         )
     return {**project, "audios": audios, "controls": await repo.controls(project_uuid),
-            "targets": targets}
+            "targets": targets, "contacts": contacts}
 
 
 # What the list of a project's audios shows of each call record.
@@ -210,8 +211,8 @@ async def update_project(
     return project
 
 
-class TargetRequest(BaseModel):
-    """A target of the project: a name and its target numbers."""
+class NamedNumbersRequest(BaseModel):
+    """A name of the project and its phone numbers (a target, or a contact)."""
 
     name: str = Field(min_length=1, max_length=200)
     numbers: list[str] = Field(min_length=1, max_length=50)
@@ -226,7 +227,7 @@ class TargetRequest(BaseModel):
     def _clean_numbers(cls, value: list[str]) -> list[str]:
         numbers = [n.strip() for n in value if n.strip()]
         if not numbers:
-            raise ValueError("A target needs at least one number")
+            raise ValueError("A name needs at least one number")
         if any(len(n) > 40 for n in numbers):
             raise ValueError("A number is too long")
         return list(dict.fromkeys(numbers))
@@ -235,7 +236,40 @@ class TargetRequest(BaseModel):
 class TargetsRequest(BaseModel):
     """All the project's targets (replacing the ones it had)."""
 
-    targets: list[TargetRequest] = Field(max_length=100)
+    targets: list[NamedNumbersRequest] = Field(max_length=100)
+
+
+class ContactsRequest(BaseModel):
+    """All the project's contacts (replacing the ones it had)."""
+
+    contacts: list[NamedNumbersRequest] = Field(max_length=500)
+
+
+async def _set_named_numbers(
+    repo: ProjectRepository, project_uuid: UUID, kind: str, entries: list[NamedNumbersRequest]
+) -> list[dict]:
+    """
+    Keep which name each phone number belongs to: a name may have several
+    numbers, a number (with or without 351) only one name, and no name twice.
+    """
+    names: set[str] = set()
+    owner: dict[str, str] = {}
+    for entry in entries:
+        if entry.name.casefold() in names:
+            raise HTTPException(status_code=422, detail=f"Duplicate name: {entry.name}")
+        names.add(entry.name.casefold())
+        for number in entry.numbers:
+            key = national_number(number)
+            if key in owner and owner[key] != entry.name:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"The number {number} has two names: {owner[key]}, {entry.name}",
+                )
+            owner[key] = entry.name
+    saved = [entry.model_dump() for entry in entries]
+    if not await repo.set_named_numbers(str(project_uuid), kind, saved):
+        raise HTTPException(status_code=404, detail="Project not found")
+    return saved
 
 
 @router.put("/projects/{project_uuid}/targets")
@@ -244,28 +278,18 @@ async def set_project_targets(
     body: TargetsRequest,
     repo: ProjectRepository = Depends(get_project_repository),
 ) -> list[dict]:
-    """
-    Set which name each target number of the project belongs to: a name may
-    have several numbers, a number only one name.
-    """
-    names: set[str] = set()
-    owner: dict[str, str] = {}
-    for target in body.targets:
-        if target.name.casefold() in names:
-            raise HTTPException(status_code=422, detail=f"Duplicate target name: {target.name}")
-        names.add(target.name.casefold())
-        for number in target.numbers:
-            key = national_number(number)
-            if key in owner and owner[key] != target.name:
-                raise HTTPException(
-                    status_code=422,
-                    detail=f"The number {number} is in two targets: {owner[key]}, {target.name}",
-                )
-            owner[key] = target.name
-    targets = [target.model_dump() for target in body.targets]
-    if not await repo.set_targets(project_uuid, targets):
-        raise HTTPException(status_code=404, detail="Project not found")
-    return targets
+    """Set the project's targets: the name each target number belongs to."""
+    return await _set_named_numbers(repo, project_uuid, "targets", body.targets)
+
+
+@router.put("/projects/{project_uuid}/contacts")
+async def set_project_contacts(
+    project_uuid: UUID,
+    body: ContactsRequest,
+    repo: ProjectRepository = Depends(get_project_repository),
+) -> list[dict]:
+    """Set the project's contacts: who is behind each "De" / "Para" number."""
+    return await _set_named_numbers(repo, project_uuid, "contacts", body.contacts)
 
 
 class NeverExpiresRequest(BaseModel):

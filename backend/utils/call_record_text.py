@@ -53,6 +53,19 @@ def target_name(targets: list[dict], number: Optional[str]) -> Optional[str]:
                  if wanted in (national_number(n) for n in target.get("numbers", []))), None)
 
 
+def call_names(summary: dict, targets: list[dict], contacts: list[dict]) -> dict:
+    """
+    The names the project gives a call's numbers: its target number's target,
+    and who is behind "De" and "Para" (a contact, else a target with that number).
+    """
+    people = contacts + targets
+    return {
+        "target_name": target_name(targets, summary.get("target_number")),
+        "caller_name": target_name(people, summary.get("caller")),
+        "callee_name": target_name(people, summary.get("callee")),
+    }
+
+
 def format_duration(seconds: Optional[int]) -> Optional[str]:
     """58 → "0:58"; 3725 → "1:02:05"."""
     if seconds is None:

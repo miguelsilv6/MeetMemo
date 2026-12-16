@@ -18,6 +18,9 @@ INTERRUPTED_STATES = {"transcribing": "uploaded", "diarizing": "transcribed", "a
 
 _PROJECT_COLUMNS = "uuid, name, reference, description, created_at, expires_at, user_uuid"
 
+# The lists of names and their phone numbers a project keeps, by kind (their column).
+_NAMED_NUMBERS = {"targets": "targets", "contacts": "contacts"}
+
 # detected_language / language_probability: what Whisper detected (None
 # until the audio is transcribed).
 _JOB_COLUMNS = """j.uuid, j.file_name, j.status_code, j.workflow_state, j.current_step_progress,
@@ -107,18 +110,23 @@ class ProjectRepository:
             )
         return dict(row) if row else None
 
-    async def targets(self, uuid: str) -> list[dict]:
-        """The project's targets: [{"name", "numbers"}], [] without any (or without the project)."""
+    async def named_numbers(self, uuid: str, kind: str) -> list[dict]:
+        """
+        The project's targets or contacts (``kind``): [{"name", "numbers"}],
+        [] without any (or without the project).
+        """
+        column = _NAMED_NUMBERS[kind]
         async with get_db() as conn:
-            value = await conn.fetchval("SELECT targets FROM projects WHERE uuid = $1", uuid)
+            value = await conn.fetchval(f"SELECT {column} FROM projects WHERE uuid = $1", uuid)
         return (json.loads(value) if isinstance(value, str) else value) or []
 
-    async def set_targets(self, uuid: str, targets: list[dict]) -> bool:
-        """Replace the targets of an unexpired project; False if there is none."""
+    async def set_named_numbers(self, uuid: str, kind: str, entries: list[dict]) -> bool:
+        """Replace the targets or contacts of an unexpired project; False if there is none."""
+        column = _NAMED_NUMBERS[kind]
         async with get_db() as conn:
             done = await conn.execute(
-                "UPDATE projects SET targets = $2::jsonb WHERE uuid = $1 AND expires_at > NOW()",
-                uuid, json.dumps(targets),
+                f"UPDATE projects SET {column} = $2::jsonb WHERE uuid = $1 AND expires_at > NOW()",
+                uuid, json.dumps(entries),
             )
         return done != "UPDATE 0"
 

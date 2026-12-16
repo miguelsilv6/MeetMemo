@@ -10,6 +10,7 @@ import {
   Pencil,
   Server,
   Trash2,
+  User,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import ErrorAlert from '../Common/ErrorAlert';
@@ -18,7 +19,7 @@ import { extendProjectExpiry } from '../../services/adminApi';
 import ProjectAudioList from './ProjectAudioList';
 import ControlModal from './ControlModal';
 import ProjectUploadCard from './ProjectUploadCard';
-import ProjectTargetsFields from './ProjectTargetsFields';
+import NamedNumbersFields from './NamedNumbersFields';
 import { fromDrafts, toDrafts } from '../../utils/projectTargets';
 import type { TargetDraft } from '../../utils/projectTargets';
 import {
@@ -28,6 +29,7 @@ import {
   retryProjectAudio,
   setProjectAudioControl,
   setProjectNeverExpires,
+  setProjectContacts,
   setProjectTargets,
   updateProject,
 } from '../../services/projectsApi';
@@ -79,6 +81,7 @@ export default function ProjectView({
     neverExpires: false,
   });
   const [targetDrafts, setTargetDrafts] = useState<TargetDraft[]>([]);
+  const [contactDrafts, setContactDrafts] = useState<TargetDraft[]>([]);
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   const [busy, setBusy] = useState(false);
   const [extending, setExtending] = useState(false);
@@ -133,6 +136,7 @@ export default function ProjectView({
       neverExpires: neverExpires(project.expires_at),
     });
     setTargetDrafts(toDrafts(project.targets));
+    setContactDrafts(toDrafts(project.contacts));
     setEditing(true);
   };
 
@@ -151,6 +155,10 @@ export default function ProjectView({
       const targets = fromDrafts(targetDrafts);
       if (JSON.stringify(targets) !== JSON.stringify(project?.targets ?? [])) {
         await setProjectTargets(projectUuid, targets);
+      }
+      const contacts = fromDrafts(contactDrafts);
+      if (JSON.stringify(contacts) !== JSON.stringify(project?.contacts ?? [])) {
+        await setProjectContacts(projectUuid, contacts);
       }
       setEditing(false);
       await load();
@@ -276,7 +284,12 @@ export default function ProjectView({
                     onChange={(e) => setDraft({ ...draft, description: e.target.value })}
                   />
                 </Form.Group>
-                <ProjectTargetsFields value={targetDrafts} onChange={setTargetDrafts} />
+                <NamedNumbersFields value={targetDrafts} onChange={setTargetDrafts} />
+                <NamedNumbersFields
+                  kind="contacts"
+                  value={contactDrafts}
+                  onChange={setContactDrafts}
+                />
                 {canSkipExpiry && (
                   <Form.Check
                     type="switch"
@@ -314,6 +327,16 @@ export default function ProjectView({
                         <li key={target.name}>
                           <Crosshair size={12} className="me-1 text-muted" aria-hidden />
                           <strong>{target.name}</strong>: {target.numbers.join(', ')}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {!!project.contacts?.length && (
+                    <ul className="list-unstyled small mb-1" data-testid="project-contacts">
+                      {project.contacts.map((contact) => (
+                        <li key={contact.name}>
+                          <User size={12} className="me-1 text-muted" aria-hidden />
+                          <strong>{contact.name}</strong>: {contact.numbers.join(', ')}
                         </li>
                       ))}
                     </ul>
