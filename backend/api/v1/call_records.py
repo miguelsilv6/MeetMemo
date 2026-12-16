@@ -16,6 +16,7 @@ from dependencies import get_call_record_repository, get_http_client, get_job_re
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
 from repositories.call_record_repository import CallRecordRepository
 from repositories.job_repository import JobRepository
+from repositories.project_repository import ProjectRepository
 from services.call_record import (
     FILE_NAME,
     MAX_BYTES,
@@ -25,6 +26,7 @@ from services.call_record import (
     sha256,
 )
 from services.imei import add_online_lookups, devices, summary_with_imeis
+from utils.call_record_text import target_name
 
 logger = logging.getLogger(__name__)
 
@@ -73,7 +75,13 @@ async def get_call_record(
     if record is None:
         raise HTTPException(status_code=404, detail="This audio has no call record")
     record = await _with_online_lookups(uuid, record, records, settings)
-    return _with_match(record, await jobs.get(uuid))
+    job = await jobs.get(uuid)
+    shown = _with_match(record, job)
+    summary = (shown.get("data") or {}).get("summary")
+    if summary and job.get("project_uuid"):
+        targets = await ProjectRepository().targets(str(job["project_uuid"]))
+        summary["target_name"] = target_name(targets, summary.get("target_number"))
+    return shown
 
 
 @router.put("/jobs/{uuid}/call-record")

@@ -1,7 +1,16 @@
 import { useState } from 'react';
 import type { DragEvent } from 'react';
 import { Badge, Button, Form, ProgressBar } from '@govtechsg/sgds-react';
-import { FileText, GripVertical, Pencil, Phone, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
+import {
+  Crosshair,
+  FileText,
+  GripVertical,
+  Pencil,
+  Phone,
+  RotateCcw,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ProjectAudio, ProjectControl } from '../../types/projects';
 import DetectedLanguage from '../Common/DetectedLanguage';
@@ -141,6 +150,12 @@ export default function ProjectAudioList({
             {audio.call.start && ` · ${audio.call.start}`}
             {audio.call.duration_seconds !== null &&
               ` · ${formatCallDuration(audio.call.duration_seconds)}`}
+          </small>
+        )}
+        {audio.call?.target_name && (
+          <small className="d-block fw-semibold" data-testid="audio-target">
+            <Crosshair size={12} className="me-1" aria-hidden />
+            {t('projects.audios.target', { name: audio.call.target_name })}
           </small>
         )}
       </div>

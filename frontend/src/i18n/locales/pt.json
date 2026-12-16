@@ -854,6 +854,7 @@
       "progress": "Progresso: {{progress}}%",
       "open": "Abrir transcrição",
       "openSummary": "Ver resumo com IA",
+      "target": "Alvo: {{name}}",
       "hasSummary": "Tem resumo com IA",
       "retry": "Tentar novamente",
       "delete": "Eliminar áudio",
@@ -874,6 +875,16 @@
       "body_zero": "Eliminar o inquérito «{{name}}» e os seus {{count}} áudios, com todas as transcrições, resumos e traduções? Esta ação não pode ser desfeita.",
       "body_one": "Eliminar o inquérito «{{name}}» e o seu áudio, com todas as transcrições, resumos e traduções? Esta ação não pode ser desfeita.",
       "body_other": "Eliminar o inquérito «{{name}}» e os seus {{count}} áudios, com todas as transcrições, resumos e traduções? Esta ação não pode ser desfeita."
+    },
+    "targets": {
+      "title": "Alvos",
+      "help": "Associa a cada nome os seus números de alvo (um por linha ou separados por vírgulas). Nos dados da chamada, o \"Número do alvo\" passa a mostrar o nome.",
+      "name": "Nome do alvo {{index}}",
+      "namePlaceholder": "Nome",
+      "numbers": "Números do alvo {{index}}",
+      "numbersPlaceholder": "Ex.: 912345678",
+      "remove": "Remover o alvo {{index}}",
+      "add": "Adicionar alvo"
     },
     "controls": {
       "create": "Criar controlo",
@@ -1033,6 +1044,7 @@
       "subcase": "Subcaso",
       "target": "Alvo",
       "target_number": "Número do alvo",
+      "target_name": "Nome do alvo",
       "interception_id": "ID da interceção",
       "interception_criterion": "Critério de interceção",
       "caller_imei": "De (IMEI)",

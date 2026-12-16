@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Alert, Button, Card, Col, Form, Modal, Row } from '@govtechsg/sgds-react';
-import { ArrowLeft, CalendarClock, Clock, FolderPlus, Pencil, Server, Trash2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  CalendarClock,
+  Clock,
+  Crosshair,
+  FolderPlus,
+  Pencil,
+  Server,
+  Trash2,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import ErrorAlert from '../Common/ErrorAlert';
 import ExtendExpiryModal from '../Common/ExtendExpiryModal';
@@ -9,6 +18,9 @@ import { extendProjectExpiry } from '../../services/adminApi';
 import ProjectAudioList from './ProjectAudioList';
 import ControlModal from './ControlModal';
 import ProjectUploadCard from './ProjectUploadCard';
+import ProjectTargetsFields from './ProjectTargetsFields';
+import { fromDrafts, toDrafts } from '../../utils/projectTargets';
+import type { TargetDraft } from '../../utils/projectTargets';
 import {
   deleteProject,
   deleteProjectAudio,
@@ -16,6 +28,7 @@ import {
   retryProjectAudio,
   setProjectAudioControl,
   setProjectNeverExpires,
+  setProjectTargets,
   updateProject,
 } from '../../services/projectsApi';
 import { daysUntil, expiresSoon, formatDateTime, neverExpires } from '../../utils/projectDates';
@@ -65,6 +78,7 @@ export default function ProjectView({
     description: '',
     neverExpires: false,
   });
+  const [targetDrafts, setTargetDrafts] = useState<TargetDraft[]>([]);
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   const [busy, setBusy] = useState(false);
   const [extending, setExtending] = useState(false);
@@ -118,6 +132,7 @@ export default function ProjectView({
       description: project.description ?? '',
       neverExpires: neverExpires(project.expires_at),
     });
+    setTargetDrafts(toDrafts(project.targets));
     setEditing(true);
   };
 
@@ -132,6 +147,10 @@ export default function ProjectView({
       });
       if (project && canSkipExpiry && draft.neverExpires !== neverExpires(project.expires_at)) {
         await setProjectNeverExpires(projectUuid, draft.neverExpires);
+      }
+      const targets = fromDrafts(targetDrafts);
+      if (JSON.stringify(targets) !== JSON.stringify(project?.targets ?? [])) {
+        await setProjectTargets(projectUuid, targets);
       }
       setEditing(false);
       await load();
@@ -257,6 +276,7 @@ export default function ProjectView({
                     onChange={(e) => setDraft({ ...draft, description: e.target.value })}
                   />
                 </Form.Group>
+                <ProjectTargetsFields value={targetDrafts} onChange={setTargetDrafts} />
                 {canSkipExpiry && (
                   <Form.Check
                     type="switch"
@@ -287,6 +307,16 @@ export default function ProjectView({
                   )}
                   {project.description && (
                     <p className="mb-1 project-description">{project.description}</p>
+                  )}
+                  {!!project.targets?.length && (
+                    <ul className="list-unstyled small mb-1" data-testid="project-targets">
+                      {project.targets.map((target) => (
+                        <li key={target.name}>
+                          <Crosshair size={12} className="me-1 text-muted" aria-hidden />
+                          <strong>{target.name}</strong>: {target.numbers.join(', ')}
+                        </li>
+                      ))}
+                    </ul>
                   )}
                   <small className="text-muted">
                     {t('projects.list.created', {

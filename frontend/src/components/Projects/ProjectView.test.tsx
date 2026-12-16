@@ -20,6 +20,7 @@ vi.mock('../../services/projectsApi', () => ({
   retryProjectAudio: vi.fn(),
   deleteProjectAudio: vi.fn(),
   setProjectNeverExpires: vi.fn(),
+  setProjectTargets: vi.fn(),
 }));
 
 function audio(uuid: string, status: ProjectAudio['status'], extra = {}): ProjectAudio {
@@ -323,6 +324,39 @@ describe('ProjectView', () => {
       expect(projectsApi.setProjectNeverExpires).toHaveBeenCalledWith('p1', true)
     );
     expect(projectsApi.updateProject).toHaveBeenCalled();
+  });
+
+  it('names target numbers in the edit form and shows the targets', async () => {
+    vi.mocked(projectsApi.getProject).mockResolvedValue({
+      ...project([]),
+      targets: [{ name: 'Arlindo', numbers: ['912000000'] }],
+    });
+    vi.mocked(projectsApi.updateProject).mockResolvedValue(undefined as never);
+    vi.mocked(projectsApi.setProjectTargets).mockResolvedValue([]);
+    renderView();
+    expect(await screen.findByTestId('project-targets')).toHaveTextContent('Arlindo: 912000000');
+
+    fireEvent.click(screen.getByRole('button', { name: /Edit/ }));
+    expect(screen.getByRole('textbox', { name: 'Números do alvo 1' })).toHaveValue('912000000');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Números do alvo 1' }), {
+      target: { value: '912000000\n913000000' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar alvo' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nome do alvo 2' }), {
+      target: { value: ' Bruno ' },
+    });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Números do alvo 2' }), {
+      target: { value: '914000000, 915000000' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar alvo' })); // left empty
+    fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
+
+    await waitFor(() =>
+      expect(projectsApi.setProjectTargets).toHaveBeenCalledWith('p1', [
+        { name: 'Arlindo', numbers: ['912000000', '913000000'] },
+        { name: 'Bruno', numbers: ['914000000', '915000000'] },
+      ])
+    );
   });
 
   it('explains that an expired project is gone', async () => {

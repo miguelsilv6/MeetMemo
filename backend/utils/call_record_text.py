@@ -44,6 +44,15 @@ def national_number(value: Optional[str]) -> Optional[str]:
     return match.group(1) if match else value
 
 
+def target_name(targets: list[dict], number: Optional[str]) -> Optional[str]:
+    """The name of the project target that has this number (with or without 351), or None."""
+    wanted = national_number(number)
+    if not wanted:
+        return None
+    return next((target["name"] for target in targets
+                 if wanted in (national_number(n) for n in target.get("numbers", []))), None)
+
+
 def format_duration(seconds: Optional[int]) -> Optional[str]:
     """58 → "0:58"; 3725 → "1:02:05"."""
     if seconds is None:

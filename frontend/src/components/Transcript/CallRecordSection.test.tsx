@@ -47,6 +47,21 @@ describe('CallRecordSection', () => {
     expect(within(section).queryByText(/O GUID do ficheiro \(/)).toBeNull();
   });
 
+  it('names the target number with the inquiry’s target', async () => {
+    vi.mocked(api.getCallRecord).mockResolvedValue({
+      ...CALL_RECORD,
+      data: {
+        ...CALL_RECORD.data,
+        summary: { ...CALL_RECORD.data.summary, target_number: '911111', target_name: 'Arlindo' },
+      },
+    });
+    render(<CallRecordSection jobId="job1" />);
+
+    const section = await screen.findByTestId('call-record');
+    expect(within(row(section, 'Nome do alvo')).getByText('Arlindo')).toBeInTheDocument();
+    expect(within(row(section, 'Número do alvo')).getByText('911111')).toBeInTheDocument();
+  });
+
   it('opens every detail: fields, participants, cells, events, all fields and origin', async () => {
     vi.mocked(api.getCallRecord).mockResolvedValue({
       ...CALL_RECORD,
@@ -69,7 +84,7 @@ describe('CallRecordSection', () => {
     const caseRow = within(details).getAllByText('Caso')[0].closest('div, tr') as HTMLElement;
     expect(within(caseRow).getByText('00000-25.0JGLSB')).toBeInTheDocument();
     // Not among the fields shown (still under "Todos os campos do ficheiro").
-    for (const hidden of ['Produto', 'Subcaso', 'Número do alvo', 'ID da interceção']) {
+    for (const hidden of ['Produto', 'Subcaso', 'ID da interceção']) {
       expect(within(details).queryByRole('rowheader', { name: hidden })).toBeNull();
     }
     for (const group of ['Participantes', 'Células', 'Eventos']) {

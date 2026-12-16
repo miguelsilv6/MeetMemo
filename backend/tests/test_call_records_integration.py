@@ -191,7 +191,33 @@ def test_call_records_against_real_postgres(monkeypatch, tmp_path):
                               headers=ana).json()["audios"]
         assert listed["call"] == {"caller": "351912052349", "callee": "+351915592482",
                                   "start": "17-11-2026 20:31:50", "duration_seconds": 58,
-                                  "target_product_number": "2414"}
+                                  "target_product_number": "2414", "target_name": None}
+
+        # --- The project's targets name its target numbers ------------------------------
+        targets_url = f"/api/v1/projects/{project['uuid']}/targets"
+        assert client.put(targets_url, headers=ana, json={"targets": [
+            {"name": "Arlindo", "numbers": ["912000000", " 911111 "]},
+            {"name": "Bruno", "numbers": ["351913000000"]},
+        ]}).json() == [{"name": "Arlindo", "numbers": ["912000000", "911111"]},
+                       {"name": "Bruno", "numbers": ["351913000000"]}]
+        detail = client.get(f"/api/v1/projects/{project['uuid']}", headers=ana).json()
+        assert [t["name"] for t in detail["targets"]] == ["Arlindo", "Bruno"]
+        assert detail["audios"][0]["call"]["target_name"] == "Arlindo"
+        summary = client.get(f"/api/v1/jobs/{in_project}/call-record",
+                             headers=ana).json()["data"]["summary"]
+        assert (summary["target_number"], summary["target_name"]) == ("911111", "Arlindo")
+        # A number is one target's (with or without 351); names are not repeated.
+        assert client.put(targets_url, headers=ana, json={"targets": [
+            {"name": "Arlindo", "numbers": ["913000000"]},
+            {"name": "Bruno", "numbers": ["+351913000000"]},
+        ]}).status_code == 422
+        assert client.put(targets_url, headers=ana, json={"targets": [
+            {"name": "Arlindo", "numbers": ["1"]}, {"name": "arlindo", "numbers": ["2"]},
+        ]}).status_code == 422
+        assert client.put(targets_url, headers=ana, json={"targets": [
+            {"name": "Arlindo", "numbers": [" "]}]}).status_code == 422
+        assert client.put(targets_url, headers=rui, json={"targets": []}).status_code == 404
+        assert client.put(targets_url, headers=ana, json={"targets": []}).json() == []
 
         # --- Deleting the audio deletes its record ------------------------------------
         async def delete_job():

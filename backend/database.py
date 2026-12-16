@@ -130,7 +130,8 @@ TOKENS_SCHEMA_PATHS = [
                  "011_num_speakers.sql", "013_job_expiry.sql", "014_eta.sql",
                  "015_call_records.sql", "017_job_notes.sql", "018_drop_tac_database.sql",
                  "019_original_file_name.sql", "020_docx_template.sql",
-                 "021_job_concluded.sql", "022_project_controls.sql")
+                 "021_job_concluded.sql", "022_project_controls.sql",
+                 "023_project_targets.sql")
 ]
 
 DEFAULT_TOKENS_TIMEZONE = "Europe/Lisbon"
