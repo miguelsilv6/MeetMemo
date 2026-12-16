@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect, useMemo, lazy, Suspense } from 'react';
+import { trackCutKey } from '../../utils/segmentCut';
 import { Row, Col, Card, Button, ButtonGroup, Modal, Form } from '@govtechsg/sgds-react';
 import {
   FileText,
@@ -60,7 +61,11 @@ interface TranscriptViewProps {
   handleBulkMoveSegments: (indices: number[], newSpeaker: string) => void;
   handleDeleteSegments: (indices: number[]) => void;
   handleInsertSegmentAfter: (index: number) => void;
-  handleRequestSplitSegment: (segment: TranscriptSegmentType, index: number) => void;
+  handleRequestSplitSegment: (
+    segment: TranscriptSegmentType,
+    index: number,
+    cutOffset?: number
+  ) => void;
   handleGenerateSummary: () => void;
   generatingSummary: boolean;
   /** The background summary task while it waits or runs. */
@@ -215,6 +220,8 @@ export default function TranscriptView({
   // The last playback time seen, so the highlight can follow the lines when
   // they change (a line moved, inserted or deleted) while the audio is paused.
   const lastTimeRef = useRef<number | null>(null);
+  useEffect(trackCutKey, []);
+
   useEffect(() => {
     if (lastTimeRef.current === null || !transcript?.segments) return;
     const newIndex = findActiveSegmentIndex(transcript.segments, lastTimeRef.current);

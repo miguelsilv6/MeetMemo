@@ -191,7 +191,9 @@ describe('TranscriptKanbanView', () => {
     renderKanban({ onSplitSegment });
 
     const bubble = screen.getByText('Hi there').closest('.kanban-bubble') as HTMLElement;
-    fireEvent.click(within(bubble).getByTitle('Dividir em dois interlocutores'));
+    fireEvent.click(
+      within(bubble).getByTitle('Dividir este segmento (ou Alt + clique no texto para cortar aí)')
+    );
     expect(onSplitSegment).toHaveBeenCalledWith(segments[1], 1);
   });
 

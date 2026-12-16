@@ -6,6 +6,7 @@ import useWaveformPeaks from '../../hooks/useWaveformPeaks';
 import WaveformScrubber from './WaveformScrubber';
 import type { EditingSegment } from '../../hooks/useTranscript';
 import type { SpeakerMapping } from '../../types/api';
+import { cutBeforeWord, cutRatio, wordsOf } from '../../utils/segmentCut';
 
 interface SplitSegmentModalProps {
   show: boolean;
@@ -56,14 +57,16 @@ export default function SplitSegmentModal({
   const { t } = useTranslation();
   const [defaultFirst, defaultSecond] = segment ? defaultSplit(segment.text) : ['', ''];
   const otherSpeakers = segment ? speakers.filter((s) => s !== segment.speaker) : speakers;
-  // Starts at the same text-proportional split the backend falls back to, so
-  // the outcome is unchanged until the user actually drags the waveform.
-  const defaultRatio = segment?.text.length ? defaultFirst.length / segment.text.length : 0.5;
+  const words = segment ? wordsOf(segment.text) : [];
 
   const [firstText, setFirstText] = useState(defaultFirst);
   const [secondText, setSecondText] = useState(defaultSecond);
   const [secondSpeaker, setSecondSpeaker] = useState(otherSpeakers[0] ?? '');
-  const [splitRatio, setSplitRatio] = useState(defaultRatio);
+  const [splitRatio, setSplitRatio] = useState(() =>
+    segment ? cutRatio(segment, defaultFirst) : 0.5
+  );
+  // The word the line is cut before, while the halves are as the cut left them.
+  const [cutAt, setCutAt] = useState(wordsOf(defaultFirst).length);
 
   const { peaks, loading, error } = useWaveformPeaks(
     jobId,
@@ -74,6 +77,18 @@ export default function SplitSegmentModal({
   if (!segment) return null;
 
   const canConfirm = firstText.trim().length > 0 && secondText.trim().length > 0 && !!secondSpeaker;
+
+  const cut = (at: number) => {
+    const halves = cutBeforeWord(segment.text, at);
+    if (!halves) return;
+    setCutAt(at);
+    setFirstText(halves[0]);
+    setSecondText(halves[1]);
+    setSplitRatio(cutRatio(segment, halves[0]));
+  };
+  const cutShown =
+    firstText === cutBeforeWord(segment.text, cutAt)?.[0] &&
+    secondText === cutBeforeWord(segment.text, cutAt)?.[1];
 
   const handleConfirm = () => {
     if (!canConfirm) return;
@@ -90,6 +105,26 @@ export default function SplitSegmentModal({
       </Modal.Header>
       <Modal.Body>
         <p className="text-muted mb-3">{t('modals.splitSegment.description')}</p>
+        <p className="split-sentence" data-testid="split-sentence">
+          {words.map((word, i) => (
+            <span key={i}>
+              {i > 0 && ' '}
+              {cutShown && i === cutAt && (
+                <Scissors size={16} className="split-cut-mark" aria-hidden="true" />
+              )}
+              <span
+                className={cutShown && i >= cutAt ? 'split-word split-word-second' : 'split-word'}
+                onClick={(e) => {
+                  // Clicking the left half of a word cuts before it, the right half after it.
+                  const box = e.currentTarget.getBoundingClientRect();
+                  cut(e.clientX < box.left + box.width / 2 ? i : i + 1);
+                }}
+              >
+                {word}
+              </span>
+            </span>
+          ))}
+        </p>
         <WaveformScrubber
           peaks={peaks}
           loading={loading}

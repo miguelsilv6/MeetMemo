@@ -337,6 +337,34 @@ describe('useTranscript', () => {
     expect(updated?.[1]).toMatchObject({ start: 2, end: 10 });
   });
 
+  it('cuts a line at once where it was Alt + clicked, keeping its speaker, at the words’ times', async () => {
+    vi.mocked(api.updateTranscript).mockResolvedValue({});
+    const { result } = renderHook(() => useTranscript('job1', vi.fn()));
+    const segment = {
+      speaker: 'SPEAKER_00',
+      start: 0,
+      end: 10,
+      text: ' olá bom dia',
+      words: [
+        { word: ' olá', start: 0, end: 2, probability: 1 },
+        { word: ' bom', start: 4, end: 6, probability: 1 },
+        { word: ' dia', start: 7, end: 10, probability: 1 },
+      ],
+    };
+    act(() => {
+      result.current.setTranscriptWithColors({ segments: [segment] });
+    });
+    await act(async () => {
+      result.current.handleRequestSplitSegment(segment, 0, 5); // inside "bom"
+    });
+
+    const updated = result.current.transcript?.segments;
+    expect(updated).toHaveLength(2);
+    expect(updated?.[0]).toMatchObject({ speaker: 'SPEAKER_00', text: 'olá', end: 3 });
+    expect(updated?.[1]).toMatchObject({ speaker: 'SPEAKER_00', text: 'bom dia', start: 3 });
+    expect(result.current.showSplitModal).toBe(false);
+  });
+
   it('has no undo history for a freshly-loaded transcript', () => {
     const { result } = renderHook(() => useTranscript('job1', vi.fn()));
     act(() => {

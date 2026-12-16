@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import SplitSegmentModal from './SplitSegmentModal';
 import useWaveformPeaks from '../../hooks/useWaveformPeaks';
 import type { EditingSegment } from '../../hooks/useTranscript';
@@ -90,6 +90,34 @@ describe('SplitSegmentModal', () => {
       'there friend',
       'SPEAKER_01',
       expect.closeTo(DEFAULT_RATIO, 5)
+    );
+  });
+
+  it('cuts the sentence where a word is clicked', () => {
+    const onSplit = vi.fn();
+    render(
+      <SplitSegmentModal
+        show
+        onHide={vi.fn()}
+        segment={segment}
+        jobId={null}
+        speakers={['SPEAKER_00', 'SPEAKER_01']}
+        editingSpeakers={{}}
+        onSplit={onSplit}
+      />
+    );
+
+    // The right half of "hello" (jsdom boxes have no width) cuts after it.
+    fireEvent.click(within(screen.getByTestId('split-sentence')).getByText('hello'));
+    expect(screen.getByDisplayValue('hello')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('there friend')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Dividir Segmento' }));
+    expect(onSplit).toHaveBeenCalledWith(
+      2,
+      'hello',
+      'there friend',
+      'SPEAKER_01',
+      expect.closeTo(5 / 18, 5)
     );
   });
 
