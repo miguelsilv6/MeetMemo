@@ -894,6 +894,8 @@
       "deleteBody": "Eliminar «{{name}}» deste inquérito, com a transcrição, o resumo e as traduções? Esta ação não pode ser desfeita.",
       "columns": {
         "audio": "Áudio",
+        "call": "Chamada",
+        "duration": "Duração",
         "product": "Nº de produto",
         "imported": "Importado em",
         "language": "Idioma",
