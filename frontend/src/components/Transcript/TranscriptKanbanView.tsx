@@ -22,6 +22,7 @@ import type { DropTarget } from '../../utils/kanbanDrop';
 import RemoveSpeakerModal from '../Modals/RemoveSpeakerModal';
 import OriginalTimes from './OriginalTimes';
 import SegmentText from './SegmentText';
+import { altClickCut } from '../../utils/segmentCut';
 import { reviewHint } from '../../utils/wordConfidence';
 import InlineTextEditor from './InlineTextEditor';
 import type { TranscriptSegment as TranscriptSegmentType } from '../../types/api';
@@ -53,7 +54,7 @@ interface TranscriptKanbanViewProps {
   onBulkMoveSegments: (indices: number[], newSpeaker: string) => void;
   onDeleteSegments: (indices: number[]) => void;
   onInsertSegmentAfter: (index: number) => void;
-  onSplitSegment: (segment: TranscriptSegmentType, index: number) => void;
+  onSplitSegment: (segment: TranscriptSegmentType, index: number, cutOffset?: number) => void;
   /** Asks to delete one segment; the caller confirms before deleting. */
   onRequestDeleteSegment?: (index: number) => void;
   /** When true, bubbles render as checkbox rows for bulk actions instead of their normal controls/drag handle. */
@@ -92,7 +93,7 @@ function KanbanBubble({
   handleEditText: (segment: TranscriptSegmentType, index: number) => void;
   onSeekToSegment: (time: number) => void;
   onInsertSegmentAfter: (index: number) => void;
-  onSplitSegment: (segment: TranscriptSegmentType, index: number) => void;
+  onSplitSegment: (segment: TranscriptSegmentType, index: number, cutOffset?: number) => void;
   onRequestDeleteSegment?: (index: number) => void;
   selectMode: boolean;
   isSelected: boolean;
@@ -165,7 +166,16 @@ function KanbanBubble({
             onCancel={() => setEditingText(false)}
           />
         ) : (
-          <p className="mb-0">{displayText ?? <SegmentText segment={segment} />}</p>
+          <p
+            className={displayText === undefined && !selectMode ? 'mb-0 segment-cut-text' : 'mb-0'}
+            onClick={
+              displayText === undefined && !selectMode
+                ? altClickCut((offset) => onSplitSegment(segment, index, offset))
+                : undefined
+            }
+          >
+            {displayText ?? <SegmentText segment={segment} />}
+          </p>
         )}
         {isMergeTarget && (
           <span className="kanban-merge-label" data-testid="kanban-merge-label">

@@ -3,6 +3,7 @@ import { initializeSpeakerColors } from '../utils/speakerColors';
 import useTranscriptSaver from './useTranscriptSaver';
 import { mergeSegmentInto, moveSegmentNextTo } from '../utils/moveSegment';
 import type { DropPlacement } from '../utils/moveSegment';
+import { cutAtOffset, cutRatio } from '../utils/segmentCut';
 import type { SpeakerMapping, Transcript, TranscriptSegment } from '../types/api';
 import type { SetError } from '../types/ui';
 
@@ -159,7 +160,27 @@ export default function useTranscript(jobId: string | null, setError: SetError) 
 
   // Open the split-segment modal for a segment whose text actually spans a
   // missed speaker change.
-  const handleRequestSplitSegment = (segment: TranscriptSegment, index: number) => {
+  // With `offset` (a character of the line's text, from an Alt + click), the
+  // line is cut there at once, both halves staying with its speaker; else the
+  // split window opens.
+  const handleRequestSplitSegment = (
+    segment: TranscriptSegment,
+    index: number,
+    offset?: number
+  ) => {
+    if (offset !== undefined) {
+      const halves = cutAtOffset(segment.text, offset);
+      if (halves) {
+        handleSplitSegment(
+          index,
+          halves[0],
+          halves[1],
+          segment.speaker,
+          cutRatio(segment, halves[0])
+        );
+      }
+      return;
+    }
     setSplittingSegment({ ...segment, index });
     setShowSplitModal(true);
   };

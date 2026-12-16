@@ -107,7 +107,7 @@
     "editHint": "Duplo clique para editar o texto",
     "inlineTextLabel": "Texto da fala",
     "insertSegmentAfter": "Inserir segmento a seguir a este",
-    "splitSegment": "Dividir em dois interlocutores",
+    "splitSegment": "Dividir este segmento (ou Alt + clique no texto para cortar aí)",
     "deleteSegment": "Eliminar este segmento",
     "deleteSegmentConfirmTitle": "Eliminar segmento?",
     "deleteSegmentConfirmBody": "Este segmento vai ser removido da transcrição. Podes repô-lo com “Desfazer última alteração”.",
@@ -191,7 +191,7 @@
     },
     "splitSegment": {
       "title": "Dividir Segmento",
-      "description": "Ajusta onde o texto se divide e escolhe quem disse a segunda parte.",
+      "description": "Clica na frase onde a queres cortar e escolhe quem disse a segunda parte. Também podes cortar diretamente na transcrição com Alt + clique (a segunda parte fica com o mesmo interlocutor).",
       "firstPartLabel": "Primeira parte (fica com {{speaker}})",
       "secondPartLabel": "Segunda parte",
       "secondSpeakerLabel": "Interlocutor da segunda parte",

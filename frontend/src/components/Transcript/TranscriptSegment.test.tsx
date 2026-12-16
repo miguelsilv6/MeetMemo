@@ -79,8 +79,26 @@ describe('TranscriptSegment', () => {
   it('requests splitting this segment', () => {
     const onSplitSegment = vi.fn();
     renderSegment({ index: 1, onSplitSegment });
-    fireEvent.click(screen.getByTitle('Dividir em dois interlocutores'));
+    fireEvent.click(
+      screen.getByTitle('Dividir este segmento (ou Alt + clique no texto para cortar aí)')
+    );
     expect(onSplitSegment).toHaveBeenCalledWith(segment, 1);
+  });
+
+  it('cuts the line where the text is Alt + clicked', () => {
+    const onSplitSegment = vi.fn();
+    const { container } = renderSegment({ index: 1, onSplitSegment });
+    const text = container.querySelector('.segment-cut-text') as HTMLElement;
+    document.caretRangeFromPoint = () => {
+      const range = document.createRange();
+      range.setStart(text.firstChild!, 3);
+      return range;
+    };
+    fireEvent.click(text); // a plain click does not cut
+    expect(onSplitSegment).not.toHaveBeenCalled();
+    fireEvent.click(text, { altKey: true });
+    expect(onSplitSegment).toHaveBeenCalledWith(segment, 1, 3);
+    Reflect.deleteProperty(document, 'caretRangeFromPoint');
   });
 
   it('shows a checkbox and hides the action buttons in select mode', () => {
@@ -88,7 +106,9 @@ describe('TranscriptSegment', () => {
     expect(screen.getByRole('checkbox')).toBeInTheDocument();
     expect(screen.queryByTitle('Editar texto, tempos e interlocutor')).not.toBeInTheDocument();
     expect(screen.queryByTitle('Inserir segmento a seguir a este')).not.toBeInTheDocument();
-    expect(screen.queryByTitle('Dividir em dois interlocutores')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTitle('Dividir este segmento (ou Alt + clique no texto para cortar aí)')
+    ).not.toBeInTheDocument();
   });
 
   it('toggles selection when clicked in select mode, instead of seeking', () => {

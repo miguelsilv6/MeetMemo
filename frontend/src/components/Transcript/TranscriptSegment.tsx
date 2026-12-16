@@ -8,6 +8,7 @@ import { formatTime } from '../../utils/timeFormat';
 import type { TranscriptSegment as TranscriptSegmentType } from '../../types/api';
 import { reviewHint } from '../../utils/wordConfidence';
 import SegmentText from './SegmentText';
+import { altClickCut } from '../../utils/segmentCut';
 import OriginalTimes from './OriginalTimes';
 import InlineTextEditor from './InlineTextEditor';
 
@@ -23,7 +24,7 @@ interface TranscriptSegmentProps {
   isActive: boolean;
   onSeekToSegment: (time: number) => void;
   onInsertSegmentAfter: (index: number) => void;
-  onSplitSegment: (segment: TranscriptSegmentType, index: number) => void;
+  onSplitSegment: (segment: TranscriptSegmentType, index: number, cutOffset?: number) => void;
   /** Asks to delete this segment; the caller confirms before deleting. */
   onDeleteSegment?: (index: number) => void;
   /** When true, the segment renders as a checkbox row for bulk actions instead of its normal controls. */
@@ -213,7 +214,16 @@ export default function TranscriptSegment({
           onCancel={() => setEditingText(false)}
         />
       ) : (
-        <p className="mb-0">{displayText ?? <SegmentText segment={segment} />}</p>
+        <p
+          className={displayText === undefined && !selectMode ? 'mb-0 segment-cut-text' : 'mb-0'}
+          onClick={
+            displayText === undefined && !selectMode
+              ? altClickCut((offset) => onSplitSegment(segment, index, offset))
+              : undefined
+          }
+        >
+          {displayText ?? <SegmentText segment={segment} />}
+        </p>
       )}
     </div>
   );
