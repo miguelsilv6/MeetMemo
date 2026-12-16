@@ -62,6 +62,8 @@ export interface ProjectAudio {
     start: string | null;
     duration_seconds: number | null;
     target_product_number?: string | null;
+    /** The inquiry's name for the call's target number, if any. */
+    target_name?: string | null;
   } | null;
 }
 
@@ -72,9 +74,16 @@ export interface ProjectControl {
   created_at: string;
 }
 
+/** A target of the inquiry: a name and the target numbers that are its. */
+export interface ProjectTarget {
+  name: string;
+  numbers: string[];
+}
+
 export interface ProjectDetail extends Project {
   audios: ProjectAudio[];
   controls?: ProjectControl[];
+  targets?: ProjectTarget[];
 }
 
 export interface ProjectDetails {

@@ -36,6 +36,7 @@ from services.eta import eta_fields, job_remaining, load_step_rates, queue_remai
 from services.expiry import NEVER_EXPIRES
 from services.project_service import MAX_FILES_PER_UPLOAD, ProjectService, audio_status
 from services.runtime_settings_service import RuntimeSettingsService
+from utils.call_record_text import national_number, target_name
 
 logger = logging.getLogger(__name__)
 
@@ -143,13 +144,18 @@ async def get_project(
     audios = [audio_status(job, current, order) for job in await repo.jobs(project_uuid)]
     await _add_estimates(repo, settings, audios, current, order)
     calls = await records.summaries([audio["uuid"] for audio in audios])
+    targets = await repo.targets(project_uuid)
     for audio in audios:
         summary = calls.get(audio["uuid"])
-        audio["call"] = {key: summary.get(key) for key in CALL_LIST_FIELDS} if summary else None
+        audio["call"] = {
+            **{key: summary.get(key) for key in CALL_LIST_FIELDS},
+            "target_name": target_name(targets, summary.get("target_number")),
+        } if summary else None
         audio["has_summary"] = await aioos.path.exists(
             os.path.join(settings.summary_dir, f"{audio['uuid']}.txt")
         )
-    return {**project, "audios": audios, "controls": await repo.controls(project_uuid)}
+    return {**project, "audios": audios, "controls": await repo.controls(project_uuid),
+            "targets": targets}
 
 
 # What the list of a project's audios shows of each call record.
@@ -202,6 +208,64 @@ async def update_project(
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
     return project
+
+
+class TargetRequest(BaseModel):
+    """A target of the project: a name and its target numbers."""
+
+    name: str = Field(min_length=1, max_length=200)
+    numbers: list[str] = Field(min_length=1, max_length=50)
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def _strip_name(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+    @field_validator("numbers")
+    @classmethod
+    def _clean_numbers(cls, value: list[str]) -> list[str]:
+        numbers = [n.strip() for n in value if n.strip()]
+        if not numbers:
+            raise ValueError("A target needs at least one number")
+        if any(len(n) > 40 for n in numbers):
+            raise ValueError("A number is too long")
+        return list(dict.fromkeys(numbers))
+
+
+class TargetsRequest(BaseModel):
+    """All the project's targets (replacing the ones it had)."""
+
+    targets: list[TargetRequest] = Field(max_length=100)
+
+
+@router.put("/projects/{project_uuid}/targets")
+async def set_project_targets(
+    project_uuid: UUID,
+    body: TargetsRequest,
+    repo: ProjectRepository = Depends(get_project_repository),
+) -> list[dict]:
+    """
+    Set which name each target number of the project belongs to: a name may
+    have several numbers, a number only one name.
+    """
+    names: set[str] = set()
+    owner: dict[str, str] = {}
+    for target in body.targets:
+        if target.name.casefold() in names:
+            raise HTTPException(status_code=422, detail=f"Duplicate target name: {target.name}")
+        names.add(target.name.casefold())
+        for number in target.numbers:
+            key = national_number(number)
+            if key in owner and owner[key] != target.name:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"The number {number} is in two targets: {owner[key]}, {target.name}",
+                )
+            owner[key] = target.name
+    targets = [target.model_dump() for target in body.targets]
+    if not await repo.set_targets(project_uuid, targets):
+        raise HTTPException(status_code=404, detail="Project not found")
+    return targets
 
 
 class NeverExpiresRequest(BaseModel):

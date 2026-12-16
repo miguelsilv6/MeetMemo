@@ -49,7 +49,10 @@ export default function CellMap({ sites }: { sites: CellSite[] }) {
             fillOpacity: 0.12,
           });
       coverage.addTo(map);
-      bounds.extend(coverage.getBounds());
+      // A circle's getBounds needs a map with a view, which this one has only after fitBounds.
+      bounds.extend(
+        area ? L.latLngBounds(area) : L.latLng(site.lat, site.lon).toBounds(CELL_REACH_M * 2)
+      );
     }
     map.fitBounds(bounds, { padding: [20, 20] });
     // The map is laid out inside a window that is still opening: size it once it has its own size.

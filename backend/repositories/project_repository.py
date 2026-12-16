@@ -2,6 +2,7 @@
 Project repository: projects, the audios (jobs) that belong to them, and the
 queue of project audios waiting to be processed.
 """
+import json
 from datetime import datetime
 from typing import Optional
 
@@ -105,6 +106,21 @@ class ProjectRepository:
                 uuid, name, reference, description,
             )
         return dict(row) if row else None
+
+    async def targets(self, uuid: str) -> list[dict]:
+        """The project's targets: [{"name", "numbers"}], [] without any (or without the project)."""
+        async with get_db() as conn:
+            value = await conn.fetchval("SELECT targets FROM projects WHERE uuid = $1", uuid)
+        return (json.loads(value) if isinstance(value, str) else value) or []
+
+    async def set_targets(self, uuid: str, targets: list[dict]) -> bool:
+        """Replace the targets of an unexpired project; False if there is none."""
+        async with get_db() as conn:
+            done = await conn.execute(
+                "UPDATE projects SET targets = $2::jsonb WHERE uuid = $1 AND expires_at > NOW()",
+                uuid, json.dumps(targets),
+            )
+        return done != "UPDATE 0"
 
     async def set_expiry(self, uuid: str, expires_at: datetime) -> Optional[dict]:
         """Give an unexpired project a new expiry date (extended, or set never to expire)."""

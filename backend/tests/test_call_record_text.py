@@ -14,6 +14,7 @@ from utils.call_record_text import (
     call_record_markdown,
     call_record_prompt,
     format_duration,
+    target_name,
 )
 from utils.docx_generator import generate_transcript_docx
 from utils.markdown_generator import generate_summary_markdown, generate_transcript_markdown
@@ -23,6 +24,15 @@ SUMMARY = parse_call_record(
 )["summary"]
 SETTINGS = SimpleNamespace(timezone=None)
 TRANSCRIPT = [{"speaker": "SPEAKER_00", "text": "Estou?", "start": 0.0, "end": 1.0}]
+
+
+def test_a_target_number_names_its_target_with_or_without_351():
+    targets = [{"name": "Arlindo", "numbers": ["912000000", "+351 913 000 000"]}]
+    assert target_name(targets, "351912000000") == "Arlindo"
+    assert target_name(targets, "913000000") == "Arlindo"
+    assert target_name(targets, "914000000") is None
+    assert target_name(targets, None) is None
+    assert target_name([], "912000000") is None
 
 
 def test_durations_read_like_a_clock():

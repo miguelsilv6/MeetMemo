@@ -7,6 +7,7 @@ import type {
   ProjectDetail,
   ProjectDetails,
   ProjectListResponse,
+  ProjectTarget,
   UploadResult,
 } from '../types/projects';
 
@@ -114,5 +115,17 @@ export async function setProjectAudioControl(
     method: 'PUT',
     headers: JSON_HEADERS,
     body: JSON.stringify({ control_uuid: controlUuid }),
+  });
+}
+
+/** Replace the inquiry's targets (name → its target numbers). */
+export async function setProjectTargets(
+  uuid: string,
+  targets: ProjectTarget[]
+): Promise<ProjectTarget[]> {
+  return apiCall<ProjectTarget[]>(`/projects/${uuid}/targets`, {
+    method: 'PUT',
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ targets }),
   });
 }

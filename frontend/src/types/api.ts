@@ -278,6 +278,8 @@ export interface CallRecordSummary {
   subcase: string | null;
   target: string | null;
   target_number: string | null;
+  /** The inquiry's name for the target number (set in the inquiry's targets), if any. */
+  target_name?: string | null;
   interception_id: string | null;
   interception_criterion: string | null;
   guid: string | null;
