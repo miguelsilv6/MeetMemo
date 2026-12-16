@@ -41,12 +41,14 @@ describe('ProjectAudioList call data', () => {
       />
     );
 
-    const [line] = screen.getAllByTestId('audio-call');
-    expect(line).toHaveTextContent('17-11-2026 20:31:50 · 0:58');
+    expect(screen.getAllByTestId('audio-call').map((el) => el.textContent)).toEqual([
+      'Chamada: 17-11-2026 20:31:50',
+      'Chamada: —',
+    ]);
+    expect(screen.getAllByTestId('audio-duration')[0]).toHaveTextContent('Duração: 0:58');
     expect(screen.getAllByTestId('audio-caller')[0]).toHaveTextContent('912052349Carla');
     expect(screen.getAllByTestId('audio-callee')[0]).toHaveTextContent('915592482');
-    expect(screen.getAllByTestId('audio-call')).toHaveLength(1); // not for the other audio
-    expect(screen.getByTestId('audio-target')).toHaveTextContent('Alvo: Arlindo');
+    expect(screen.getByTestId('audio-target')).toHaveAttribute('title', 'Alvo: Arlindo');
     expect(screen.getAllByTestId('audio-product').map((el) => el.textContent)).toEqual([
       'Nº de produto: 2414',
       'Nº de produto: —',

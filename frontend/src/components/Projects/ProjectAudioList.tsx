@@ -6,7 +6,6 @@ import {
   FileText,
   GripVertical,
   Pencil,
-  Phone,
   RotateCcw,
   Sparkles,
   Trash2,
@@ -123,12 +122,14 @@ export default function ProjectAudioList({
             variant="link"
             className="p-0 text-start"
             onClick={() => onOpen(audio)}
-            title={t('projects.audios.open')}
+            title={`${audio.file_name} — ${t('projects.audios.open')}`}
           >
             {audio.file_name}
           </Button>
         ) : (
-          audio.file_name
+          <span className="project-audio-file" title={audio.file_name}>
+            {audio.file_name}
+          </span>
         )}
         {audio.has_summary && (
           <span
@@ -141,24 +142,6 @@ export default function ProjectAudioList({
             <Sparkles size={14} className="align-text-bottom" aria-hidden />
           </span>
         )}
-        {audio.call && (audio.call.start || audio.call.duration_seconds !== null) && (
-          <small className="d-block text-muted" data-testid="audio-call">
-            <Phone size={12} className="me-1" />
-            {[
-              audio.call.start,
-              audio.call.duration_seconds !== null &&
-                formatCallDuration(audio.call.duration_seconds),
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </small>
-        )}
-        {audio.call?.target_name && (
-          <small className="d-block fw-semibold" data-testid="audio-target">
-            <Crosshair size={12} className="me-1" aria-hidden />
-            {t('projects.audios.target', { name: audio.call.target_name })}
-          </small>
-        )}
       </div>
       {(['caller', 'callee'] as const).map((side) => (
         <div key={side} className="project-audio-party small" data-testid={`audio-${side}`}>
@@ -169,9 +152,30 @@ export default function ProjectAudioList({
           )}
         </div>
       ))}
+      <div className="project-audio-call small" data-testid="audio-call">
+        <span className="project-audio-label">{t('projects.audios.columns.call')}: </span>
+        {audio.call?.start || '—'}
+      </div>
+      <div className="project-audio-duration small" data-testid="audio-duration">
+        <span className="project-audio-label">{t('projects.audios.columns.duration')}: </span>
+        {audio.call?.duration_seconds != null
+          ? formatCallDuration(audio.call.duration_seconds)
+          : '—'}
+      </div>
       <div className="project-audio-product small" data-testid="audio-product">
         <span className="project-audio-label">{t('projects.audios.columns.product')}: </span>
         {audio.call?.target_product_number ?? '—'}
+        {audio.call?.target_name && (
+          <span
+            role="img"
+            className="ms-1 text-muted"
+            title={t('projects.audios.target', { name: audio.call.target_name })}
+            aria-label={t('projects.audios.target', { name: audio.call.target_name })}
+            data-testid="audio-target"
+          >
+            <Crosshair size={12} aria-hidden />
+          </span>
+        )}
       </div>
       <div className="project-audio-date small">
         <span className="project-audio-label">{t('projects.audios.columns.imported')}: </span>
@@ -364,6 +368,8 @@ export default function ProjectAudioList({
           <div className="project-audio-name">{t('projects.audios.columns.audio')}</div>
           <div className="project-audio-party">{t('callRecord.fields.caller')}</div>
           <div className="project-audio-party">{t('callRecord.fields.callee')}</div>
+          <div className="project-audio-call">{t('projects.audios.columns.call')}</div>
+          <div className="project-audio-duration">{t('projects.audios.columns.duration')}</div>
           <div className="project-audio-product">{t('projects.audios.columns.product')}</div>
           <div className="project-audio-date">{t('projects.audios.columns.imported')}</div>
           <div className="project-audio-language">{t('projects.audios.columns.language')}</div>

@@ -1420,6 +1420,8 @@ button.kanban-add-column:hover {
 
 /* Narrow screens: one line each, with its own label. */
 .project-audio-party,
+.project-audio-call,
+.project-audio-duration,
 .project-audio-product,
 .project-audio-date,
 .project-audio-language {
@@ -1442,32 +1444,74 @@ button.kanban-add-column:hover {
     display: flex;
   }
 
-  /* The same widths on every row, so the columns line up under their titles. */
+  /* Each audio on one line, its columns at the same widths on every row so
+     they line up under their titles; a narrow window scrolls sideways. */
+  .project-audio-list {
+    overflow-x: auto;
+  }
+
+  .project-audio-item {
+    flex-wrap: nowrap;
+    gap: 0.75rem;
+    min-width: 80rem;
+  }
+
+  /* The name on one line, cut short with "…" (in full on hover). */
+  .project-audio-name {
+    flex: 1 1 8rem;
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+  }
+
+  .project-audio-name .btn-link,
+  .project-audio-file {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+
+  .project-audio-name > svg,
+  .project-audio-name .audio-ai-mark {
+    flex: none;
+  }
+
   .project-audio-party {
-    flex: 0 0 8.5rem;
+    flex: 0 0 7.5rem;
     overflow-wrap: anywhere;
   }
 
-  .project-audio-product {
+  .project-audio-call {
     flex: 0 0 8.5rem;
+  }
+
+  .project-audio-duration {
+    flex: 0 0 4rem;
+  }
+
+  .project-audio-product {
+    flex: 0 0 5.5rem;
     overflow-wrap: anywhere;
   }
 
   .project-audio-date {
-    flex: 0 0 9.5rem;
+    flex: 0 0 7.5rem;
   }
 
   .project-audio-language {
-    flex: 0 0 9rem;
+    flex: 0 0 7.5rem;
+    white-space: nowrap;
   }
 
   .project-audio-status {
-    flex: 0 0 9.5rem;
+    flex: 0 0 7rem;
     min-width: 0;
   }
 
   .project-audio-actions {
-    flex: 0 0 12.5rem;
+    flex: 0 0 13rem;
+    min-width: 0;
     justify-content: flex-end;
   }
 
