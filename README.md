@@ -75,13 +75,17 @@ startup; the choice is logged and exposed read-only at `GET /api/v1/system` (and
 shown in the app footer). Any individual setting (e.g. `WHISPER_MODEL_NAME`)
 always overrides the profile.
 
-| Profile | Target VRAM | Whisper | Precision | Diarization |
-|---------|-------------|---------|-----------|-------------|
-| `cpu` | none (CPU) | base | int8 | speaker-diarization-3.1 |
-| `low` | ~4 GB | small | int8_float16 | speaker-diarization-3.1 |
-| `balanced` | ~8 GB | turbo | float16 | speaker-diarization-3.1 |
-| `high` | 12 GB+ | large-v3 | float16 | speaker-diarization-community-1 |
-| `custom` | — | (your env vars only) | | |
+| Profile | Target VRAM | Whisper | Precision | Diarization | Translation (NLLB-200) |
+|---------|-------------|---------|-----------|-------------|------------------------|
+| `cpu` | none (CPU) | large-v3 | int8 | speaker-diarization-3.1 | distilled-600M |
+| `low` | ~4 GB | turbo | int8_float16 | speaker-diarization-3.1 | distilled-600M |
+| `balanced` | ~8 GB | large-v3 | float16 | speaker-diarization-3.1 | distilled-600M |
+| `high` | 12 GB+ | large-v3 | float16 | speaker-diarization-community-1 | distilled-1.3B |
+| `ultra` | 20 GB+ | large-v3 | float16 | speaker-diarization-community-1 | 3.3B |
+| `custom` | — | (your env vars only) | | | |
+
+> The `ultra` profile (e.g. RTX 3090/4090, RX 7900 XTX) adds the largest NLLB-200
+> (3.3B) for offline translation; converting it once needs about 14 GB of RAM.
 
 > The `high` profile uses **pyannote community-1**, which is more accurate but
 > needs ~12 GB VRAM and a one-time license acceptance on Hugging Face. On smaller
@@ -104,6 +108,22 @@ parameters, OpenMDW licence, no Hugging Face conditions to accept), runs far
 faster than real time even on a CPU, and supports up to 8 speakers. It has no
 setting for the number of speakers, so the number given at upload is ignored
 with it. It runs through Transformers (5.18 or newer, see `requirements.txt`).
+
+### AMD GPUs (ROCm)
+
+Radeon RX 6000/7000/9000 GPUs (e.g. RX 7900 XTX) run every model on the GPU
+through ROCm: start with the ROCm override instead of the default command in
+step 4 below.
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.rocm.yml up -d --build
+```
+
+The host needs only the `amdgpu` kernel driver (in any recent kernel); the image
+brings ROCm 7.2, the ROCm build of PyTorch, and CTranslate2's ROCm wheel for
+faster-whisper and NLLB-200. `GET /api/v1/system` shows `"gpu_backend": "rocm"`
+once the GPU is in use. On a Ryzen CPU with integrated graphics, set
+`HIP_VISIBLE_DEVICES` if the discrete GPU is not device 0.
 
 ### Installation
 

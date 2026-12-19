@@ -11,13 +11,16 @@ def test_profile_for_vram_thresholds():
     assert h.profile_for_vram(8) == "balanced"
     assert h.profile_for_vram(11.9) == "balanced"
     assert h.profile_for_vram(12) == "high"
-    assert h.profile_for_vram(24) == "high"
+    assert h.profile_for_vram(19.9) == "high"
+    assert h.profile_for_vram(20) == "ultra"
+    assert h.profile_for_vram(24) == "ultra"
 
 
 def test_resolve_profile_auto_uses_vram():
     assert h.resolve_profile("auto", None) == "cpu"
     assert h.resolve_profile("auto", 8) == "balanced"
-    assert h.resolve_profile("auto", 24) == "high"
+    assert h.resolve_profile("auto", 16) == "high"
+    assert h.resolve_profile("auto", 24) == "ultra"
     assert h.resolve_profile(None, 12) == "high"
 
 
@@ -44,7 +47,13 @@ def test_profile_contents():
         "compute_type",
         "pyannote_model_name",
         "device",
+        "nllb_model",
     }
+    # Larger NLLB-200 models only where the VRAM leaves room for them.
+    assert h.PROFILES["balanced"].nllb_model == h.NLLB_600M
+    assert h.PROFILES["high"].nllb_model == h.NLLB_1_3B
+    assert h.PROFILES["ultra"].nllb_model == h.NLLB_3_3B
+    assert h.PROFILES["ultra"].pyannote_model_name == h.PYANNOTE_COMMUNITY_1
 
 
 def test_profiles_prioritize_accurate_whisper_models():
@@ -54,6 +63,7 @@ def test_profiles_prioritize_accurate_whisper_models():
     assert h.PROFILES["low"].whisper_model_name == "turbo"
     assert h.PROFILES["balanced"].whisper_model_name == "large-v3"
     assert h.PROFILES["high"].whisper_model_name == "large-v3"
+    assert h.PROFILES["ultra"].whisper_model_name == "large-v3"
 
 
 def test_detection_helpers_never_raise():
