@@ -17,9 +17,16 @@ from dataclasses import dataclass
 PYANNOTE_3_1 = "pyannote/speaker-diarization-3.1"
 PYANNOTE_COMMUNITY_1 = "pyannote/speaker-diarization-community-1"
 
+# Offline translation (NLLB-200) models, by size: the larger ones translate
+# markedly better but need more (V)RAM, and about 4 bytes per parameter of RAM
+# once, while converting for CTranslate2.
+NLLB_600M = "facebook/nllb-200-distilled-600M"
+NLLB_1_3B = "facebook/nllb-200-distilled-1.3B"
+NLLB_3_3B = "facebook/nllb-200-3.3B"
+
 # Profiles a deployer can request. "auto" resolves from detected VRAM; "custom"
 # applies no bundled defaults (every field falls back to explicit env / base).
-VALID_PROFILES = ("auto", "cpu", "low", "balanced", "high", "custom")
+VALID_PROFILES = ("auto", "cpu", "low", "balanced", "high", "ultra", "custom")
 
 
 @dataclass(frozen=True)
@@ -30,6 +37,7 @@ class ProfileDefaults:
     compute_type: str
     pyannote_model_name: str
     device: str
+    nllb_model: str = NLLB_600M
 
 
 # Profile -> pipeline defaults, tuned to fit within the VRAM budget noted while
@@ -63,6 +71,17 @@ PROFILES: dict[str, ProfileDefaults] = {
         compute_type="float16",
         pyannote_model_name=PYANNOTE_COMMUNITY_1,
         device="cuda:0",
+        nllb_model=NLLB_1_3B,
+    ),
+    # 20 GB+ VRAM (e.g. RTX 3090/4090, RX 7900 XTX): room for every model at
+    # once (large-v3, community-1, the European Portuguese Whisper and the
+    # largest NLLB-200) without unloading one for another.
+    "ultra": ProfileDefaults(
+        whisper_model_name="large-v3",
+        compute_type="float16",
+        pyannote_model_name=PYANNOTE_COMMUNITY_1,
+        device="cuda:0",
+        nllb_model=NLLB_3_3B,
     ),
 }
 
@@ -73,6 +92,7 @@ PROFILE_MANAGED_FIELDS = (
     "compute_type",
     "pyannote_model_name",
     "device",
+    "nllb_model",
 )
 
 
@@ -85,18 +105,20 @@ def profile_for_vram(vram_gb: float | None) -> str:
             is available.
 
     Returns:
-        One of ``"cpu"``, ``"low"``, ``"balanced"``, ``"high"``.
+        One of ``"cpu"``, ``"low"``, ``"balanced"``, ``"high"``, ``"ultra"``.
     """
     if not vram_gb or vram_gb <= 0:
         return "cpu"
     # Thresholds match the documented per-profile targets (low ~4 GB, balanced
-    # ~8 GB, high 12 GB+). The boundaries are deliberately conservative so `auto`
+    # ~8 GB, high 12 GB+, ultra 20 GB+). The boundaries are deliberately conservative so `auto`
     # errs toward a profile that fits rather than one that risks OOM.
     if vram_gb < 8:
         return "low"
     if vram_gb < 12:
         return "balanced"
-    return "high"
+    if vram_gb < 20:
+        return "high"
+    return "ultra"
 
 
 def resolve_profile(profile: str | None, vram_gb: float | None) -> str:
@@ -150,5 +172,18 @@ def detect_gpu_name() -> str | None:
         if not torch.cuda.is_available():
             return None
         return torch.cuda.get_device_name(0)
+    except Exception:
+        return None
+
+
+def gpu_backend() -> str | None:
+    """Return ``"rocm"`` (AMD) or ``"cuda"`` (NVIDIA) for the GPU torch sees, or None."""
+    try:
+        import torch
+
+        if not torch.cuda.is_available():
+            return None
+        # ROCm builds of torch expose AMD GPUs through the torch.cuda API.
+        return "rocm" if getattr(torch.version, "hip", None) else "cuda"
     except Exception:
         return None

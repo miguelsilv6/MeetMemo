@@ -1,0 +1,20 @@
+# AMD GPUs (ROCm), e.g. Radeon RX 7900 XTX. Used on top of docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.rocm.yml up -d --build
+# The host needs the amdgpu kernel driver (any recent Linux kernel); the ROCm
+# user-space libraries come with the image.
+services:
+  meetmemo-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.rocm
+    # The NVIDIA runtime of docker-compose.yml does not exist on an AMD host.
+    runtime: !reset null
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    security_opt:
+      # ROCm's recommended setting for containers (memory mapping of the GPU).
+      - seccomp=unconfined
+    environment:
+      # Pick one GPU when the host has several (the iGPU of a Ryzen CPU counts).
+      - HIP_VISIBLE_DEVICES=${HIP_VISIBLE_DEVICES:-0}

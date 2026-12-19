@@ -15,6 +15,7 @@ from hardware import (
     PYANNOTE_COMMUNITY_1,
     detect_gpu_name,
     detect_vram_gb,
+    gpu_backend,
     resolve_profile,
 )
 from pydantic import PrivateAttr
@@ -40,7 +41,7 @@ class Settings(BaseSettings):
 
     # Hardware Configuration
     # Named profile that bundles hardware-appropriate ML defaults.
-    # Options: auto (detect VRAM), cpu, low, balanced, high, custom.
+    # Options: auto (detect VRAM), cpu, low, balanced, high, ultra, custom.
     # Any field explicitly set below (or via env) overrides the profile.
     hardware_profile: str = "auto"
 
@@ -54,7 +55,8 @@ class Settings(BaseSettings):
     whisper_cpu_threads: int = 0
     # Offline translation engine (chosen in the admin panel): Meta's model
     # repository, converted locally for CTranslate2, and where it runs
-    # (auto = the GPU if there is one).
+    # (auto = the GPU if there is one). The hardware profile picks a larger
+    # model when the GPU has room for it.
     nllb_model: str = "facebook/nllb-200-distilled-600M"
     nllb_device: Literal["auto", "cpu", "cuda"] = "auto"
 
@@ -129,7 +131,7 @@ class Settings(BaseSettings):
         """Initialize settings, resolving the hardware profile and device.
 
         Precedence for the profile-managed fields (whisper_model_name,
-        compute_type, pyannote_model_name, device): an explicitly-set value
+        compute_type, pyannote_model_name, device, nllb_model): an explicitly-set value
         (env var or constructor arg) always wins over the resolved profile,
         which in turn wins over the base default.
         """
@@ -172,6 +174,9 @@ class Settings(BaseSettings):
         # float16 would otherwise remain (float16 is not usable on CPU).
         if str(self.device).startswith("cpu") and "compute_type" not in user_set:
             self.compute_type = "int8"
+        # Likewise a GPU profile's larger NLLB model would be too slow on CPU.
+        if str(self.device).startswith("cpu") and "nllb_model" not in user_set:
+            self.nllb_model = PROFILES["cpu"].nllb_model
 
     @property
     def timezone(self) -> timezone:
@@ -296,6 +301,8 @@ class Settings(BaseSettings):
             "whisper_model_name": self.whisper_model_name,
             "compute_type": self.compute_type,
             "pyannote_model_name": self.pyannote_model_name,
+            "gpu_backend": gpu_backend(),
+            "nllb_model": self.nllb_model,
             "warnings": warnings,
         }
 

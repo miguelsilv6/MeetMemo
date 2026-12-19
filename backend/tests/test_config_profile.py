@@ -38,13 +38,33 @@ def _make_settings(**env):
 
 
 def test_auto_high_profile_applies_community1(monkeypatch):
-    monkeypatch.setattr("config.detect_vram_gb", lambda: 24.0)
+    monkeypatch.setattr("config.detect_vram_gb", lambda: 16.0)
     monkeypatch.setattr("config.detect_gpu_name", lambda: "Fake RTX")
     s = _make_settings(HARDWARE_PROFILE="auto")
     assert s.resolved_profile == "high"
     assert s.pyannote_model_name == hardware.PYANNOTE_COMMUNITY_1
     assert s.whisper_model_name == "large-v3"
     assert s.device == "cuda:0"
+
+
+def test_auto_ultra_profile_on_24gb_gpu(monkeypatch):
+    monkeypatch.setattr("config.detect_vram_gb", lambda: 24.0)
+    monkeypatch.setattr("config.detect_gpu_name", lambda: "AMD Radeon RX 7900 XTX")
+    s = _make_settings(HARDWARE_PROFILE="auto")
+    assert s.resolved_profile == "ultra"
+    assert s.nllb_model == hardware.NLLB_3_3B
+    assert s.device == "cuda:0"
+    # An explicit NLLB_MODEL still wins over the profile.
+    s = _make_settings(HARDWARE_PROFILE="auto", NLLB_MODEL=hardware.NLLB_600M)
+    assert s.nllb_model == hardware.NLLB_600M
+
+
+def test_gpu_profile_forced_on_cpu_keeps_small_nllb(monkeypatch):
+    monkeypatch.setattr("config.detect_vram_gb", lambda: None)
+    monkeypatch.setattr("config.detect_gpu_name", lambda: None)
+    s = _make_settings(HARDWARE_PROFILE="ultra")
+    assert s.device == "cpu"
+    assert s.nllb_model == hardware.NLLB_600M
 
 
 def test_auto_cpu_when_no_gpu(monkeypatch):

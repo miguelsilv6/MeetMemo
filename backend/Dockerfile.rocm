@@ -1,0 +1,57 @@
+## AMD GPUs (ROCm), e.g. Radeon RX 7900 XTX: docker compose -f docker-compose.yml -f docker-compose.rocm.yml up -d
+## The ROCm build of PyTorch exposes the GPU through the torch.cuda API, so the
+## application code is the same as on NVIDIA (device "cuda:0").
+FROM rocm/pytorch:rocm7.2.4_ubuntu24.04_py3.12_pytorch_release_2.10.0
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+ENV DEBIAN_FRONTEND=noninteractive
+ENV TZ=UTC
+
+WORKDIR /app
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        ffmpeg \
+        libsndfile1 \
+        pkg-config \
+        unzip \
+        libavformat-dev \
+        libavcodec-dev \
+        libavutil-dev \
+        libavdevice-dev \
+        libavfilter-dev \
+        libswscale-dev \
+        libswresample-dev && \
+    rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt /app/requirements.txt
+
+# Keep the image's ROCm torch/torchaudio: without the constraints pip would
+# replace them with the CUDA builds from PyPI. torchcodec has no torch pin of
+# its own; 0.10 is the release for torch 2.10.
+RUN python -c "import importlib.metadata as m; [print(f'{p}=={m.version(p)}') for p in ('torch', 'torchaudio', 'torchvision') if any(d.metadata['Name'] == p for d in m.distributions())]" > /tmp/torch-constraints.txt && \
+    cat /tmp/torch-constraints.txt && \
+    pip install --break-system-packages -c /tmp/torch-constraints.txt -r requirements.txt "torchcodec==0.10.*"
+
+# faster-whisper and NLLB-200 run on CTranslate2, whose PyPI wheels support
+# only CUDA: its ROCm 7 wheels (gfx1030-gfx1201, RDNA 2/3/4 included) are on
+# its GitHub releases page.
+ARG CTRANSLATE2_VERSION=4.9.1
+RUN curl -fsSL -o /tmp/ct2.zip \
+        "https://github.com/OpenNMT/CTranslate2/releases/download/v${CTRANSLATE2_VERSION}/rocm-python-wheels-Linux.zip" && \
+    unzip -q /tmp/ct2.zip -d /tmp/ct2 && \
+    PYTAG=$(python -c "import sys; print(f'cp{sys.version_info[0]}{sys.version_info[1]}')") && \
+    pip install --break-system-packages --no-deps --force-reinstall \
+        /tmp/ct2/temp-linux/ctranslate2-${CTRANSLATE2_VERSION}-${PYTAG}-${PYTAG}-*.whl && \
+    rm -rf /tmp/ct2 /tmp/ct2.zip && \
+    python -c "import ctranslate2; print('CTranslate2', ctranslate2.__version__)"
+
+# Same reason as in the CUDA Dockerfile (huggingface_hub 2.x needs Brotli 1.2+).
+RUN pip install --break-system-packages --ignore-installed "brotli>=1.2.0"
+
+COPY . /app
+
+EXPOSE 8000
+
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
