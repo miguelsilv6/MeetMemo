@@ -31,6 +31,11 @@ interface TranscriptSegmentProps {
   selectMode?: boolean;
   isSelected?: boolean;
   onToggleSelect?: (index: number) => void;
+  /** Which line's text is being edited in place: given, the caller opens and moves the editor (Tab); left out, each line keeps it itself. */
+  editingIndex?: number | null;
+  onEditingIndexChange?: (index: number | null) => void;
+  /** Plays or pauses a line's audio (Ctrl+Space while editing it). */
+  onPlaySegment?: (segment: TranscriptSegmentType) => void;
 }
 
 export default function TranscriptSegment({
@@ -47,12 +52,20 @@ export default function TranscriptSegment({
   selectMode = false,
   isSelected = false,
   onToggleSelect,
+  editingIndex,
+  onEditingIndexChange,
+  onPlaySegment,
 }: TranscriptSegmentProps) {
   const { t } = useTranslation();
   const segmentRef = useRef<HTMLDivElement | null>(null);
   // The whole line, or some of its words, to check against the audio.
   const review = reviewHint(segment, t);
-  const [editingText, setEditingText] = useState(false);
+  const [localEditing, setLocalEditing] = useState(false);
+  const editingText = editingIndex !== undefined ? editingIndex === index : localEditing;
+  // Opens the editor on a line (this one, or the next/previous after Tab), or closes it (null).
+  const editLine = (target: number | null) =>
+    onEditingIndexChange ? onEditingIndexChange(target) : setLocalEditing(target === index);
+  const setEditingText = (on: boolean) => editLine(on ? index : null);
 
   // Auto-scroll to active segment
   useEffect(() => {
@@ -207,11 +220,12 @@ export default function TranscriptSegment({
       {editingText && onUpdateText ? (
         <InlineTextEditor
           text={segment.text}
-          onSave={(text) => {
-            setEditingText(false);
+          onSave={(text, move) => {
             onUpdateText(index, text);
+            editLine(move ? index + move : null);
           }}
           onCancel={() => setEditingText(false)}
+          onPlay={onPlaySegment && (() => onPlaySegment(segment))}
         />
       ) : (
         <p

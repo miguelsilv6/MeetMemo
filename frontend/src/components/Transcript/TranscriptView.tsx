@@ -246,6 +246,19 @@ export default function TranscriptView({
     }
   }, []);
 
+  // The line whose text is edited in place; Tab moves it to the next line, and
+  // past the first or last line the editor just closes.
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const segmentCount = transcript?.segments?.length ?? 0;
+  const handleEditingIndexChange = useCallback(
+    (index: number | null) =>
+      setEditingIndex(index !== null && index >= 0 && index < segmentCount ? index : null),
+    [segmentCount]
+  );
+  const handlePlaySegment = useCallback((segment: TranscriptSegmentType) => {
+    audioPlayerRef.current?.toggleSegmentPlayback?.(Number(segment.start), Number(segment.end));
+  }, []);
+
   return (
     <>
       {/* The player spans the page, so the waveform is wide enough to find moments in. */}
@@ -445,6 +458,9 @@ export default function TranscriptView({
                       selectMode={selectMode}
                       selectedIndices={selectedIndices}
                       onToggleSelect={handleToggleSelect}
+                      editingIndex={editingIndex}
+                      onEditingIndexChange={handleEditingIndexChange}
+                      onPlaySegment={handlePlaySegment}
                     />
                   </Suspense>
                 ) : (
@@ -465,6 +481,9 @@ export default function TranscriptView({
                         selectMode={selectMode}
                         isSelected={selectedIndices.has(index)}
                         onToggleSelect={handleToggleSelect}
+                        editingIndex={editingIndex}
+                        onEditingIndexChange={handleEditingIndexChange}
+                        onPlaySegment={handlePlaySegment}
                       />
                     ))}
                   </div>

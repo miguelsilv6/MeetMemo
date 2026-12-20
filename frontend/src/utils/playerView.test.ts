@@ -4,6 +4,7 @@ import {
   followViewStart,
   formatPlaybackRate,
   isTypingTarget,
+  segmentResumePoint,
   slicePeaks,
   stepPlaybackRate,
   stepZoom,
@@ -103,5 +104,18 @@ describe('isTypingTarget', () => {
     expect(isTypingTarget(document.createElement('div'))).toBe(false);
     expect(isTypingTarget(document.body)).toBe(false);
     expect(isTypingTarget(null)).toBe(false);
+  });
+});
+
+describe('segmentResumePoint', () => {
+  it('starts at the line when the playhead is elsewhere', () => {
+    expect(segmentResumePoint(30, 10, 20)).toBe(10);
+    expect(segmentResumePoint(5, 10, 20)).toBe(10);
+    expect(segmentResumePoint(10, 10, 20)).toBe(10);
+  });
+
+  it('goes back a little inside the line, never before its start', () => {
+    expect(segmentResumePoint(15, 10, 20)).toBe(13);
+    expect(segmentResumePoint(11, 10, 20)).toBe(10);
   });
 });

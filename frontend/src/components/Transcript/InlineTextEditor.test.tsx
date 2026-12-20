@@ -5,18 +5,26 @@ import InlineTextEditor from './InlineTextEditor';
 function renderEditor() {
   const onSave = vi.fn();
   const onCancel = vi.fn();
+  const onPlay = vi.fn();
   const outside = { click: vi.fn(), keyDown: vi.fn(), pointerDown: vi.fn() };
-  render(
+  const { unmount } = render(
     <div
       onClick={outside.click}
       onDoubleClick={outside.click}
       onKeyDown={outside.keyDown}
       onPointerDown={outside.pointerDown}
     >
-      <InlineTextEditor text="Hello there" onSave={onSave} onCancel={onCancel} />
+      <InlineTextEditor text="Hello there" onSave={onSave} onCancel={onCancel} onPlay={onPlay} />
     </div>
   );
-  return { field: screen.getByLabelText('Texto da fala'), onSave, onCancel, outside };
+  return {
+    field: screen.getByLabelText('Texto da fala'),
+    onSave,
+    onCancel,
+    onPlay,
+    outside,
+    unmount,
+  };
 }
 
 describe('InlineTextEditor', () => {
@@ -61,5 +69,37 @@ describe('InlineTextEditor', () => {
     expect(outside.click).not.toHaveBeenCalled();
     expect(outside.pointerDown).not.toHaveBeenCalled();
     expect(outside.keyDown).not.toHaveBeenCalled();
+  });
+
+  it('opens with the caret at the end, not the text selected', () => {
+    const { field } = renderEditor();
+    const input = field as HTMLTextAreaElement;
+    expect(input.selectionStart).toBe('Hello there'.length);
+    expect(input.selectionEnd).toBe('Hello there'.length);
+  });
+
+  it('saves and moves to the next line on Tab or Alt+↓, the previous on Shift+Tab', () => {
+    for (const [key, opts, move] of [
+      ['Tab', {}, 1],
+      ['ArrowDown', { altKey: true }, 1],
+      ['Tab', { shiftKey: true }, -1],
+      ['ArrowUp', { altKey: true }, -1],
+    ] as const) {
+      const { field, onSave, unmount } = renderEditor();
+      fireEvent.change(field, { target: { value: 'edited' } });
+      fireEvent.keyDown(field, { key, ...opts });
+      fireEvent.blur(field);
+      expect(onSave).toHaveBeenCalledTimes(1);
+      expect(onSave).toHaveBeenCalledWith('edited', move);
+      unmount();
+    }
+  });
+
+  it('plays the line on Ctrl+Space without saving or typing a space', () => {
+    const { field, onSave, onPlay } = renderEditor();
+    const notPrevented = fireEvent.keyDown(field, { key: ' ', ctrlKey: true });
+    expect(onPlay).toHaveBeenCalledTimes(1);
+    expect(notPrevented).toBe(false);
+    expect(onSave).not.toHaveBeenCalled();
   });
 });

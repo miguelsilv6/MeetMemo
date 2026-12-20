@@ -7,6 +7,19 @@ export const ZOOM_LEVELS = [1, 2, 4, 8, 16] as const;
 /** Seconds moved by the ←/→ shortcuts. */
 export const ARROW_SEEK_SECONDS = 5;
 
+/** Seconds heard again when a line's playback resumes while it is being edited. */
+export const RESUME_REWIND_SECONDS = 2;
+
+/**
+ * Where a line's playback (Ctrl+Space while editing it) starts: a little
+ * before where it was paused when that is inside the line, so the last words
+ * are heard again; otherwise at the line's start.
+ */
+export function segmentResumePoint(current: number, start: number, end: number): number {
+  if (current > start && current < end) return Math.max(start, current - RESUME_REWIND_SECONDS);
+  return start;
+}
+
 /** Portion of the view kept behind the playhead when the view jumps to follow it. */
 const FOLLOW_LEAD_RATIO = 0.1;
 
