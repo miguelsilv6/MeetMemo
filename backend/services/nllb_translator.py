@@ -204,7 +204,11 @@ class NllbEngine:
         device = self.device
         if device == "auto":
             device = "cuda" if ctranslate2.get_cuda_device_count() > 0 else "cpu"
-        return device, "int8_float16" if device == "cuda" else "int8"
+        if device == "cpu":
+            return device, "int8"
+        # A ROCm build of CTranslate2 may lack int8 on the GPU: take the best it has.
+        supported = ctranslate2.get_supported_compute_types(device)
+        return device, next((t for t in ("int8_float16", "float16") if t in supported), "default")
 
     def load(self) -> None:
         """Prepare the model if needed and load it. Blocking; safe to call again."""

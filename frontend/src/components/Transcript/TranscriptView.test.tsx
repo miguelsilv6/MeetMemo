@@ -296,6 +296,9 @@ describe('TranscriptView', () => {
 
     fireEvent.keyDown(document.body, { key: 'r' });
     expect(handleMarkReviewed).toHaveBeenCalledWith(0);
+    // With Caps Lock on, N without Shift still goes forward.
+    fireEvent.keyDown(document.body, { key: 'N' });
+    expect(scrolled.at(-1)).toBe('2');
     vi.unstubAllGlobals();
   });
 

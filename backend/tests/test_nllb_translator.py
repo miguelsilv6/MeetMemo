@@ -333,3 +333,13 @@ def test_the_selected_engine_decides_the_task_and_the_cache_served(tmp_path):
     again = client.post(TRANSLATE_URL).json()
     assert (again["status"], again["engine"]) == ("cached", "llm")
     assert again["segments"][0]["text"] == "Bom dia (LLM)"
+
+
+def test_the_gpu_uses_the_best_compute_type_ctranslate2_supports():
+    from types import SimpleNamespace as NS
+    engine = NllbEngine("facebook/nllb-200-distilled-600M", device="cuda")
+    ct2 = NS(get_cuda_device_count=lambda: 1,
+             get_supported_compute_types=lambda d: {"float32", "float16", "int8_float16"})
+    assert engine._device(ct2) == ("cuda", "int8_float16")
+    ct2.get_supported_compute_types = lambda d: {"float32", "float16"}  # e.g. a ROCm build
+    assert engine._device(ct2) == ("cuda", "float16")
