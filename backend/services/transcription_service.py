@@ -99,16 +99,24 @@ class TranscriptionService:
             logger.info("Loading faster-whisper model: %s", model_name)
 
             available = available_cpu_count()
+            base_device = self.settings.device.split(":")[0]
+            supported = None
+            if base_device != "cpu":
+                import ctranslate2  # installed with faster-whisper
+
+                supported = ctranslate2.get_supported_compute_types(base_device)
             options = model_options(
                 self.settings.device,
                 self.settings.compute_type,
                 self.settings.whisper_cpu_threads,
                 available,
+                supported,
             )
             if options["compute_type"] != self.settings.compute_type:
                 logger.warning(
-                    "compute_type '%s' not supported on CPU. Falling back to '%s'.",
+                    "compute_type '%s' not supported on %s. Falling back to '%s'.",
                     self.settings.compute_type,
+                    base_device,
                     options["compute_type"],
                 )
 
