@@ -68,3 +68,11 @@ def test_gpu_model_gets_no_cpu_thread_setting():
         "device": "cuda",
         "compute_type": "float16",
     }
+
+
+def test_a_gpu_type_ctranslate2_lacks_falls_back_to_float16():
+    # e.g. the "low" profile's int8_float16 on a ROCm build of CTranslate2
+    rocm = {"float32", "float16"}
+    assert model_options("cuda:0", "int8_float16", 0, 10, rocm)["compute_type"] == "float16"
+    cuda = {"float32", "float16", "int8_float16"}
+    assert model_options("cuda:0", "int8_float16", 0, 10, cuda)["compute_type"] == "int8_float16"
