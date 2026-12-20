@@ -36,6 +36,8 @@ interface TranscriptSegmentProps {
   onEditingIndexChange?: (index: number | null) => void;
   /** Plays or pauses a line's audio (Ctrl+Space while editing it). */
   onPlaySegment?: (segment: TranscriptSegmentType) => void;
+  /** Confirms a line flagged for review as right (a click on its review mark). */
+  onMarkReviewed?: (index: number) => void;
 }
 
 export default function TranscriptSegment({
@@ -55,6 +57,7 @@ export default function TranscriptSegment({
   editingIndex,
   onEditingIndexChange,
   onPlaySegment,
+  onMarkReviewed,
 }: TranscriptSegmentProps) {
   const { t } = useTranslation();
   const segmentRef = useRef<HTMLDivElement | null>(null);
@@ -92,6 +95,7 @@ export default function TranscriptSegment({
   return (
     <div
       ref={segmentRef}
+      data-segment-index={index}
       className={`transcript-segment mb-3 p-3 border-start border-3 ${isActive ? 'transcript-segment-active' : ''} ${selectMode ? 'transcript-segment-selectable' : ''} ${isSelected ? 'transcript-segment-selected' : ''} ${review ? 'transcript-segment-low-confidence' : ''}`}
       style={{ borderColor: getSpeakerBorderColor(segment.speaker) }}
       onClick={handleClick}
@@ -132,12 +136,29 @@ export default function TranscriptSegment({
           >
             {segment.speaker}
           </Badge>
-          {review && (
-            <Badge bg="warning" title={review}>
-              <AlertTriangle size={12} className="me-1" />
-              {t('transcript.lowConfidence')}
-            </Badge>
-          )}
+          {review &&
+            (onMarkReviewed && !selectMode ? (
+              <Button
+                variant="link"
+                size="sm"
+                className="p-0 border-0 lh-1"
+                title={`${review}. ${t('transcript.markReviewed')}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onMarkReviewed(index);
+                }}
+              >
+                <Badge bg="warning">
+                  <AlertTriangle size={12} className="me-1" />
+                  {t('transcript.lowConfidence')}
+                </Badge>
+              </Button>
+            ) : (
+              <Badge bg="warning" title={review}>
+                <AlertTriangle size={12} className="me-1" />
+                {t('transcript.lowConfidence')}
+              </Badge>
+            ))}
           {isActive && (
             <span className="audio-playing-indicator" title={t('transcript.currentlyPlaying')}>
               <span className="audio-playing-dot"></span>
@@ -236,7 +257,9 @@ export default function TranscriptSegment({
               : undefined
           }
         >
-          {displayText ?? <SegmentText segment={segment} />}
+          {displayText ?? (
+            <SegmentText segment={segment} onSeek={selectMode ? undefined : onSeekToSegment} />
+          )}
         </p>
       )}
     </div>

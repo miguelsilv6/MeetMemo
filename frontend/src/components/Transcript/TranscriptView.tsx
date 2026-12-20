@@ -10,6 +10,10 @@ import {
   CheckSquare,
   Undo2,
   Trash2,
+  AlertTriangle,
+  ChevronLeft,
+  ChevronRight,
+  CheckCircle2,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import TranscriptSegment from './TranscriptSegment';
@@ -21,6 +25,8 @@ import { getSpeakerColor } from '../../utils/speakerColors';
 import type { AudioPlayerHandle } from './AudioPlayer';
 import { formatTime } from '../../utils/timeFormat';
 import { findActiveSegmentIndex } from '../../utils/activeSegment';
+import { needsReview, nextReviewIndex, reviewTime } from '../../utils/wordConfidence';
+import { isTypingTarget } from '../../utils/playerView';
 import type { DropPlacement } from '../../utils/moveSegment';
 import type { TranslationProgress } from '../../hooks/useTranslation';
 import { etaText } from '../../utils/eta';
@@ -56,6 +62,8 @@ interface TranscriptViewProps {
   ) => void;
   /** Changes only a segment's text (edited right in its bubble). */
   handleUpdateSegmentText?: (index: number, text: string) => void;
+  /** Confirms a line flagged for review as right, without changing it. */
+  handleMarkReviewed?: (index: number) => void;
   /** Merges a segment into another one (Kanban drag onto a bubble). */
   handleMergeSegmentInto?: (index: number, targetIndex: number) => void;
   handleBulkMoveSegments: (indices: number[], newSpeaker: string) => void;
@@ -109,6 +117,7 @@ export default function TranscriptView({
   handleMoveSegmentSpeaker,
   handleMoveSegmentTo,
   handleUpdateSegmentText,
+  handleMarkReviewed,
   handleMergeSegmentInto,
   handleBulkMoveSegments,
   handleDeleteSegments,
@@ -259,6 +268,50 @@ export default function TranscriptView({
     audioPlayerRef.current?.toggleSegmentPlayback?.(Number(segment.start), Number(segment.end));
   }, []);
 
+  // Guided review: the lines still to check against the audio, and jumping
+  // to the next/previous one (N / Shift+N) at its first doubtful word.
+  const segments = transcript?.segments;
+  const pendingReviews = useMemo(() => (segments ?? []).filter(needsReview).length, [segments]);
+  const reviewedLines = useMemo(() => (segments ?? []).some((s) => s.reviewed), [segments]);
+  const jumpToReview = useCallback(
+    (direction: 1 | -1) => {
+      if (!segments) return;
+      const index = nextReviewIndex(segments, activeSegmentIndex, direction);
+      if (index === null) return;
+      handleSeekToSegment(reviewTime(segments[index]));
+      setActiveSegmentIndex(index);
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      document
+        .querySelector(`[data-segment-index="${index}"]`)
+        ?.scrollIntoView?.({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    },
+    [segments, activeSegmentIndex, handleSeekToSegment]
+  );
+  const reviewKeysRef = useRef({ jumpToReview, markActive: () => {} });
+  useEffect(() => {
+    reviewKeysRef.current = {
+      jumpToReview,
+      markActive: () => {
+        const segment = segments?.[activeSegmentIndex];
+        if (segment && needsReview(segment)) handleMarkReviewed?.(activeSegmentIndex);
+      },
+    };
+  });
+  useEffect(() => {
+    // Same rules as the player's shortcuts: not while typing or with a dialog open.
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return;
+      if (document.querySelector('.modal.show')) return;
+      if (e.key === 'n') reviewKeysRef.current.jumpToReview(1);
+      else if (e.key === 'N') reviewKeysRef.current.jumpToReview(-1);
+      else if (e.key === 'r' || e.key === 'R') reviewKeysRef.current.markActive();
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
   return (
     <>
       {/* The player spans the page, so the waveform is wide enough to find moments in. */}
@@ -350,6 +403,33 @@ export default function TranscriptView({
                   <Users size={16} className="me-1" />
                   {t('transcript.editSpeakers')}
                 </Button>
+                {pendingReviews > 0 ? (
+                  <ButtonGroup size="sm" aria-label={t('transcript.reviewNav')}>
+                    <Button
+                      variant="outline-warning"
+                      onClick={() => jumpToReview(-1)}
+                      title={`${t('transcript.previousReview')} (Shift+N)`}
+                    >
+                      <ChevronLeft size={16} />
+                    </Button>
+                    <Button
+                      variant="outline-warning"
+                      onClick={() => jumpToReview(1)}
+                      title={`${t('transcript.nextReview')} (N)`}
+                    >
+                      <AlertTriangle size={14} className="me-1" />
+                      {t('transcript.pendingReviews', { count: pendingReviews })}
+                      <ChevronRight size={16} className="ms-1" />
+                    </Button>
+                  </ButtonGroup>
+                ) : (
+                  reviewedLines && (
+                    <span className="small text-success d-inline-flex align-items-center">
+                      <CheckCircle2 size={14} className="me-1" />
+                      {t('transcript.allReviewed')}
+                    </span>
+                  )
+                )}
                 <Button
                   variant="outline-secondary"
                   size="sm"
@@ -461,6 +541,7 @@ export default function TranscriptView({
                       editingIndex={editingIndex}
                       onEditingIndexChange={handleEditingIndexChange}
                       onPlaySegment={handlePlaySegment}
+                      onMarkReviewed={handleMarkReviewed}
                     />
                   </Suspense>
                 ) : (
@@ -484,6 +565,7 @@ export default function TranscriptView({
                         editingIndex={editingIndex}
                         onEditingIndexChange={handleEditingIndexChange}
                         onPlaySegment={handlePlaySegment}
+                        onMarkReviewed={handleMarkReviewed}
                       />
                     ))}
                   </div>

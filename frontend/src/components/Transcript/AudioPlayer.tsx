@@ -858,6 +858,14 @@ export default function AudioPlayer({
                     </dt>
                     <dd>{t('audioPlayer.shortcutWheelPan')}</dd>
                     <dt>
+                      <kbd>N</kbd> / <kbd>Shift</kbd> + <kbd>N</kbd>
+                    </dt>
+                    <dd>{t('audioPlayer.shortcutReviewNext')}</dd>
+                    <dt>
+                      <kbd>R</kbd>
+                    </dt>
+                    <dd>{t('audioPlayer.shortcutReviewMark')}</dd>
+                    <dt>
                       <kbd>?</kbd>
                     </dt>
                     <dd>{t('audioPlayer.shortcutHelp')}</dd>

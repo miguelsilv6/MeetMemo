@@ -1859,6 +1859,16 @@ button.kanban-add-column:hover {
   cursor: help;
 }
 
+/* A word a click moves the audio to. */
+.segment-word {
+  cursor: pointer;
+}
+
+.segment-word:hover {
+  background-color: var(--mm-primary-subtle);
+  border-radius: 2px;
+}
+
 /* Opening a transcript: a spinner in place of the page, faded in so a quick
    load does not flash. */
 .loading-view {

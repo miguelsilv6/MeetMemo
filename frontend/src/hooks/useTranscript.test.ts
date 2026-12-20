@@ -508,6 +508,24 @@ describe('useTranscript', () => {
     expect(result.current.transcript?.segments?.[1].words).toBeUndefined();
   });
 
+  it('marks a line as reviewed, keeping its words, and can undo it', async () => {
+    vi.mocked(api.updateTranscript).mockResolvedValue({});
+    const flagged: TranscriptSegment[] = [{ ...segments[0], low_confidence: true }, segments[1]];
+    const { result } = renderHook(() => useTranscript('job1', vi.fn()));
+    act(() => {
+      result.current.setTranscriptWithColors({ segments: flagged });
+    });
+    await act(async () => {
+      result.current.handleMarkReviewed(0);
+    });
+    expect(result.current.transcript?.segments?.[0]).toEqual({ ...flagged[0], reviewed: true });
+    expect(result.current.canUndo).toBe(true);
+    await act(async () => {
+      result.current.handleUndo();
+    });
+    expect(result.current.transcript?.segments?.[0].reviewed).toBeUndefined();
+  });
+
   it("changes only a line's text, saved without its words, and can undo it", async () => {
     vi.mocked(api.updateTranscript).mockResolvedValue({});
     const withWords: TranscriptSegment[] = [
@@ -533,6 +551,7 @@ describe('useTranscript', () => {
       end: 2,
       text: 'Hello, world',
       low_confidence: true,
+      reviewed: true,
     });
     expect(saved[1]).toBe(withWords[1]);
 
