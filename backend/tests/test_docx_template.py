@@ -206,3 +206,13 @@ def test_a_word_template_dotx_is_kept_as_a_document():
     filled = fill_template(content, "escuta.wav", "hoje", TRANSCRIPT)
     assert [p.text for p in Document(filled).paragraphs] == ["Modelo escuta.wav"]
     assert check_template(docx) == docx
+
+
+def test_the_revision_marker_holds_the_note_on_manual_changes():
+    def build(document):
+        document.add_paragraph("{{revisao}}")
+
+    filled = fill_template(_template(build), "escuta.wav", "hoje", TRANSCRIPT,
+                           revision="Transcrição revista manualmente: 2 falas alteradas")
+    assert Document(filled).paragraphs[0].text == (
+        "Transcrição revista manualmente: 2 falas alteradas")

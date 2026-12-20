@@ -29,6 +29,7 @@ from dependencies import (
     get_audio_service,
     get_diarization_service,
     get_job_repository,
+    get_transcript_edit_repository,
     get_transcription_service,
     get_user_repository,
 )
@@ -58,6 +59,7 @@ from models import (
 from pydantic import BaseModel
 from repositories.admin_repository import AdminRepository
 from repositories.job_repository import JobRepository
+from repositories.transcript_edit_repository import TranscriptEditRepository
 from repositories.user_repository import UserRepository
 from runtime_settings import WHISPER_LANGUAGE_CODES
 from services.alignment_service import AlignmentService
@@ -69,6 +71,7 @@ from services.job_files import (
     asr_file_paths,
     audio_path,
     derived_file_paths,
+    read_segments,
     remove_files,
     remove_job_files,
 )
@@ -341,7 +344,9 @@ async def retranscribe_job(
     uuid: str,
     body: RetranscribeRequest,
     request: Request,
+    principal: Principal = Depends(get_principal),
     job_repo: JobRepository = Depends(get_job_repository),
+    edits: TranscriptEditRepository = Depends(get_transcript_edit_repository),
     settings: Settings = Depends(get_settings),
 ) -> WorkflowActionResponse:
     """Transcribe a completed audio again, in the given language.
@@ -358,8 +363,10 @@ async def retranscribe_job(
     job = await job_repo.get(uuid)
     if not job:
         raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
+    before = await read_segments(settings, uuid)
     export_paths = await job_repo.reset_for_retranscription(uuid, body.language)
     await _restarted(request, settings, job, export_paths)
+    await edits.record(uuid, "retranscription", principal.username, before, [])
     logger.info("Job %s will be transcribed again in %s", uuid, body.language)
     return _restart_response(uuid)
 
@@ -429,6 +436,7 @@ async def reprocess_job(
     request: Request,
     principal: Principal = Depends(get_principal),
     job_repo: JobRepository = Depends(get_job_repository),
+    edits: TranscriptEditRepository = Depends(get_transcript_edit_repository),
     settings: Settings = Depends(get_settings),
 ) -> WorkflowActionResponse:
     """Process a completed audio again from the very start (administrator, or a
@@ -445,8 +453,10 @@ async def reprocess_job(
     job = await job_repo.get(uuid)
     if not job:
         raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
+    before = await read_segments(settings, uuid)
     export_paths = await job_repo.reset_for_reprocessing(uuid)
     await _restarted(request, settings, job, export_paths, asr_file_paths(settings, uuid))
+    await edits.record(uuid, "retranscription", principal.username, before, [])
     logger.info("Job %s will be processed again from the start (asked by %s)",
                 uuid, principal.username)
     return _restart_response(uuid)

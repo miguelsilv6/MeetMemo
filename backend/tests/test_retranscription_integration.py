@@ -183,6 +183,9 @@ def test_retranscription_against_real_postgres(monkeypatch, tmp_path):
         assert run(sql("SELECT transcription_data FROM jobs WHERE uuid = $1", job)) is None
         assert run(sql("SELECT COUNT(*) FROM export_jobs WHERE job_uuid = $1", job)) == 0
         assert run(sql("SELECT COUNT(*) FROM llm_tasks WHERE job_uuid = $1", job)) == 0
+        # The discarded transcript stays in the edit history, with who discarded it.
+        assert run(sql("SELECT kind || ':' || edited_by FROM transcript_edits"
+                       " WHERE job_uuid = $1", job)) == "retranscription:ana"
         assert made["audio"].exists()
         assert [name for name, path in made.items() if path.exists()] == ["audio"]
         assert balance() == 2  # free

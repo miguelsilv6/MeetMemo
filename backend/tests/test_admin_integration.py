@@ -61,6 +61,11 @@ def test_admin_panel_against_real_postgres(monkeypatch):
         whisper_model_name = "large-v3"
         job_retention_hours = 12
         admin_session_hours = 8
+        llm_local_url = "http://host.docker.internal:11434"
+        llm_api_url = None
+        llm_model_name = None
+        llm_api_key = None
+        llm_timeout = 60.0
 
         def system_info(self):
             return {

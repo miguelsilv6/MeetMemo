@@ -18,6 +18,8 @@ import type {
   Summary,
   SystemInfo,
   Transcript,
+  TranscriptChanges,
+  TranscriptEdit,
   TranscriptSegment,
   TranslateResponse,
   UploadResponse,
@@ -617,4 +619,12 @@ export async function setJobConcluded(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ concluded }),
   });
+}
+
+export async function getTranscriptEdits(uuid: string): Promise<TranscriptEdit[]> {
+  return await apiCall<TranscriptEdit[]>(`/jobs/${uuid}/transcripts/edits`);
+}
+
+export async function getTranscriptChanges(uuid: string): Promise<TranscriptChanges> {
+  return await apiCall<TranscriptChanges>(`/jobs/${uuid}/transcripts/changes`);
 }

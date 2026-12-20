@@ -24,6 +24,7 @@ from repositories.docx_template_repository import DocxTemplateRepository
 from repositories.job_repository import JobRepository
 from services.export_service import ExportService
 from services.imei import summary_with_imeis
+from services.job_files import revision_of
 from services.summary_service import SummaryService
 from utils.formatters import format_transcript_for_llm
 
@@ -216,6 +217,7 @@ async def export_transcript_docx(  # pylint: disable=too-many-arguments,too-many
             generated_on,
             call_record=await _call_summary(records, uuid),
             template=await templates.content(),
+            revision=await revision_of(settings, uuid),
         )
 
         # Generate filename
@@ -283,6 +285,7 @@ async def export_transcript_markdown(  # pylint: disable=too-many-arguments,too-
             transcript_json,
             generated_on,
             call_record=await _call_summary(records, uuid),
+            revision=await revision_of(settings, uuid),
         )
 
         # Generate filename

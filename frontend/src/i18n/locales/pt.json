@@ -843,7 +843,8 @@
         "titulo": "Nome do ficheiro de áudio",
         "data_exportacao": "Data e hora da exportação",
         "transcricao": "Transcrição completa (uma linha por intervenção, «Interlocutor: texto»)",
-        "dados_chamada": "Tabela com os dados da chamada"
+        "dados_chamada": "Tabela com os dados da chamada",
+        "revisao": "Nota sobre alterações manuais («Transcrição revista manualmente: N falas alteradas…» ou «sem alterações manuais»)"
       }
     }
   },
@@ -1231,6 +1232,27 @@
     "phrasesCount": "{{count}} frases removidas como alucinação",
     "detectionModel": "Idioma detetado por",
     "whisperModels": "Modelos Whisper"
+  },
+  "editHistory": {
+    "open": "Histórico de edições",
+    "title": "Histórico de edições da transcrição",
+    "intro": "Cada gravação de alterações fica registada com o utilizador, a data e hora, e o texto antes e depois. O registo não pode ser alterado e só é apagado com o áudio.",
+    "loading": "A carregar…",
+    "failed": "Não foi possível obter o histórico de edições.",
+    "fromOriginal": "Em relação à transcrição automática",
+    "unchanged": "Sem alterações: é a transcrição automática.",
+    "changedLines_one": "{{count}} fala alterada",
+    "changedLines_other": "{{count}} falas alteradas",
+    "discardedLines_one": "{{count}} fala descartada",
+    "discardedLines_other": "{{count}} falas descartadas",
+    "history": "Histórico",
+    "noEdits": "Ainda ninguém alterou esta transcrição.",
+    "by": "por {{user}}",
+    "kinds": {
+      "edit": "Edição",
+      "speakers": "Interlocutores renomeados",
+      "retranscription": "Transcrição refeita"
+    }
   },
   "saveStatus": {
     "saved": "Gravado",

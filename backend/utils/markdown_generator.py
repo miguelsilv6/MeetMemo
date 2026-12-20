@@ -78,6 +78,7 @@ def generate_transcript_markdown(
     generated_on: str = None,
     settings: Settings = None,
     call_record: Optional[dict] = None,
+    revision: Optional[str] = None,
 ) -> BytesIO:
     """
     Generate a transcript-only Markdown document (no AI summary), with the
@@ -88,6 +89,7 @@ def generate_transcript_markdown(
         transcript_data: List of transcript segments
         generated_on: Optional formatted timestamp string
         settings: Optional Settings instance for timezone
+        revision: Optional note on manual changes to the transcript
 
     Returns:
         BytesIO buffer containing the Markdown content
@@ -108,6 +110,8 @@ def generate_transcript_markdown(
     # Build markdown content
     markdown_content = f"# {meeting_title}\n\n"
     markdown_content += f"*Generated on {generated_on}*\n\n"
+    if revision:
+        markdown_content += f"*{revision}*\n\n"
     markdown_content += call_record_markdown(call_record)
     markdown_content += "## Transcript\n\n"
 

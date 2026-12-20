@@ -130,6 +130,12 @@ def get_cue_point_repository():
     return CuePointRepository()
 
 
+def get_transcript_edit_repository():
+    """Get TranscriptEditRepository instance (an audio's transcript edit history)."""
+    from repositories.transcript_edit_repository import TranscriptEditRepository
+    return TranscriptEditRepository()
+
+
 def get_user_repository():
     """Get UserRepository instance."""
     from repositories.user_repository import UserRepository

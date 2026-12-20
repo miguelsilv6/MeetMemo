@@ -25,6 +25,7 @@ from repositories.export_repository import ExportRepository
 from repositories.job_repository import JobRepository
 from services.export_service import ExportService
 from services.imei import summary_with_imeis
+from services.job_files import revision_of
 from services.summary_service import SummaryService
 from utils.file_utils import get_transcript_path
 from utils.formatters import format_transcript_for_llm
@@ -120,7 +121,8 @@ async def _process_export_job_task(  # pylint: disable=too-many-arguments,too-ma
             file_ext = 'md'
         elif export_type == 'transcript_markdown':
             file_buffer = export_service.generate_transcript_markdown_export(
-                meeting_title, transcript_json, call_record=call_record
+                meeting_title, transcript_json, call_record=call_record,
+                revision=await revision_of(settings, job_uuid),
             )
             file_ext = 'md'
         else:
