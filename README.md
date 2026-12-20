@@ -42,6 +42,7 @@ A meeting transcription application that runs entirely offline. It converts spee
 | **AI Summarization** | LLM-powered summaries with key points, action items, and insights, made in the background on the server (the page shows the queue and progress; it can be closed meanwhile, and a slow model is never cut off by a proxy timeout) |
 | **Real-time Progress** | Live status updates and job management for long-running tasks |
 | **Speaker Management** | Edit speaker names with persistent storage across sessions |
+| **Edit History** | Every save of the transcript (edits, speaker renames, a re-transcription) is recorded with the user, date and time and the lines before and after, in an append-only table that goes only with the audio; "Histórico de edições" shows it and the changes from the automatic transcript, and exports note "Transcrição revista manualmente: N falas alteradas" (also the `{{revisao}}` marker of the Word template) |
 | **Export Options** | Professional PDF and Markdown exports for transcripts and summaries |
 | **Multi-language** | Automatic language detection or specify target language, with detected-language confidence shown in the UI; below 80% confidence the audio can be transcribed again in a chosen language (free of tokens; the old transcript, its edits, summary, translations and exports are replaced) |
 | **Kanban Transcript View** | View the transcript as one column per speaker, ordered by timestamp; drag a line to another speaker to correct misattributed segments |

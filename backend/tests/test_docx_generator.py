@@ -77,3 +77,24 @@ def test_skips_empty_text_segments():
     texts = [t for t in _paragraph_texts(buffer) if t]
     assert texts.count("Speaker 1: Hello") == 1
     assert not any(t.startswith("Speaker 1: ") and t != "Speaker 1: Hello" for t in texts)
+
+
+def test_carries_the_note_on_manual_changes():
+    from utils.transcript_diff import revision_note
+
+    transcript = [{"speaker": "SPEAKER_00", "text": "Ola", "start": "0.00", "end": "1.00"}]
+    note = revision_note(3)
+    assert note == ("Transcrição revista manualmente: 3 falas alteradas em relação à "
+                    "transcrição automática.")
+    buffer = generate_transcript_docx("Team Meeting", transcript, generated_on="Jan 1, 2026",
+                                      settings=_STUB_SETTINGS, revision=note)
+    assert any(note in text for text in _paragraph_texts(buffer))
+    assert revision_note(0) == "Transcrição automática, sem alterações manuais."
+    assert "1 fala alterada " in revision_note(1)
+
+
+def test_the_markdown_carries_the_note_too():
+    from utils.markdown_generator import generate_transcript_markdown
+
+    md = generate_transcript_markdown("T", [], "hoje", _STUB_SETTINGS, revision="Revista: 2")
+    assert "*Revista: 2*" in md.getvalue().decode()

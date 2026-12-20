@@ -25,6 +25,7 @@ def generate_transcript_docx(
     settings: Settings = None,
     call_record: Optional[dict] = None,
     template: Optional[bytes] = None,
+    revision: Optional[str] = None,
 ) -> BytesIO:
     """
     Generate a Word (.docx) transcript-only document (no AI summary), with a
@@ -43,6 +44,7 @@ def generate_transcript_docx(
         settings: Optional Settings instance for timezone
         template: Optional Word template (.docx) whose markers are filled in
             instead of the built-in layout
+        revision: Optional note on manual changes to the transcript
 
     Returns:
         BytesIO buffer containing the DOCX file
@@ -60,7 +62,8 @@ def generate_transcript_docx(
         generated_on = datetime.now(settings.timezone).strftime('%B %d, %Y at %I:%M %p')
 
     if template:
-        return fill_template(template, meeting_title, generated_on, transcript_data, call_record)
+        return fill_template(template, meeting_title, generated_on, transcript_data, call_record,
+                             revision=revision)
 
     document = Document()
 
@@ -70,6 +73,8 @@ def generate_transcript_docx(
     subtitle_run = subtitle.add_run(f"Generated on {generated_on}")
     subtitle_run.italic = True
     subtitle_run.font.color.rgb = RGBColor(0x7F, 0x8C, 0x8D)
+    if revision:
+        subtitle.add_run(f"\n{revision}").italic = True
 
     lines = call_record_lines(call_record)
     if lines:

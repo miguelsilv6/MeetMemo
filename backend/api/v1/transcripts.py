@@ -11,13 +11,19 @@ from typing import Optional
 import aiofiles
 from access import Principal, authorize_path, get_principal, require_request_header
 from config import Settings, get_settings
-from dependencies import get_job_repository, get_llm_task_repository, get_summary_service
+from dependencies import (
+    get_job_repository,
+    get_llm_task_repository,
+    get_summary_service,
+    get_transcript_edit_repository,
+)
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from models import TranscriptResponse, TranscriptUpdateRequest, TranslateRequest, TranslateResponse
 from repositories.job_repository import JobRepository
 from repositories.llm_task_repository import LlmTaskRepository
+from repositories.transcript_edit_repository import TranscriptEditRepository
 from security import sanitize_log_data
-from services.job_files import translation_files
+from services.job_files import read_segments, translation_files
 from services.llm_tasks import (
     TRANSLATION_TARGET,
     TranscriptMissingError,
@@ -28,6 +34,7 @@ from services.llm_tasks import (
 )
 from services.runtime_settings_service import RuntimeSettingsService
 from services.summary_service import SummaryService
+from utils.transcript_diff import change_count, transcript_changes
 
 logger = logging.getLogger(__name__)
 
@@ -126,17 +133,25 @@ async def get_transcript(
 async def update_transcript(
     uuid: str,
     request: TranscriptUpdateRequest,
+    principal: Principal = Depends(get_principal),
     job_repo: JobRepository = Depends(get_job_repository),
+    edits: TranscriptEditRepository = Depends(get_transcript_edit_repository),
     summary_service: SummaryService = Depends(get_summary_service),
     settings: Settings = Depends(get_settings)
 ):
-    """Update transcript content (creates edited version)."""
+    """Update transcript content (creates edited version), recording what changed."""
     try:
         job = await job_repo.get(uuid)
         if not job:
             raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
 
         base_name = uuid
+        # Recorded before the file is written: a save that fails to be recorded
+        # is refused, so no change is ever missing from the history.
+        # shortcut: two saves at the same instant may each be diffed against the
+        # same earlier version; fine for one reviewer per audio.
+        before = await read_segments(settings, uuid)
+        await edits.record(uuid, "edit", principal.username, before, request.transcript)
 
         # Save to edited directory
         os.makedirs(settings.transcript_edited_dir, exist_ok=True)
@@ -165,6 +180,25 @@ async def update_transcript(
             status_code=500,
             detail="Internal server error while updating transcript"
         ) from e
+
+
+@router.get("/jobs/{uuid}/transcripts/edits")
+async def list_transcript_edits(
+    uuid: str, edits: TranscriptEditRepository = Depends(get_transcript_edit_repository)
+) -> list[dict]:
+    """Who changed the transcript, when and how (newest first)."""
+    return await edits.list(uuid)
+
+
+@router.get("/jobs/{uuid}/transcripts/changes")
+async def transcript_changes_from_original(
+    uuid: str, settings: Settings = Depends(get_settings)
+) -> dict:
+    """How the transcript now differs from the one transcribed."""
+    changes = transcript_changes(
+        await read_segments(settings, uuid, edited=False), await read_segments(settings, uuid)
+    )
+    return {"change_count": change_count(changes), "changes": changes}
 
 
 async def get_translation_engine(settings: Settings = Depends(get_settings)) -> str:

@@ -6,11 +6,13 @@ translations, summary), never by the file name the user gave, so one user's
 audio can never be stored under another's name; plus the export files
 recorded for it in the database.
 """
+import json
 import logging
 import os
 from collections import Counter
 from collections.abc import Iterable
 
+import aiofiles
 import aiofiles.os
 from config import Settings
 from utils.asr_audio import (
@@ -19,8 +21,40 @@ from utils.asr_audio import (
     channel_analysis_path,
     channel_asr_path,
 )
+from utils.transcript_diff import change_count, revision_note, transcript_changes
 
 logger = logging.getLogger(__name__)
+
+
+async def read_segments(settings: Settings, job_uuid: str, edited: bool = True) -> list[dict]:
+    """
+    The transcript's segments: as it is now (the edited copy if there is one)
+    or, with ``edited=False``, as transcribed. Empty if there is none.
+    """
+    paths = [os.path.join(settings.transcript_dir, f"{job_uuid}.json")]
+    if edited:
+        paths.insert(0, os.path.join(settings.transcript_edited_dir, f"{job_uuid}.json"))
+    for path in paths:
+        if await aiofiles.os.path.exists(path):
+            async with aiofiles.open(path, "r", encoding="utf-8") as f:
+                text = await f.read()
+            try:
+                segments = json.loads(text)
+            except ValueError:
+                # A damaged transcript must not block a re-transcription that replaces it.
+                logger.warning("Transcript of %s is not valid JSON: %s", job_uuid, path)
+                return []
+            return segments if isinstance(segments, list) else []
+    return []
+
+
+async def revision_of(settings: Settings, job_uuid: str) -> str:
+    """The exported documents' note on how far the transcript was changed by hand."""
+    changes = transcript_changes(
+        await read_segments(settings, job_uuid, edited=False),
+        await read_segments(settings, job_uuid),
+    )
+    return revision_note(change_count(changes))
 
 
 def translation_files(translation_dir: str, base_name: str) -> list[str]:

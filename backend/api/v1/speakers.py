@@ -6,12 +6,19 @@ the user; nothing assigns names automatically.
 """
 import logging
 
-from access import authorize_path, require_request_header
+from access import Principal, authorize_path, get_principal, require_request_header
 from config import Settings, get_settings
-from dependencies import get_job_repository, get_speaker_service, get_summary_service
+from dependencies import (
+    get_job_repository,
+    get_speaker_service,
+    get_summary_service,
+    get_transcript_edit_repository,
+)
 from fastapi import APIRouter, Depends, HTTPException
 from models import SpeakerNameMapping, SpeakerUpdateResponse
 from repositories.job_repository import JobRepository
+from repositories.transcript_edit_repository import TranscriptEditRepository
+from services.job_files import read_segments
 from services.speaker_service import SpeakerService, rename_channel_speakers
 from services.summary_service import SummaryService
 
@@ -24,10 +31,12 @@ router = APIRouter(dependencies=[Depends(require_request_header), Depends(author
 async def update_speakers(  # pylint: disable=too-many-arguments,too-many-positional-arguments
     uuid: str,
     speaker_map: SpeakerNameMapping,
+    principal: Principal = Depends(get_principal),
     job_repo: JobRepository = Depends(get_job_repository),
+    edits: TranscriptEditRepository = Depends(get_transcript_edit_repository),
     speaker_service: SpeakerService = Depends(get_speaker_service),
     summary_service: SummaryService = Depends(get_summary_service),
-    settings: Settings = Depends(get_settings)  # pylint: disable=unused-argument
+    settings: Settings = Depends(get_settings),
 ) -> SpeakerUpdateResponse:
     """Update speaker names in transcript."""
     try:
@@ -37,12 +46,14 @@ async def update_speakers(  # pylint: disable=too-many-arguments,too-many-positi
 
         base_name = uuid
 
-        # Update speaker names
+        # Update speaker names, then record the rename in the edit history
+        before = await read_segments(settings, uuid)
         updated_transcript = await speaker_service.update_speaker_names(
             uuid,
             base_name,
             speaker_map.mapping
         )
+        await edits.record(uuid, "speakers", principal.username, before, updated_transcript)
 
         # The channels of a call transcribed per channel show the new names too.
         transcription_data = await job_repo.get_transcription(uuid)

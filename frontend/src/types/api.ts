@@ -344,3 +344,35 @@ export interface CallRecord {
     summary: CallRecordSummary;
   };
 }
+
+/** A transcript line as the edit history keeps it (its position in that version). */
+export interface TranscriptChangeLine {
+  index: number;
+  speaker: string | null;
+  text: string | null;
+  start: string | number | null;
+  end: string | number | null;
+}
+
+/** One change between two versions of a transcript. */
+export interface TranscriptChange {
+  op: 'replace' | 'insert' | 'delete';
+  before: TranscriptChangeLine[];
+  after: TranscriptChangeLine[];
+}
+
+/** One recorded save (or discarded transcript) in an audio's edit history. */
+export interface TranscriptEdit {
+  id: number;
+  kind: 'edit' | 'speakers' | 'retranscription';
+  edited_by: string | null;
+  edited_at: string;
+  change_count: number;
+  changes: TranscriptChange[];
+}
+
+/** How the transcript now differs from the one transcribed. */
+export interface TranscriptChanges {
+  change_count: number;
+  changes: TranscriptChange[];
+}

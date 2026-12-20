@@ -14,6 +14,7 @@ import {
   RotateCcw,
   RefreshCw,
   Info,
+  History,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getSpeakerColor } from '../../utils/speakerColors';
@@ -22,6 +23,7 @@ import { getConfidenceVariant, isLowConfidence } from '../../utils/confidence';
 import RetranscribeModal from './RetranscribeModal';
 import ReprocessModal from './ReprocessModal';
 import ProcessingInfoModal from './ProcessingInfoModal';
+import EditHistoryModal from './EditHistoryModal';
 import * as api from '../../services/api';
 import type { LlmTask, SelectedFile, Summary, Transcript } from '../../types/api';
 
@@ -66,6 +68,7 @@ export default function MeetingInfoSidebar({
   const [showRetranscribe, setShowRetranscribe] = useState(false);
   const [showReprocess, setShowReprocess] = useState(false);
   const [showProcessingInfo, setShowProcessingInfo] = useState(false);
+  const [showEditHistory, setShowEditHistory] = useState(false);
   const detection = transcript?.language_detection ?? null;
   const channels = detection?.channels ?? [];
   // A call transcribed per channel: any side's doubts count.
@@ -277,6 +280,16 @@ export default function MeetingInfoSidebar({
               {summaryError}
             </Alert>
           )}
+          {jobId && (
+            <Button
+              variant="outline-secondary"
+              className="w-100 mb-2"
+              onClick={() => setShowEditHistory(true)}
+            >
+              <History size={18} className="me-2" />
+              {t('editHistory.open')}
+            </Button>
+          )}
           <Button
             variant="outline-secondary"
             className="w-100 mb-2"
@@ -305,6 +318,13 @@ export default function MeetingInfoSidebar({
           )}
         </div>
       </Card.Body>
+      {jobId && (
+        <EditHistoryModal
+          show={showEditHistory}
+          onHide={() => setShowEditHistory(false)}
+          jobId={jobId}
+        />
+      )}
       {privileged && jobId && (
         <ProcessingInfoModal
           show={showProcessingInfo}
