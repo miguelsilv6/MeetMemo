@@ -172,6 +172,13 @@ def test_llm_connection_follows_the_mode_and_falls_back_to_the_env():
                                llm_timeout=0).llm_connection(env)
     assert (external.llm_api_url, external.llm_model_name, external.llm_timeout) == (
         "http://10.0.0.5:11434", "llama3.1:8b", 0)
+    # The env API key never goes to an address typed in the panel...
+    assert external.llm_api_key is None
+    # ...only to the servers set in the environment.
+    env.llm_api_url = "http://litellm:4000"
+    same = RuntimeSettings(whisper_model_name="turbo", llm_mode="external",
+                           llm_external_url="http://litellm:4000/v1/").llm_connection(env)
+    assert same.llm_api_key == "secret"
 
     # An LLM_API_URL from before the panel makes that server the default; a bad one is ignored.
     old = default_runtime_settings("turbo", 12, env_llm_url="http://litellm:4000",

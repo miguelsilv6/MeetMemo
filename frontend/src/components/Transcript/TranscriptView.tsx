@@ -302,8 +302,8 @@ export default function TranscriptView({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return;
       if (document.querySelector('.modal.show')) return;
-      if (e.key === 'n') reviewKeysRef.current.jumpToReview(1);
-      else if (e.key === 'N') reviewKeysRef.current.jumpToReview(-1);
+      // By Shift, not by the letter's case, so Caps Lock does not reverse N.
+      if (e.key === 'n' || e.key === 'N') reviewKeysRef.current.jumpToReview(e.shiftKey ? -1 : 1);
       else if (e.key === 'r' || e.key === 'R') reviewKeysRef.current.markActive();
       else return;
       e.preventDefault();

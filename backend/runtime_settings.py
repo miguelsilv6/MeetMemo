@@ -318,10 +318,19 @@ class RuntimeSettings(BaseModel):
             if self.llm_mode == "external"
             else getattr(settings, "llm_local_url", None) or getattr(settings, "llm_api_url", "")
         )
+        key = getattr(settings, "llm_api_key", None)
+        # The key is for the servers set in the environment, never for another
+        # address typed in the panel (it would be handed to that host).
+        key_urls = set()
+        for env_url in (getattr(settings, "llm_api_url", None), getattr(settings, "llm_local_url", None)):
+            try:
+                key_urls.add(normalize_llm_url(env_url))
+            except ValueError:
+                pass
         return LlmConnection(
             llm_api_url=url or "",
             llm_model_name=self.llm_model_name or getattr(settings, "llm_model_name", None) or "",
-            llm_api_key=getattr(settings, "llm_api_key", None),
+            llm_api_key=key if key and url and normalize_llm_url(url) in key_urls - {None} else None,
             llm_timeout=self.llm_timeout,
         )
 
