@@ -61,6 +61,11 @@ interface TranscriptKanbanViewProps {
   selectMode?: boolean;
   selectedIndices?: Set<number>;
   onToggleSelect?: (index: number) => void;
+  /** Which line's text is being edited in place: given, the caller opens and moves the editor (Tab); left out, each line keeps it itself. */
+  editingIndex?: number | null;
+  onEditingIndexChange?: (index: number | null) => void;
+  /** Plays or pauses a line's audio (Ctrl+Space while editing it). */
+  onPlaySegment?: (segment: TranscriptSegmentType) => void;
 }
 
 const MIN_COLUMN_WIDTH_PX = 220;
@@ -83,6 +88,9 @@ function KanbanBubble({
   selectMode,
   isSelected,
   onToggleSelect,
+  editingIndex,
+  onEditingIndexChange,
+  onPlaySegment,
 }: {
   indexed: IndexedSegment;
   displayText?: string;
@@ -98,13 +106,21 @@ function KanbanBubble({
   selectMode: boolean;
   isSelected: boolean;
   onToggleSelect?: (index: number) => void;
+  editingIndex?: number | null;
+  onEditingIndexChange?: (index: number | null) => void;
+  onPlaySegment?: (segment: TranscriptSegmentType) => void;
 }) {
   const { t } = useTranslation();
   const { segment, index } = indexed;
   // The whole line, or some of its words, to check against the audio.
   const review = reviewHint(segment, t);
   // Its text being edited right in the bubble (double click): it does not drag meanwhile.
-  const [editingText, setEditingText] = useState(false);
+  const [localEditing, setLocalEditing] = useState(false);
+  const editingText = editingIndex !== undefined ? editingIndex === index : localEditing;
+  // Opens the editor on a line (this one, or the next/previous after Tab), or closes it (null).
+  const editLine = (target: number | null) =>
+    onEditingIndexChange ? onEditingIndexChange(target) : setLocalEditing(target === index);
+  const setEditingText = (on: boolean) => editLine(on ? index : null);
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: String(index),
     data: { index, speaker: segment.speaker },
@@ -159,11 +175,12 @@ function KanbanBubble({
         {editingText && onUpdateText ? (
           <InlineTextEditor
             text={segment.text}
-            onSave={(text) => {
-              setEditingText(false);
+            onSave={(text, move) => {
               onUpdateText(index, text);
+              editLine(move ? index + move : null);
             }}
             onCancel={() => setEditingText(false)}
+            onPlay={onPlaySegment && (() => onPlaySegment(segment))}
           />
         ) : (
           <p
@@ -434,6 +451,9 @@ export default function TranscriptKanbanView({
   selectMode = false,
   selectedIndices = new Set<number>(),
   onToggleSelect,
+  editingIndex,
+  onEditingIndexChange,
+  onPlaySegment,
 }: TranscriptKanbanViewProps) {
   const { t } = useTranslation();
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
@@ -631,6 +651,9 @@ export default function TranscriptKanbanView({
                   selectMode={selectMode}
                   isSelected={selectedIndices.has(row.index)}
                   onToggleSelect={onToggleSelect}
+                  editingIndex={editingIndex}
+                  onEditingIndexChange={onEditingIndexChange}
+                  onPlaySegment={onPlaySegment}
                 />
               </div>
             );

@@ -33,6 +33,7 @@ import {
   stepZoom,
   viewSpan,
   zoomViewStart,
+  segmentResumePoint,
 } from '../../utils/playerView';
 import useWaveformPeaks from '../../hooks/useWaveformPeaks';
 import useChannelRouting from '../../hooks/useChannelRouting';
@@ -86,6 +87,8 @@ function storeSpeakerColors(on: boolean): void {
 
 export interface AudioPlayerHandle {
   seekTo: (time: number) => void;
+  /** Plays a line from its start (or a little before where it was paused), or pauses it. */
+  toggleSegmentPlayback?: (start: number, end: number) => void;
 }
 
 interface AudioPlayerProps {
@@ -371,12 +374,30 @@ export default function AudioPlayer({
     [seekTo]
   );
 
+  // Plays or pauses the line being edited (Ctrl+Space in its text field).
+  const toggleSegmentPlayback = useCallback(
+    (start: number, end: number) => {
+      const audio = audioRef.current;
+      if (!audio) return;
+      if (!audio.paused) {
+        audio.pause();
+        return;
+      }
+      audio.currentTime = segmentResumePoint(audio.currentTime, start, end);
+      audio.play().catch((err) => {
+        console.error('Playback failed:', err);
+        setError(t('audioPlayer.playbackFailed'));
+      });
+    },
+    [t]
+  );
+
   // Expose seekTo method for external segment clicks
   useEffect(() => {
     if (currentSegmentRef) {
-      currentSegmentRef.current = { seekTo };
+      currentSegmentRef.current = { seekTo, toggleSegmentPlayback };
     }
-  }, [currentSegmentRef, seekTo]);
+  }, [currentSegmentRef, seekTo, toggleSegmentPlayback]);
 
   // Cue points: instants marked to come back to, drawn on the waveform.
   const {

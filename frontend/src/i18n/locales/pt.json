@@ -106,6 +106,7 @@
     "editThisSegment": "Editar texto, tempos e interlocutor",
     "editHint": "Duplo clique para editar o texto",
     "inlineTextLabel": "Texto da fala",
+    "inlineEditShortcuts": "Enter grava · Tab grava e passa à fala seguinte (Shift+Tab à anterior) · Ctrl+Espaço ouve ou pausa esta fala · Esc cancela",
     "insertSegmentAfter": "Inserir segmento a seguir a este",
     "splitSegment": "Dividir este segmento (ou Alt + clique no texto para cortar aí)",
     "deleteSegment": "Eliminar este segmento",

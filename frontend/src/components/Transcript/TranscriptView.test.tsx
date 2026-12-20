@@ -251,4 +251,24 @@ describe('TranscriptView', () => {
     expect(active()).toContain('second line');
     vi.unstubAllGlobals();
   });
+
+  it('moves the in-place editor with Tab, saving each line, and closes it past the last', () => {
+    const handleUpdateSegmentText = vi.fn();
+    renderView({ handleUpdateSegmentText });
+    fireEvent.doubleClick(screen.getByText('Hi there'));
+    let field = screen.getByLabelText('Texto da fala');
+    fireEvent.change(field, { target: { value: 'Hi there!' } });
+    fireEvent.keyDown(field, { key: 'Tab' });
+    expect(handleUpdateSegmentText).toHaveBeenCalledWith(1, 'Hi there!');
+
+    field = screen.getByLabelText('Texto da fala');
+    expect(field).toHaveValue('How are you');
+    expect(field).toHaveFocus();
+    fireEvent.keyDown(field, { key: 'Tab', shiftKey: true });
+    expect(screen.getByLabelText('Texto da fala')).toHaveValue('Hi there');
+
+    fireEvent.keyDown(screen.getByLabelText('Texto da fala'), { key: 'Tab' });
+    fireEvent.keyDown(screen.getByLabelText('Texto da fala'), { key: 'Tab' });
+    expect(screen.queryByLabelText('Texto da fala')).not.toBeInTheDocument();
+  });
 });
