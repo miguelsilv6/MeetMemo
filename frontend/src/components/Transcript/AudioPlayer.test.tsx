@@ -305,7 +305,7 @@ describe('AudioPlayer speed, zoom and shortcuts', () => {
 
   it('lists the shortcuts in a panel toggled from the player', async () => {
     await renderLoaded();
-    const toggle = screen.getByTitle('Atalhos de teclado');
+    const toggle = screen.getByTitle('Atalhos de teclado (?)');
     expect(screen.queryByText('Reproduzir / pausar')).not.toBeInTheDocument();
 
     fireEvent.click(toggle);
@@ -314,10 +314,19 @@ describe('AudioPlayer speed, zoom and shortcuts', () => {
     expect(screen.getByText('Reproduzir / pausar')).toBeInTheDocument();
     expect(screen.getByText('Recuar / avançar 5 segundos')).toBeInTheDocument();
     expect(screen.getByText('Mais lento / mais rápido')).toBeInTheDocument();
-    expect(screen.getByText('Espaço')).toBeInTheDocument();
+    expect(screen.getAllByText('Espaço')).toHaveLength(2);
 
     fireEvent.click(toggle);
     expect(screen.queryByText('Reproduzir / pausar')).not.toBeInTheDocument();
+  });
+
+  it('toggles the shortcuts panel with "?", editing shortcuts included', async () => {
+    await renderLoaded();
+    fireEvent.keyDown(document.body, { key: '?', shiftKey: true });
+    expect(screen.getByText('Gravar e editar a fala seguinte')).toBeInTheDocument();
+    expect(screen.getByText('Ouvir / pausar esta fala (retoma 2 s antes)')).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: '?', shiftKey: true });
+    expect(screen.queryByText('Gravar e editar a fala seguinte')).not.toBeInTheDocument();
   });
 
   it('shows the Space shortcut in the play button tooltip', async () => {

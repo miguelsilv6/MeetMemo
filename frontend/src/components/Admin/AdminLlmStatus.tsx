@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { AdminApiError, getLlmStatus } from '../../services/adminApi';
 import type { LlmStatus } from '../../types/admin';
 import { formatDateTime } from '../../utils/projectDates';
+import { llmProblem } from '../../utils/llmStatus';
 
 interface AdminLlmStatusProps {
   /** Whether the System tab is on screen (the status is checked when it opens). */
@@ -26,21 +27,7 @@ export default function AdminLlmStatus({ active, onUnauthorized }: AdminLlmStatu
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  /** The server's problem in the panel's language (the English text as a fallback). */
-  const problem = (s: LlmStatus): string => {
-    switch (s.error_code) {
-      case 'timeout':
-        return t('admin.llm.errors.timeout');
-      case 'unreachable':
-        return t('admin.llm.errors.unreachable');
-      case 'http':
-        return t('admin.llm.errors.http', { status: s.error_status });
-      case 'other':
-        return t('admin.llm.errors.other', { detail: s.error });
-      default:
-        return s.error ?? '';
-    }
-  };
+  const problem = (s: LlmStatus) => llmProblem(s, t);
 
   const refresh = useCallback(async () => {
     setLoading(true);

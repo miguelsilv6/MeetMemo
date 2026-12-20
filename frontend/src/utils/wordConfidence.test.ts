@@ -1,6 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import i18n from '../i18n';
-import { doubtfulWordCount, reviewHint } from './wordConfidence';
+import {
+  doubtfulWordCount,
+  needsReview,
+  nextReviewIndex,
+  reviewHint,
+  reviewTime,
+} from './wordConfidence';
 import type { TranscriptSegment } from '../types/api';
 
 const t = i18n.t.bind(i18n);
@@ -33,5 +39,40 @@ describe('reviewHint', () => {
     );
     expect(reviewHint(line({ words: [word(' Hello there friend', 0.9)] }), t)).toBeNull();
     expect(reviewHint(line({ text: 'editado' }), t)).toBeNull();
+  });
+});
+
+describe('review navigation', () => {
+  const ok = line({ words: [word(' Hello there friend', 0.9)] });
+  const flagged = line({ low_confidence: true, words: undefined, start: 7 });
+
+  it('drops a line once reviewed', () => {
+    expect(needsReview(line())).toBe(true);
+    expect(needsReview(flagged)).toBe(true);
+    expect(needsReview(ok)).toBe(false);
+    expect(needsReview(line({ reviewed: true }))).toBe(false);
+    expect(reviewHint(line({ reviewed: true }), t)).toBeNull();
+  });
+
+  it('listens from the first doubtful word, or the line start', () => {
+    const words = [
+      { start: 1, end: 2, word: ' Hello', probability: 0.9 },
+      { start: 2, end: 3, word: ' there', probability: 0.3 },
+      { start: 3, end: 4, word: ' friend', probability: 0.2 },
+    ];
+    expect(reviewTime(line({ words }))).toBe(2);
+    expect(reviewTime(flagged)).toBe(7);
+  });
+
+  it('finds the next and previous line to review, wrapping around', () => {
+    const segments = [flagged, ok, line(), ok];
+    expect(nextReviewIndex(segments, -1, 1)).toBe(0);
+    expect(nextReviewIndex(segments, 0, 1)).toBe(2);
+    expect(nextReviewIndex(segments, 2, 1)).toBe(0);
+    expect(nextReviewIndex(segments, -1, -1)).toBe(2);
+    expect(nextReviewIndex(segments, 2, -1)).toBe(0);
+    expect(nextReviewIndex(segments, 0, -1)).toBe(2);
+    expect(nextReviewIndex([ok, ok], 0, 1)).toBeNull();
+    expect(nextReviewIndex([], -1, 1)).toBeNull();
   });
 });

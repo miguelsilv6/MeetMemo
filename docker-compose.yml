@@ -37,10 +37,12 @@ services:
     runtime: nvidia
     environment:
       - HF_TOKEN=${HF_TOKEN:-CHANGEME}
-      - LLM_API_URL=${LLM_API_URL:-CHANGEME}
-      - LLM_MODEL_NAME=${LLM_MODEL_NAME:-CHANGEME}
-      # Optional LLM settings, passed through only when set (bare form) so the
-      # application defaults apply otherwise.
+      # The LLM server and model are chosen in the admin panel (LLM tab); these
+      # are only its defaults, passed through when set (bare form). Unset, the
+      # panel starts on the local Ollama at LLM_LOCAL_URL.
+      - LLM_API_URL
+      - LLM_MODEL_NAME
+      - LLM_LOCAL_URL
       - LLM_API_KEY
       - LLM_TIMEOUT
       - IMEI_LOOKUP_API_KEY
@@ -70,6 +72,9 @@ services:
       # Required for PyAnnote models - newer PyTorch defaults to weights_only=True for security,
       # but PyAnnote's pickled models require full unpickling. Only use with trusted model sources.
       - TORCH_LOAD_WEIGHTS_ONLY=0
+    # "Local" Ollama in the admin panel = the one on the Docker host.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     networks:
       - meetmemo-network
     depends_on:

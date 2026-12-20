@@ -271,4 +271,50 @@ describe('TranscriptView', () => {
     fireEvent.keyDown(screen.getByLabelText('Texto da fala'), { key: 'Tab' });
     expect(screen.queryByLabelText('Texto da fala')).not.toBeInTheDocument();
   });
+
+  it('counts the lines to review, jumps between them with N, and marks one with R', () => {
+    const handleMarkReviewed = vi.fn();
+    const flagged = [
+      { ...segments[0], low_confidence: true },
+      segments[1],
+      { ...segments[2], low_confidence: true },
+    ];
+    const scrolled: string[] = [];
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    Element.prototype.scrollIntoView = vi.fn(function (this: Element) {
+      scrolled.push(this.getAttribute('data-segment-index') ?? '');
+    });
+    renderView({ transcript: { segments: flagged }, handleMarkReviewed });
+    expect(screen.getByText('2 por rever')).toBeInTheDocument();
+
+    fireEvent.keyDown(document.body, { key: 'n' });
+    expect(scrolled.at(-1)).toBe('0');
+    fireEvent.keyDown(document.body, { key: 'n' });
+    expect(scrolled.at(-1)).toBe('2');
+    fireEvent.keyDown(document.body, { key: 'N', shiftKey: true });
+    expect(scrolled.at(-1)).toBe('0');
+
+    fireEvent.keyDown(document.body, { key: 'r' });
+    expect(handleMarkReviewed).toHaveBeenCalledWith(0);
+    vi.unstubAllGlobals();
+  });
+
+  it('marks a line as reviewed from its review badge, and says when all are', () => {
+    const handleMarkReviewed = vi.fn();
+    const { rerender, props } = renderView({
+      transcript: { segments: [{ ...segments[0], low_confidence: true }, segments[1]] },
+      handleMarkReviewed,
+    });
+    fireEvent.click(screen.getByTitle(/marcar como revista/));
+    expect(handleMarkReviewed).toHaveBeenCalledWith(0);
+
+    rerender(
+      <TranscriptView
+        {...props}
+        transcript={{ segments: [{ ...segments[0], low_confidence: true, reviewed: true }] }}
+      />
+    );
+    expect(screen.getByText('Tudo revisto')).toBeInTheDocument();
+    expect(screen.queryByText(/por rever/)).not.toBeInTheDocument();
+  });
 });

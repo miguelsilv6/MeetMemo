@@ -15,16 +15,17 @@ cp example.env .env
 | Variable | Description | Example |
 |----------|-------------|---------|
 | `HF_TOKEN` | Hugging Face API token for PyAnnote models | `hf_abc...` |
-| `LLM_API_URL` | LLM endpoint base URL (no `/v1/chat/completions` suffix) | `http://localhost:1234` |
-| `LLM_MODEL_NAME` | Model identifier | `qwen2.5-14b-instruct` |
 | `DATABASE_URL` | PostgreSQL connection string (auto-set in Docker) | `postgresql://...` |
 
 ### Optional Variables
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `LLM_API_KEY` | API key for LLM service | Empty (none) |
-| `LLM_TIMEOUT` | Seconds to wait for each LLM response (summary, translation); raise it for a local model on CPU; `0` = no limit | `60` |
+| `LLM_API_URL` | Default LLM server for the admin panel (no `/v1/chat/completions` suffix). Set: the panel starts on "external" with this address; unset: on the local Ollama | unset |
+| `LLM_MODEL_NAME` | Default model, until one is chosen in the admin panel | unset |
+| `LLM_LOCAL_URL` | Where the "local" Ollama of the admin panel is reached | `http://host.docker.internal:11434` |
+| `LLM_API_KEY` | API key for LLM service (kept in the environment, never in the panel) | Empty (none) |
+| `LLM_TIMEOUT` | Default of the per-request LLM timeout (summary, translation), then set in the admin panel; `0` = no limit | `60` |
 | `NLLB_MODEL` | Model of the offline translation engine (NLLB-200, selected in the admin panel): Meta's Hugging Face repository, downloaded on first use and converted locally for CTranslate2 | from the hardware profile: `facebook/nllb-200-distilled-600M`; `-distilled-1.3B` (`high`); `facebook/nllb-200-3.3B` (`ultra`) |
 | `NLLB_DEVICE` | Where NLLB-200 runs: `auto` (the GPU if there is one), `cpu` or `cuda` | `auto` |
 | `POSTGRES_PASSWORD` | PostgreSQL password | `changeme` |
@@ -173,6 +174,18 @@ TIMEZONE_OFFSET=0      # GMT (UTC)
 This affects timestamps in generated files and logs.
 
 ## LLM Configuration
+
+The LLM server and model are set in the **admin panel, LLM tab**:
+
+- **Local**: the Ollama on the Docker host (`LLM_LOCAL_URL`, reached through
+  `host.docker.internal`, which compose maps to the host gateway). Ollama must
+  listen on an address the containers reach (`OLLAMA_HOST=0.0.0.0`).
+- **External**: an Ollama (or other OpenAI-compatible server) at another IP or
+  host name, e.g. `192.168.1.20` (port 11434 is assumed when none is given).
+
+"Verificar ligação e procurar modelos" probes the server and lists its models;
+the chosen one is used for summaries and translations. The values below are
+only the panel's defaults until it is saved; the API key stays in `.env`.
 
 ### OpenAI-Compatible APIs
 

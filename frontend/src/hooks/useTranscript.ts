@@ -88,7 +88,10 @@ export default function useTranscript(jobId: string | null, setError: SetError) 
     const { words, ...unedited } = updatedSegments[editingSegment.index];
     updatedSegments[editingSegment.index] = {
       // The words (and their confidence) only describe the text as heard.
-      ...(editingSegment.text === unedited.text ? { ...unedited, words } : unedited),
+      // A new text was checked against the audio: no longer flagged for review.
+      ...(editingSegment.text === unedited.text
+        ? { ...unedited, words }
+        : { ...unedited, reviewed: true }),
       text: editingSegment.text,
       speaker: editingSegment.speaker,
       start: editingSegment.start,
@@ -113,7 +116,17 @@ export default function useTranscript(jobId: string | null, setError: SetError) 
     // The words (and their confidence) only describe the text as heard.
     const { words: _words, ...unedited } = segment;
     const updatedSegments = [...segments];
-    updatedSegments[index] = { ...unedited, text: trimmed };
+    updatedSegments[index] = { ...unedited, text: trimmed, reviewed: true };
+    commit(segments, updatedSegments);
+  };
+
+  // Confirm a line flagged for review as right, without changing its text.
+  const handleMarkReviewed = (index: number) => {
+    if (!transcript) return;
+    const segments = transcript.segments ?? [];
+    if (!segments[index] || segments[index].reviewed) return;
+    const updatedSegments = [...segments];
+    updatedSegments[index] = { ...segments[index], reviewed: true };
     commit(segments, updatedSegments);
   };
 
@@ -352,6 +365,7 @@ export default function useTranscript(jobId: string | null, setError: SetError) 
     setShowEditTextModal,
     handleEditText,
     handleSaveSegmentText,
+    handleMarkReviewed,
     handleUpdateSegmentText,
     handleCancelEditText,
     handleInsertSegmentAfter,

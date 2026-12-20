@@ -10,6 +10,8 @@ export interface TranscriptSegment {
   low_confidence?: boolean;
   /** Each word with its timing and the speech model's confidence (absent once edited). */
   words?: TranscriptWord[];
+  /** Checked against the audio by a reviewer (edited, or marked as reviewed): no longer flagged for review. */
+  reviewed?: boolean;
   /** The speaker and times it was transcribed with, kept once it is moved to other times. */
   original?: { speaker: string; start: number; end: number };
   /** Lines merged into this one (dropped onto it), with the speaker, times and text they had. */

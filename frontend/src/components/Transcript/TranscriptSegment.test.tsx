@@ -40,6 +40,40 @@ describe('TranscriptSegment', () => {
     expect(onSeekToSegment).toHaveBeenCalledWith(65);
   });
 
+  it('seeks to a word when it is clicked, and to the segment start elsewhere', () => {
+    const onSeekToSegment = vi.fn();
+    renderSegment({
+      onSeekToSegment,
+      segment: {
+        ...segment,
+        words: [
+          { word: ' Welcome', start: 65.2, end: 65.8, probability: 0.9 },
+          { word: ' everyone', start: 66.1, end: 66.9, probability: 0.3 },
+        ],
+      },
+    });
+    fireEvent.click(screen.getByText('everyone'));
+    expect(onSeekToSegment).toHaveBeenLastCalledWith(66.1);
+    fireEvent.click(screen.getByText('Welcome'));
+    expect(onSeekToSegment).toHaveBeenLastCalledWith(65.2);
+    expect(onSeekToSegment).toHaveBeenCalledTimes(2);
+  });
+
+  it('no longer underlines doubtful words once the line is reviewed', () => {
+    renderSegment({
+      segment: {
+        ...segment,
+        reviewed: true,
+        words: [
+          { word: ' Welcome', start: 65.2, end: 65.8, probability: 0.9 },
+          { word: ' everyone', start: 66.1, end: 66.9, probability: 0.3 },
+        ],
+      },
+    });
+    expect(screen.getByText('everyone')).not.toHaveClass('low-confidence-word');
+    expect(screen.queryByText('Rever')).not.toBeInTheDocument();
+  });
+
   it('renders displayText instead of the original text when provided', () => {
     renderSegment({ displayText: 'Bem-vindos a todos' });
     expect(screen.getByText('Bem-vindos a todos')).toBeInTheDocument();

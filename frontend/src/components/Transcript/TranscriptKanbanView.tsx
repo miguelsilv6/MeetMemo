@@ -66,6 +66,8 @@ interface TranscriptKanbanViewProps {
   onEditingIndexChange?: (index: number | null) => void;
   /** Plays or pauses a line's audio (Ctrl+Space while editing it). */
   onPlaySegment?: (segment: TranscriptSegmentType) => void;
+  /** Confirms a line flagged for review as right (a click on its review mark). */
+  onMarkReviewed?: (index: number) => void;
 }
 
 const MIN_COLUMN_WIDTH_PX = 220;
@@ -91,6 +93,7 @@ function KanbanBubble({
   editingIndex,
   onEditingIndexChange,
   onPlaySegment,
+  onMarkReviewed,
 }: {
   indexed: IndexedSegment;
   displayText?: string;
@@ -109,6 +112,7 @@ function KanbanBubble({
   editingIndex?: number | null;
   onEditingIndexChange?: (index: number | null) => void;
   onPlaySegment?: (segment: TranscriptSegmentType) => void;
+  onMarkReviewed?: (index: number) => void;
 }) {
   const { t } = useTranslation();
   const { segment, index } = indexed;
@@ -147,6 +151,7 @@ function KanbanBubble({
   return (
     <div
       ref={setRefs}
+      data-segment-index={index}
       {...(selectMode || editingText ? {} : listeners)}
       {...(selectMode || editingText ? {} : attributes)}
       className={`kanban-bubble ${isActive ? 'kanban-bubble-active' : ''} ${
@@ -191,7 +196,9 @@ function KanbanBubble({
                 : undefined
             }
           >
-            {displayText ?? <SegmentText segment={segment} />}
+            {displayText ?? (
+              <SegmentText segment={segment} onSeek={selectMode ? undefined : onSeekToSegment} />
+            )}
           </p>
         )}
         {isMergeTarget && (
@@ -214,7 +221,22 @@ function KanbanBubble({
           {formatTime(segment.start)} - {formatTime(segment.end)}
         </small>
         <OriginalTimes segment={segment} onSeekToSegment={onSeekToSegment} />
-        {review && (
+        {review && onMarkReviewed && !selectMode && (
+          <Button
+            variant="link"
+            size="sm"
+            className="p-0 d-inline-flex text-warning"
+            title={`${review}. ${t('transcript.markReviewed')}`}
+            aria-label={`${review}. ${t('transcript.markReviewed')}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onMarkReviewed(index);
+            }}
+          >
+            <AlertTriangle size={12} />
+          </Button>
+        )}
+        {review && (!onMarkReviewed || selectMode) && (
           <span
             className="d-inline-flex text-warning"
             role="img"
@@ -454,6 +476,7 @@ export default function TranscriptKanbanView({
   editingIndex,
   onEditingIndexChange,
   onPlaySegment,
+  onMarkReviewed,
 }: TranscriptKanbanViewProps) {
   const { t } = useTranslation();
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
@@ -654,6 +677,7 @@ export default function TranscriptKanbanView({
                   editingIndex={editingIndex}
                   onEditingIndexChange={onEditingIndexChange}
                   onPlaySegment={onPlaySegment}
+                  onMarkReviewed={onMarkReviewed}
                 />
               </div>
             );

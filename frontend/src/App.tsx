@@ -111,6 +111,7 @@ function App() {
     handleEditText,
     handleSaveSegmentText,
     handleUpdateSegmentText,
+    handleMarkReviewed,
     handleCancelEditText,
     handleInsertSegmentAfter,
     handleMoveSegmentSpeaker,
@@ -540,6 +541,7 @@ function App() {
                 handleMoveSegmentSpeaker={handleMoveSegmentSpeaker}
                 handleMoveSegmentTo={handleMoveSegmentTo}
                 handleUpdateSegmentText={handleUpdateSegmentText}
+                handleMarkReviewed={handleMarkReviewed}
                 handleMergeSegmentInto={handleMergeSegmentInto}
                 handleBulkMoveSegments={handleBulkMoveSegments}
                 handleDeleteSegments={handleDeleteSegments}

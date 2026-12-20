@@ -74,6 +74,11 @@ class StubSettings:
     whisper_model_name = "large-v3"
     job_retention_hours = 12
     admin_session_hours = 8
+    llm_local_url = "http://host.docker.internal:11434"
+    llm_api_url = None
+    llm_model_name = "qwen3:8b"
+    llm_api_key = None
+    llm_timeout = 60.0
 
     def system_info(self):
         return {
@@ -290,6 +295,65 @@ def test_llm_status_is_for_the_administrator_only(client):
         admin_api.llm_status = original
     assert response.status_code == 200
     assert response.json() == {"reachable": True, "configured_model": "qwen3:1.7b"}
+
+
+def _capture_llm_status(seen):
+    async def fake_status(http_client, connection):
+        seen.append(connection)
+        return {"reachable": True, "available_models": [{"name": "qwen3:8b"}]}
+    return fake_status
+
+
+def test_llm_server_and_model_are_set_in_the_panel(client, repo, monkeypatch):
+    seen = []
+    monkeypatch.setattr(admin_api, "llm_status", _capture_llm_status(seen))
+    client.app.dependency_overrides[admin_api.get_http_client] = lambda: None
+    login(client)
+    body = client.get("/api/v1/admin/settings").json()
+    current = body["settings"]
+    # Without LLM_API_URL the local Ollama is the default, with LLM_MODEL_NAME's model.
+    assert (current["llm_mode"], current["llm_external_url"]) == ("local", None)
+    assert current["llm_model_name"] == "qwen3:8b"
+    assert body["llm_local_url"] == "http://host.docker.internal:11434"
+
+    no_url = {**current, "llm_mode": "external", "llm_external_url": None}
+    assert client.put("/api/v1/admin/settings", json=no_url, headers=HEADERS).status_code == 422
+    bad = {**current, "llm_mode": "external", "llm_external_url": "not an address!"}
+    assert client.put("/api/v1/admin/settings", json=bad, headers=HEADERS).status_code == 422
+
+    external = {**current, "llm_mode": "external", "llm_external_url": "192.168.1.20",
+                "llm_model_name": "llama3.1:8b"}
+    response = client.put("/api/v1/admin/settings", json=external, headers=HEADERS)
+    assert response.status_code == 200
+    assert response.json()["settings"]["llm_external_url"] == "http://192.168.1.20:11434"
+    assert repo.settings["llm_model_name"] == "llama3.1:8b"
+
+    client.get("/api/v1/admin/llm-status")
+    assert (seen[-1].llm_api_url, seen[-1].llm_model_name) == (
+        "http://192.168.1.20:11434", "llama3.1:8b")
+
+
+def test_an_llm_server_is_checked_before_it_is_saved(client, monkeypatch):
+    seen = []
+    monkeypatch.setattr(admin_api, "llm_status", _capture_llm_status(seen))
+    client.app.dependency_overrides[admin_api.get_http_client] = lambda: None
+    url = "/api/v1/admin/llm-status/check"
+    assert client.post(url, json={"llm_mode": "local"}, headers=HEADERS).status_code == 401
+    login(client)
+    assert client.post(url, json={"llm_mode": "local"}).status_code == 403  # no header
+
+    response = client.post(url, json={"llm_mode": "local"}, headers=HEADERS)
+    assert response.json()["available_models"] == [{"name": "qwen3:8b"}]
+    assert seen[-1].llm_api_url == "http://host.docker.internal:11434"
+
+    response = client.post(url, json={"llm_mode": "external", "llm_external_url": "ollama.lan"},
+                           headers=HEADERS)
+    assert response.status_code == 200
+    assert seen[-1].llm_api_url == "http://ollama.lan:11434"
+
+    for bad in ({"llm_mode": "external"}, {"llm_mode": "external", "llm_external_url": "a b"},
+                {"llm_mode": "external", "llm_external_url": "ftp://host"}):
+        assert client.post(url, json=bad, headers=HEADERS).status_code == 422
 
 
 class FakeDocxTemplateRepository:

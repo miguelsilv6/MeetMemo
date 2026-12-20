@@ -28,12 +28,16 @@ class Settings(BaseSettings):
     # Database Configuration
     database_url: str
 
-    # LLM Configuration
-    llm_api_url: str
-    llm_model_name: str
+    # LLM Configuration. The server, model and timeout are chosen in the admin
+    # panel; these only give its defaults (an LLM_API_URL makes the server at
+    # that address the default instead of the local Ollama).
+    llm_api_url: str | None = None
+    llm_model_name: str | None = None
     llm_api_key: str | None = None
     # Seconds per LLM request; 0 means no limit (also lifts the 30-minute cap on a summary or translation task).
     llm_timeout: float = 60.0
+    # The "local Ollama" of the admin panel: Ollama on the Docker host.
+    llm_local_url: str = "http://host.docker.internal:11434"
 
     # Free key of imeicheck.com's TAC API: the handsets (brand, model) of call
     # records' IMEIs are looked up there (the IMEI is sent). Unset: no lookup.

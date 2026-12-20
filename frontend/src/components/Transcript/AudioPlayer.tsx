@@ -429,6 +429,12 @@ export default function AudioPlayer({
     addCuePoint: addCuePointHere,
     enabled: !isLoading && !error,
   });
+  // The shortcuts panel is shown with "?" too, scrolled into view (the player
+  // may be far above, pinned in its compact bar).
+  useEffect(() => {
+    if (showShortcuts)
+      document.getElementById('audio-shortcuts')?.scrollIntoView?.({ block: 'nearest' });
+  }, [showShortcuts]);
   useEffect(() => {
     shortcutActionsRef.current = {
       togglePlay,
@@ -480,6 +486,9 @@ export default function AudioPlayer({
         case 'm':
         case 'M':
           actions.addCuePoint();
+          break;
+        case '?':
+          setShowShortcuts((shown) => !shown);
           break;
         default:
           return;
@@ -809,7 +818,7 @@ export default function AudioPlayer({
                     onClick={() => setShowShortcuts((shown) => !shown)}
                     aria-expanded={showShortcuts}
                     aria-controls="audio-shortcuts"
-                    title={t('audioPlayer.shortcuts')}
+                    title={`${t('audioPlayer.shortcuts')} (?)`}
                   >
                     <Keyboard size={18} />
                   </Button>
@@ -848,8 +857,51 @@ export default function AudioPlayer({
                       <kbd>Shift</kbd> + {t('audioPlayer.mouseWheel')}
                     </dt>
                     <dd>{t('audioPlayer.shortcutWheelPan')}</dd>
+                    <dt>
+                      <kbd>N</kbd> / <kbd>Shift</kbd> + <kbd>N</kbd>
+                    </dt>
+                    <dd>{t('audioPlayer.shortcutReviewNext')}</dd>
+                    <dt>
+                      <kbd>R</kbd>
+                    </dt>
+                    <dd>{t('audioPlayer.shortcutReviewMark')}</dd>
+                    <dt>
+                      <kbd>?</kbd>
+                    </dt>
+                    <dd>{t('audioPlayer.shortcutHelp')}</dd>
                   </dl>
                   <small className="text-muted">{t('audioPlayer.shortcutsNote')}</small>
+                  <h6 className="audio-shortcuts-title mt-3">{t('audioPlayer.editShortcuts')}</h6>
+                  <dl className="mb-1">
+                    <dt>
+                      <kbd>Enter</kbd>
+                    </dt>
+                    <dd>{t('audioPlayer.shortcutEditSave')}</dd>
+                    <dt>
+                      <kbd>Shift</kbd> + <kbd>Enter</kbd>
+                    </dt>
+                    <dd>{t('audioPlayer.shortcutEditNewLine')}</dd>
+                    <dt>
+                      <kbd>Tab</kbd> / <kbd>Alt</kbd> + <kbd>↓</kbd>
+                    </dt>
+                    <dd>{t('audioPlayer.shortcutEditNext')}</dd>
+                    <dt>
+                      <kbd>Shift</kbd> + <kbd>Tab</kbd> / <kbd>Alt</kbd> + <kbd>↑</kbd>
+                    </dt>
+                    <dd>{t('audioPlayer.shortcutEditPrevious')}</dd>
+                    <dt>
+                      <kbd>Ctrl</kbd> + <kbd>{keySpace}</kbd>
+                    </dt>
+                    <dd>{t('audioPlayer.shortcutEditPlay')}</dd>
+                    <dt>
+                      <kbd>Esc</kbd>
+                    </dt>
+                    <dd>{t('audioPlayer.shortcutEditCancel')}</dd>
+                    <dt>
+                      <kbd>Alt</kbd> + {t('audioPlayer.click')}
+                    </dt>
+                    <dd>{t('audioPlayer.shortcutEditCut')}</dd>
+                  </dl>
                 </div>
               )}
 

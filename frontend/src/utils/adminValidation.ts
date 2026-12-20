@@ -25,6 +25,7 @@ export const NUMERIC_RULES = {
   project_retention_days: { min: 1, max: 365, step: 1, integer: true },
   max_upload_mb: { min: 1, max: 500, step: 1, integer: true },
   default_daily_tokens: { min: 0, max: 10000, step: 1, integer: true },
+  llm_timeout: { min: 0, max: 3600, step: 1 },
 } satisfies Record<string, NumericRule>;
 
 export type NumericField = keyof typeof NUMERIC_RULES;
@@ -78,6 +79,34 @@ export function parsePhrases(text: string): string[] {
     .filter(Boolean);
 }
 
+const HOSTNAME =
+  /^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/;
+
+/**
+ * Why an LLM server address cannot be used, or null when it can: an IP or host
+ * name, with or without a port and http(s):// (the backend checks it again and
+ * assumes Ollama's port 11434 when none is typed).
+ */
+export function llmAddressError(address: string | null): FieldError | null {
+  const value = (address ?? '').trim();
+  if (!value) return { key: 'admin.settings.errors.required' };
+  const invalid = { key: 'admin.settings.errors.llmAddress' };
+  const typedScheme = value.includes('://');
+  if (typedScheme && !/^https?:\/\//i.test(value)) return invalid;
+  if (/\s/.test(value)) return invalid;
+  let url: URL;
+  try {
+    url = new URL(typedScheme ? value : `http://${value}`);
+  } catch {
+    return invalid;
+  }
+  if (url.username || url.password || url.search || url.hash) return invalid;
+  const host = url.hostname.replace(/^\[|\]$/g, '');
+  const ipv6 = url.hostname.startsWith('[');
+  if (!ipv6 && !HOSTNAME.test(host)) return invalid;
+  return null;
+}
+
 export function validateSettings(settings: RuntimeSettings): SettingsErrors {
   const errors: SettingsErrors = {};
 
@@ -112,6 +141,10 @@ export function validateSettings(settings: RuntimeSettings): SettingsErrors {
     };
   }
 
+  if (settings.llm_mode === 'external') {
+    const error = llmAddressError(settings.llm_external_url);
+    if (error) errors.llm_external_url = error;
+  }
   for (const field of PROMPT_FIELDS) {
     const max = PROMPT_MAX_LENGTHS[field];
     if (normalizePrompt(settings[field]).length > max) {

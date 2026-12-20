@@ -143,9 +143,12 @@ cp example.env .env
 ```env
 # Required
 HF_TOKEN=hf_your_token_here
-LLM_API_URL=http://localhost:1234
-LLM_MODEL_NAME=qwen2.5-14b-instruct
-LLM_API_KEY=
+
+# The LLM (local Ollama or one at another IP) and its model are chosen in the
+# admin panel, LLM tab. These are only optional defaults:
+# LLM_API_URL=http://192.168.1.20:11434
+# LLM_MODEL_NAME=qwen2.5:14b
+# LLM_API_KEY=                  # secrets stay in .env
 
 # Optional
 POSTGRES_PASSWORD=changeme      # Change in production!
