@@ -178,6 +178,12 @@ class SummaryService:
             return LlmPrompts()
         return (await self.runtime_settings.get()).llm_prompts()
 
+    async def connection(self) -> Any:
+        """The LLM server, model and timeout in effect now (chosen in the admin panel)."""
+        if self.runtime_settings is None:
+            return self.settings
+        return (await self.runtime_settings.get()).llm_connection(self.settings)
+
     async def summarize(  # pylint: disable=too-many-locals
         self,
         transcript: str,
@@ -226,9 +232,13 @@ Esta gravação parece ser muito curta e ter pouco conteúdo.
 ## Nota
 A gravação é demasiado curta para gerar um resumo detalhado da reunião."""
 
-        base_url = self.settings.llm_api_url
-        url = f"{base_url.rstrip('/')}/v1/chat/completions"
-        model_name = self.settings.llm_model_name
+        llm = await self.connection()
+        if not llm.llm_model_name:
+            raise HTTPException(
+                status_code=503, detail="No LLM model is selected in the admin panel."
+            )
+        url = f"{llm.llm_api_url.rstrip('/')}/v1/chat/completions"
+        model_name = llm.llm_model_name
 
         prompts = await self._prompts()
         final_system_prompt = (
@@ -254,14 +264,14 @@ A gravação é demasiado curta para gerar um resumo detalhado da reunião."""
 
         try:
             headers = {"Content-Type": "application/json"}
-            if self.settings.llm_api_key:
-                headers["Authorization"] = f"Bearer {self.settings.llm_api_key}"
+            if llm.llm_api_key:
+                headers["Authorization"] = f"Bearer {llm.llm_api_key}"
 
             response = await self.http_client.post(
                 url,
                 headers=headers,
                 json=payload,
-                timeout=self.settings.llm_timeout or None  # 0: no limit
+                timeout=llm.llm_timeout or None  # 0: no limit
             )
             response.raise_for_status()
             summary, finish_reason = _read_completion(response.json())
@@ -275,7 +285,7 @@ A gravação é demasiado curta para gerar um resumo detalhado da reunião."""
             return summary
 
         except httpx.HTTPError as e:
-            reason = _describe_llm_error(e, self.settings.llm_timeout)
+            reason = _describe_llm_error(e, llm.llm_timeout)
             logger.error("LLM service error: %s", reason)
             raise HTTPException(
                 status_code=503,
@@ -305,9 +315,13 @@ A gravação é demasiado curta para gerar um resumo detalhado da reunião."""
         if not any(text.strip() for text in texts):
             return list(segments)
 
-        base_url = self.settings.llm_api_url
-        url = f"{base_url.rstrip('/')}/v1/chat/completions"
-        model_name = self.settings.llm_model_name
+        llm = await self.connection()
+        if not llm.llm_model_name:
+            raise HTTPException(
+                status_code=503, detail="No LLM model is selected in the admin panel."
+            )
+        url = f"{llm.llm_api_url.rstrip('/')}/v1/chat/completions"
+        model_name = llm.llm_model_name
 
         prompts = await self._prompts()
         system_prompt = (
@@ -331,14 +345,14 @@ A gravação é demasiado curta para gerar um resumo detalhado da reunião."""
 
         try:
             headers = {"Content-Type": "application/json"}
-            if self.settings.llm_api_key:
-                headers["Authorization"] = f"Bearer {self.settings.llm_api_key}"
+            if llm.llm_api_key:
+                headers["Authorization"] = f"Bearer {llm.llm_api_key}"
 
             response = await self.http_client.post(
                 url,
                 headers=headers,
                 json=payload,
-                timeout=self.settings.llm_timeout or None  # 0: no limit
+                timeout=llm.llm_timeout or None  # 0: no limit
             )
             response.raise_for_status()
             content, finish_reason = _read_completion(response.json())
@@ -362,7 +376,7 @@ A gravação é demasiado curta para gerar um resumo detalhado da reunião."""
             ]
 
         except httpx.HTTPError as e:
-            reason = _describe_llm_error(e, self.settings.llm_timeout)
+            reason = _describe_llm_error(e, llm.llm_timeout)
             logger.error("LLM service error during translation: %s", reason)
             raise HTTPException(
                 status_code=503,

@@ -96,6 +96,13 @@ export function getLlmStatus(): Promise<LlmStatus> {
   return adminRequest('/llm-status');
 }
 
+/** Whether an LLM server not saved yet answers, and the models it has. */
+export function checkLlmServer(
+  server: Pick<RuntimeSettings, 'llm_mode' | 'llm_external_url' | 'llm_model_name'>
+): Promise<LlmStatus> {
+  return adminRequest('/llm-status/check', { method: 'POST', body: server });
+}
+
 export function getAdminSettings(): Promise<AdminSettingsResponse> {
   return adminRequest('/settings');
 }

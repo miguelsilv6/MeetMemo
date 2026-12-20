@@ -128,3 +128,54 @@ def test_a_saved_portuguese_model_that_is_no_longer_allowed_falls_back_to_off():
 
     assert merged.portuguese_whisper_model is None
     assert merged.beam_size == 3  # the rest of what was saved is kept
+
+
+# --- LLM server ----------------------------------------------------------------
+
+
+@pytest.mark.parametrize("typed, url", [
+    ("192.168.1.20", "http://192.168.1.20:11434"),
+    ("192.168.1.20:8080", "http://192.168.1.20:8080"),
+    (" ollama.lan ", "http://ollama.lan:11434"),
+    ("http://ollama.lan", "http://ollama.lan"),
+    ("https://llm.example.org/base/", "https://llm.example.org/base"),
+    ("http://10.0.0.5:11434/v1", "http://10.0.0.5:11434"),
+    ("[fe80::1]:11434", "http://[fe80::1]:11434"),
+    ("", None),
+])
+def test_llm_addresses_are_normalized(typed, url):
+    from runtime_settings import normalize_llm_url
+    assert normalize_llm_url(typed) == url
+
+
+@pytest.mark.parametrize("typed", [
+    "ftp://host", "http://user:pass@host", "host name", "http://host?x=1", "host:99999",
+    "-bad-.lan", "http://",
+])
+def test_invalid_llm_addresses_are_refused(typed):
+    from runtime_settings import normalize_llm_url
+    with pytest.raises(ValueError):
+        normalize_llm_url(typed)
+
+
+def test_llm_connection_follows_the_mode_and_falls_back_to_the_env():
+    from types import SimpleNamespace
+
+    from runtime_settings import RuntimeSettings, default_runtime_settings
+    env = SimpleNamespace(llm_local_url="http://host.docker.internal:11434", llm_api_url=None,
+                          llm_model_name="qwen3:8b", llm_api_key="secret", llm_timeout=60.0)
+    local = RuntimeSettings(whisper_model_name="turbo").llm_connection(env)
+    assert (local.llm_api_url, local.llm_model_name, local.llm_api_key) == (
+        "http://host.docker.internal:11434", "qwen3:8b", "secret")
+    external = RuntimeSettings(whisper_model_name="turbo", llm_mode="external",
+                               llm_external_url="10.0.0.5", llm_model_name="llama3.1:8b",
+                               llm_timeout=0).llm_connection(env)
+    assert (external.llm_api_url, external.llm_model_name, external.llm_timeout) == (
+        "http://10.0.0.5:11434", "llama3.1:8b", 0)
+
+    # An LLM_API_URL from before the panel makes that server the default; a bad one is ignored.
+    old = default_runtime_settings("turbo", 12, env_llm_url="http://litellm:4000",
+                                   env_llm_model="qwen")
+    assert (old.llm_mode, old.llm_external_url, old.llm_model_name) == (
+        "external", "http://litellm:4000", "qwen")
+    assert default_runtime_settings("turbo", 12, env_llm_url="CHANGEME!").llm_mode == "local"

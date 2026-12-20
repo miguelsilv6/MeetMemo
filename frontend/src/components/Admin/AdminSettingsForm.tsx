@@ -5,6 +5,7 @@ import { RotateCcw, Save, Undo2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getLanguageName } from '../../constants/languages';
 import { AdminApiError, saveAdminSettings } from '../../services/adminApi';
+import AdminLlmServer from './AdminLlmServer';
 import {
   NUMERIC_RULES,
   PROMPT_MAX_LENGTHS,
@@ -49,6 +50,10 @@ const FIELD_TABS: Record<keyof RuntimeSettings, SettingsTab> = {
   project_retention_days: 'languageRetention',
   max_upload_mb: 'uploads',
   default_daily_tokens: 'uploads',
+  llm_mode: 'llm',
+  llm_external_url: 'llm',
+  llm_model_name: 'llm',
+  llm_timeout: 'llm',
   llm_summary_system_prompt: 'prompts',
   llm_summary_request: 'prompts',
   llm_language_rule: 'prompts',
@@ -540,6 +545,24 @@ export default function AdminSettingsForm({
                 </Row>
               </Section>
             </>
+          )}
+
+          {tab === 'llm' && (
+            <Section title={t('admin.settings.sections.llm')}>
+              <AdminLlmServer
+                value={draft}
+                onChange={(changes) => {
+                  setDraft((prev) => ({ ...prev, ...changes }));
+                  setMessage(null);
+                }}
+                localUrl={data.llm_local_url}
+                addressError={errorText(errors.llm_external_url)}
+                onUnauthorized={onUnauthorized}
+              />
+              <Row>
+                <Col md={6}>{numberField('llm_timeout')}</Col>
+              </Row>
+            </Section>
           )}
 
           {tab === 'prompts' && (

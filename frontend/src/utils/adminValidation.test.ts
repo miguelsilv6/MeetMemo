@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { parsePhrases, validateSettings, withDefaultPrompts } from './adminValidation';
+import {
+  llmAddressError,
+  parsePhrases,
+  validateSettings,
+  withDefaultPrompts,
+} from './adminValidation';
 import type { RuntimeSettings } from '../types/admin';
 
 const valid: RuntimeSettings = {
@@ -28,6 +33,10 @@ const valid: RuntimeSettings = {
   project_retention_days: 7,
   max_upload_mb: 100,
   default_daily_tokens: 0,
+  llm_mode: 'local',
+  llm_external_url: null,
+  llm_model_name: 'qwen3:8b',
+  llm_timeout: 60,
   llm_summary_system_prompt: 'Default system prompt.',
   llm_summary_request: 'Default request.',
   llm_language_rule: 'Default language rule.',
@@ -100,5 +109,24 @@ describe('prompts', () => {
     expect(result.llm_summary_request).toBe('Pedido de origem.');
     expect(result.llm_language_rule).toBe('Regra\nnova');
     expect(result.llm_summary_system_prompt).toBe(valid.llm_summary_system_prompt);
+  });
+});
+
+describe('LLM server address', () => {
+  it.each(['192.168.1.20', '192.168.1.20:11434', 'http://llm.local', 'https://[::1]:8443/v1'])(
+    'accepts %s',
+    (address) => expect(llmAddressError(address)).toBeNull()
+  );
+
+  it.each(['ftp://x', 'http://user:pw@host', 'host?x=1', 'bad host', 'http://-x-'])(
+    'rejects %s',
+    (address) => expect(llmAddressError(address)?.key).toBe('admin.settings.errors.llmAddress')
+  );
+
+  it('is required only for an external server', () => {
+    expect(validateSettings({ ...valid, llm_external_url: null })).toEqual({});
+    expect(validateSettings({ ...valid, llm_mode: 'external' }).llm_external_url?.key).toBe(
+      'admin.settings.errors.required'
+    );
   });
 });

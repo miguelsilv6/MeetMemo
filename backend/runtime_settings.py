@@ -4,11 +4,15 @@ Runtime-tunable transcription settings, editable from the admin panel.
 Defaults come from the environment/hardware profile (``config.Settings``) and
 the code's own tuned constants; values saved from the panel override them and
 take effect for new jobs without a restart. Settings that need a restart
-(device, compute precision, diarization model) and secrets deliberately stay
-in the environment only.
+(device, compute precision, diarization model) and secrets (the LLM API key)
+deliberately stay in the environment only.
 """
+import ipaddress
 import logging
+import re
+from dataclasses import dataclass
 from typing import Any, Literal, Optional
+from urllib.parse import urlsplit, urlunsplit
 
 from llm_prompts import (
     DEFAULT_SUMMARY_REQUEST,
@@ -88,6 +92,61 @@ MAX_UPLOAD_MB_LIMIT = 500
 # Most tokens a daily quota can give (the same bound as one admin grant).
 MAX_DAILY_TOKENS = 10000
 
+# Ollama's port, assumed when an address is typed without one (e.g. "192.168.1.20").
+OLLAMA_DEFAULT_PORT = 11434
+MAX_LLM_TIMEOUT_SECONDS = 3600
+_HOSTNAME = re.compile(r"^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+                       r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$")
+
+
+def normalize_llm_url(value: Optional[str]) -> Optional[str]:
+    """
+    The LLM server's base URL from what was typed: an IP or host name, with or
+    without a port and scheme ("192.168.1.20" -> "http://192.168.1.20:11434").
+
+    Raises:
+        ValueError: If it is not an http(s) address of a host, or carries
+            credentials, a query or a fragment.
+    """
+    if value is None or not value.strip():
+        return None
+    value = value.strip()
+    typed_scheme = "://" in value
+    parts = urlsplit(value if typed_scheme else f"http://{value}")
+    if parts.scheme not in ("http", "https"):
+        raise ValueError("the address must start with http:// or https://")
+    if parts.username or parts.password or parts.query or parts.fragment:
+        raise ValueError("the address must not have credentials, a query or a fragment")
+    host = parts.hostname or ""
+    try:
+        port = parts.port
+    except ValueError as e:
+        raise ValueError("invalid port") from e
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        ip = None
+        if not _HOSTNAME.match(host):
+            raise ValueError("invalid IP address or host name") from None
+    if port is None and not typed_scheme:
+        port = OLLAMA_DEFAULT_PORT
+    netloc = f"[{host}]" if ip is not None and ip.version == 6 else host
+    if port is not None:
+        netloc = f"{netloc}:{port}"
+    # The API paths (/v1/..., /api/...) are added by the code.
+    path = re.sub(r"/v1/?$", "", parts.path.rstrip("/"))
+    return urlunsplit((parts.scheme, netloc, path, "", ""))
+
+
+@dataclass(frozen=True)
+class LlmConnection:
+    """Where summaries and translations are sent (named like the env settings)."""
+
+    llm_api_url: str
+    llm_model_name: str
+    llm_api_key: Optional[str]
+    llm_timeout: float
+
 MIB = 1024 * 1024
 
 
@@ -146,6 +205,15 @@ class RuntimeSettings(BaseModel):
     # Tokens: each day's quota for users without their own (0 = no daily quota).
     default_daily_tokens: int = Field(default=0, ge=0, le=MAX_DAILY_TOKENS)
 
+    # LLM server for summaries and translations: Ollama on this machine
+    # (LLM_LOCAL_URL) or a server at another address; the model is picked from
+    # those it has. None: the environment's LLM_MODEL_NAME.
+    llm_mode: Literal["local", "external"] = "local"
+    llm_external_url: Optional[str] = Field(default=None, max_length=500)
+    llm_model_name: Optional[str] = Field(default=None, max_length=200)
+    # Seconds per LLM request; 0 = no limit.
+    llm_timeout: float = Field(default=60.0, ge=0, le=MAX_LLM_TIMEOUT_SECONDS)
+
     # LLM prompts (summaries and translations)
     llm_summary_system_prompt: str = Field(
         default=DEFAULT_SUMMARY_SYSTEM_PROMPT,
@@ -194,6 +262,25 @@ class RuntimeSettings(BaseModel):
             raise ValueError(f"at most {MAX_PHRASES} phrases are allowed")
         return cleaned
 
+    @field_validator("llm_external_url", mode="before")
+    @classmethod
+    def _check_llm_url(cls, url: Optional[str]) -> Optional[str]:
+        if url is not None and not isinstance(url, str):
+            raise ValueError("the address must be text")
+        return normalize_llm_url(url)
+
+    @field_validator("llm_model_name", mode="before")
+    @classmethod
+    def _check_llm_model(cls, model: Optional[str]) -> Optional[str]:
+        if model is None:
+            return None
+        if not isinstance(model, str):
+            raise ValueError("the model must be text")
+        model = model.strip()
+        if any(ch.isspace() or ord(ch) < 32 for ch in model):
+            raise ValueError("the model name must not contain spaces")
+        return model or None
+
     @field_validator("default_language")
     @classmethod
     def _check_language(cls, language: Optional[str]) -> Optional[str]:
@@ -217,6 +304,26 @@ class RuntimeSettings(BaseModel):
         if self.vad_offset >= self.vad_onset:
             raise ValueError("vad_offset must be lower than vad_onset")
         return self
+
+    @model_validator(mode="after")
+    def _check_llm_server(self) -> "RuntimeSettings":
+        if self.llm_mode == "external" and not self.llm_external_url:
+            raise ValueError("llm_external_url is required for an external LLM server")
+        return self
+
+    def llm_connection(self, settings: Any) -> LlmConnection:
+        """The LLM server and model these settings choose (the API key stays in the env)."""
+        url = (
+            self.llm_external_url
+            if self.llm_mode == "external"
+            else getattr(settings, "llm_local_url", None) or getattr(settings, "llm_api_url", "")
+        )
+        return LlmConnection(
+            llm_api_url=url or "",
+            llm_model_name=self.llm_model_name or getattr(settings, "llm_model_name", None) or "",
+            llm_api_key=getattr(settings, "llm_api_key", None),
+            llm_timeout=self.llm_timeout,
+        )
 
     def filter_rules(self) -> FilterRules:
         """The hallucination-filter rules these settings describe."""
@@ -281,13 +388,29 @@ def default_runtime_settings(
     env_retention_hours: int,
     env_max_file_size: int = 100 * MIB,
     env_diarization_model: Optional[str] = None,
+    env_llm_url: Optional[str] = None,
+    env_llm_model: Optional[str] = None,
+    env_llm_timeout: float = 60.0,
 ) -> RuntimeSettings:
-    """Defaults before anything is saved from the panel."""
+    """Defaults before anything is saved from the panel.
+
+    An LLM_API_URL set in the environment (from before the panel managed it)
+    makes the external server the default; an invalid one is ignored.
+    """
+    try:
+        external = normalize_llm_url(env_llm_url)
+    except ValueError:
+        logger.error("Ignoring invalid LLM_API_URL %r", env_llm_url)
+        external = None
     return RuntimeSettings(
         whisper_model_name=env_model_name,
         diarization_model=env_diarization_model or DIARIZATION_MODELS[0],
         job_retention_hours=env_retention_hours,
         max_upload_mb=min(MAX_UPLOAD_MB_LIMIT, max(1, env_max_file_size // MIB)),
+        llm_mode="external" if external else "local",
+        llm_external_url=external,
+        llm_model_name=env_llm_model or None,
+        llm_timeout=min(MAX_LLM_TIMEOUT_SECONDS, max(0.0, env_llm_timeout)),
     )
 
 

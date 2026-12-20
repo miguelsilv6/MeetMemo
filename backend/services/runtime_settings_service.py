@@ -38,6 +38,9 @@ class RuntimeSettingsService:
             self.settings.job_retention_hours,
             getattr(self.settings, "max_file_size", 100 * MIB),
             getattr(self.settings, "pyannote_model_name", None),
+            getattr(self.settings, "llm_api_url", None),
+            getattr(self.settings, "llm_model_name", None),
+            getattr(self.settings, "llm_timeout", 60.0),
         )
 
     def allowed_models(self) -> list[str]:

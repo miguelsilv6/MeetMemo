@@ -14,6 +14,7 @@ vi.mock('../../services/adminApi', async (importOriginal) => {
     listUsers: vi.fn(),
     changeAdminPassword: vi.fn(),
     getLlmStatus: vi.fn(),
+    checkLlmServer: vi.fn(),
   };
 });
 
@@ -43,6 +44,10 @@ const settings: RuntimeSettings = {
   project_retention_days: 7,
   max_upload_mb: 100,
   default_daily_tokens: 0,
+  llm_mode: 'local',
+  llm_external_url: null,
+  llm_model_name: 'qwen3:8b',
+  llm_timeout: 60,
   llm_summary_system_prompt: 'Default system prompt.',
   llm_summary_request: 'Default request.',
   llm_language_rule: 'Default language rule.',
@@ -53,6 +58,7 @@ const settings: RuntimeSettings = {
 const settingsResponse: AdminSettingsResponse = {
   settings,
   defaults: settings,
+  llm_local_url: 'http://host.docker.internal:11434',
   allowed_models: ['large-v3', 'turbo'],
   allowed_portuguese_whisper_models: ['inesc-id/WhisperLv3-EP-X-CPP'],
   allowed_diarization_models: [
@@ -432,6 +438,71 @@ describe('AdminView', () => {
     await waitFor(() =>
       expect(adminApi.saveAdminSettings).toHaveBeenCalledWith(
         expect.objectContaining({ default_daily_tokens: 5 })
+      )
+    );
+  });
+
+  it('checks the LLM server, lists its models and saves the chosen one', async () => {
+    const reachable = {
+      url: 'http://host.docker.internal:11434',
+      configured_model: 'qwen3:8b',
+      reachable: true,
+      server: 'ollama' as const,
+      version: '0.12.3',
+      latency_ms: 5,
+      model_available: true,
+      model_loaded: null,
+      available_models: [
+        { name: 'qwen3:8b', size: null, parameter_size: '8B', quantization: null },
+        { name: 'gemma3:12b', size: null, parameter_size: '12B', quantization: null },
+      ],
+      loaded_models: null,
+      error: null,
+      error_code: null,
+      error_status: null,
+    };
+    vi.mocked(adminApi.checkLlmServer).mockResolvedValue(reachable);
+    vi.mocked(adminApi.saveAdminSettings).mockResolvedValue({
+      settings: {
+        ...settings,
+        llm_mode: 'external',
+        llm_external_url: 'http://192.168.1.20:11434',
+        llm_model_name: 'gemma3:12b',
+      },
+      changed: ['llm_mode', 'llm_external_url', 'llm_model_name'],
+    });
+    await renderSignedIn();
+    openTab('LLM');
+    // The saved (local) server is checked when the tab opens.
+    expect(await screen.findByText(/2 modelos disponíveis/)).toBeInTheDocument();
+    expect(adminApi.checkLlmServer).toHaveBeenCalledWith(
+      expect.objectContaining({ llm_mode: 'local' })
+    );
+
+    fireEvent.click(screen.getByLabelText('Externo (noutro endereço IP)'));
+    const address = screen.getByLabelText('Endereço do servidor');
+    expect(screen.getByText('Obrigatório.')).toBeInTheDocument();
+    fireEvent.change(address, { target: { value: 'ftp://x' } });
+    expect(screen.getByText(/Endereço inválido/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /verificar ligação/i })).toBeDisabled();
+
+    fireEvent.change(address, { target: { value: '192.168.1.20' } });
+    fireEvent.keyDown(address, { key: 'Enter' });
+    await waitFor(() =>
+      expect(adminApi.checkLlmServer).toHaveBeenLastCalledWith(
+        expect.objectContaining({ llm_mode: 'external', llm_external_url: '192.168.1.20' })
+      )
+    );
+    await screen.findByText(/2 modelos disponíveis/);
+    fireEvent.change(screen.getByLabelText('Modelo'), { target: { value: 'gemma3:12b' } });
+    fireEvent.click(screen.getByRole('button', { name: /guardar alterações/i }));
+    await waitFor(() =>
+      expect(adminApi.saveAdminSettings).toHaveBeenCalledWith(
+        expect.objectContaining({
+          llm_mode: 'external',
+          llm_external_url: '192.168.1.20',
+          llm_model_name: 'gemma3:12b',
+        })
       )
     );
   });

@@ -157,11 +157,16 @@ class _FakeJobRepository:
 class _FakeTranslator:
     """Translates to "PT: <text>" (or "Bom dia"), recording each block's size."""
 
-    def __init__(self, fail_on_call=None, on_call=None):
+    def __init__(self, fail_on_call=None, on_call=None, llm_timeout=60.0):
+        self.llm_timeout = llm_timeout
         self.calls = 0
         self.block_sizes = []
         self.fail_on_call = fail_on_call
         self.on_call = on_call
+
+    async def connection(self):
+        """The LLM timeout chosen in the admin panel (the task cap depends on it)."""
+        return SimpleNamespace(llm_timeout=self.llm_timeout)
 
     async def translate_segments(self, segments):
         self.calls += 1
@@ -431,15 +436,13 @@ def test_a_transcript_with_too_many_segments_is_refused():
 
 
 def test_llm_timeout_zero_lifts_the_task_cap(tmp_path, monkeypatch):
-    """LLM_TIMEOUT=0 (a model on CPU): the task may run as long as the model needs."""
+    """A timeout of 0 (a model on CPU): the task may run as long as the model needs."""
     class SlowTranslator(_FakeTranslator):
         async def translate_segments(self, segments):
             await asyncio.sleep(0.2)
             return await super().translate_segments(segments)
 
     monkeypatch.setattr(llm_tasks, "TASK_TIMEOUT_SECONDS", 0.05)
-    settings = _settings(tmp_path)
-    settings.llm_timeout = 0
-    task = _run_translation(settings, translator=SlowTranslator())
+    task = _run_translation(_settings(tmp_path), translator=SlowTranslator(llm_timeout=0))
 
     assert task["status"] == "done"

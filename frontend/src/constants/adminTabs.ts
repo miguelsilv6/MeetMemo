@@ -3,6 +3,7 @@ export const ADMIN_TABS = [
   'transcription',
   'languageRetention',
   'uploads',
+  'llm',
   'prompts',
   'template',
   'users',
@@ -15,7 +16,13 @@ export const ADMIN_TABS = [
 export type AdminTab = (typeof ADMIN_TABS)[number];
 
 /** Tabs whose content is part of the settings form (saved together). */
-export const SETTINGS_TABS = ['transcription', 'languageRetention', 'uploads', 'prompts'] as const;
+export const SETTINGS_TABS = [
+  'transcription',
+  'languageRetention',
+  'uploads',
+  'llm',
+  'prompts',
+] as const;
 
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 

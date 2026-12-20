@@ -13,7 +13,7 @@ import hmac
 import logging
 import os
 from datetime import datetime
-from typing import Optional
+from typing import Literal, Optional
 from uuid import UUID
 
 from access import ADMIN_COOKIE, client_key, cookie_values, token_state
@@ -50,10 +50,11 @@ from runtime_settings import (
     PORTUGUESE_WHISPER_MODELS,
     WHISPER_LANGUAGE_CODES,
     RuntimeSettings,
+    normalize_llm_url,
 )
 from services.error_log import MAX_ENTRIES, clear_errors, list_errors
 from services.expiry import extension_error, job_expires_at
-from services.llm_status import llm_status
+from services.llm_status import display_url, llm_status
 from services.processing_info import processing_info
 from services.runtime_settings_service import RuntimeSettingsService
 from services.user_service import UserService
@@ -76,6 +77,20 @@ class LoginRequest(BaseModel):
     """Admin login credentials."""
     username: str = Field(min_length=1, max_length=200)
     password: str = Field(min_length=1, max_length=MAX_PASSWORD_LENGTH)
+
+
+class LlmCheckRequest(BaseModel):
+    """An LLM server to check before it is saved: which models it has."""
+    llm_mode: Literal["local", "external"]
+    llm_external_url: Optional[str] = Field(default=None, max_length=500)
+    llm_model_name: Optional[str] = Field(default=None, max_length=200)
+
+    @field_validator("llm_external_url", mode="before")
+    @classmethod
+    def _url(cls, url):
+        if url is not None and not isinstance(url, str):
+            raise ValueError("the address must be text")
+        return normalize_llm_url(url)
 
 
 class PasswordChangeRequest(BaseModel):
@@ -191,6 +206,8 @@ async def get_runtime_settings(
         "allowed_diarization_models": service.allowed_diarization_models(),
         "allowed_portuguese_whisper_models": list(PORTUGUESE_WHISPER_MODELS),
         "languages": sorted(WHISPER_LANGUAGE_CODES),
+        # The address of the "local Ollama" choice (set in the environment).
+        "llm_local_url": display_url(settings.llm_local_url),
         "restart_only": {
             "hardware_profile": system["resolved_profile"],
             "device": system["device"],
@@ -223,6 +240,7 @@ async def update_runtime_settings(
 @router.get("/llm-status")
 async def get_llm_status(
     _admin: dict = Depends(require_admin),
+    repo: AdminRepository = Depends(get_admin_repository),
     settings: Settings = Depends(get_settings),
     client=Depends(get_http_client),
 ) -> dict:
@@ -232,7 +250,31 @@ async def get_llm_status(
     server load a model. The URL is reported without credentials and the API
     key never leaves the backend.
     """
-    return await llm_status(client, settings)
+    service = RuntimeSettingsService(settings, repo)
+    return await llm_status(client, (await service.get()).llm_connection(settings))
+
+
+@router.post("/llm-status/check", dependencies=[Depends(require_admin_header)])
+async def check_llm_server(
+    body: LlmCheckRequest,
+    _admin: dict = Depends(require_admin),
+    settings: Settings = Depends(get_settings),
+    client=Depends(get_http_client),
+) -> dict:
+    """Whether an LLM server (not saved yet) answers, and the models it has.
+
+    Only read-only status endpoints of the given address are asked, with
+    short timeouts, by the administrator alone.
+    """
+    if body.llm_mode == "external" and not body.llm_external_url:
+        raise HTTPException(status_code=422, detail="Enter the LLM server's address.")
+    candidate = RuntimeSettings(
+        whisper_model_name=settings.whisper_model_name,
+        llm_mode=body.llm_mode,
+        llm_external_url=body.llm_external_url,
+        llm_model_name=body.llm_model_name,
+    )
+    return await llm_status(client, candidate.llm_connection(settings))
 
 
 @router.get("/audit")

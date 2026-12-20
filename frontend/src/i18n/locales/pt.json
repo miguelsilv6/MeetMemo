@@ -374,6 +374,7 @@
       "transcription": "Transcrição",
       "languageRetention": "Idioma e retenção",
       "uploads": "Carregamentos",
+      "llm": "LLM",
       "prompts": "Prompts",
       "template": "Template",
       "users": "Utilizadores",
@@ -393,7 +394,10 @@
       "empty": "Não há erros registados.",
       "when": "Quando",
       "source": "Origem",
-      "sources": { "server": "Servidor", "browser": "Browser" },
+      "sources": {
+        "server": "Servidor",
+        "browser": "Browser"
+      },
       "user": "Utilizador",
       "message": "Erro",
       "details": "Detalhes"
@@ -424,7 +428,8 @@
         "prompts": "Prompts do LLM (resumos e tradução)",
         "restartOnly": "Configuração que exige reinício (só leitura)",
         "dailyTokens": "Tokens diários",
-        "translation": "Tradução"
+        "translation": "Tradução",
+        "llm": "Servidor e modelo do LLM (resumos e tradução)"
       },
       "fields": {
         "whisper_model_name": {
@@ -522,7 +527,7 @@
             "nllb": "NLLB-200 (offline)"
           },
           "help": {
-            "llm": "Traduz com o modelo de linguagem configurado (LLM_API_URL), seguindo a norma europeia do português. Precisa do servidor do LLM e é o mais lento.",
+            "llm": "Traduz com o modelo de linguagem escolhido no separador LLM, seguindo a norma europeia do português. Precisa do servidor do LLM e é o mais lento.",
             "nllb": "Traduz no próprio servidor com o NLLB-200 da Meta, sem depender do LLM: mais rápido e mais leve, para cerca de 200 idiomas. Na primeira tradução, o modelo da Meta é descarregado (cerca de 2,5 GB) e convertido para cerca de 600 MB, o que demora alguns minutos e precisa de cerca de 5 GB de memória. O português que produz é genérico (pode seguir a norma brasileira). Licença CC-BY-NC 4.0: apenas uso não comercial."
           }
         },
@@ -561,6 +566,29 @@
         "default_daily_tokens": {
           "label": "Tokens diários por omissão",
           "help": "Quota diária de quem não tem um valor próprio (definido em Utilizadores). Volta ao máximo todos os dias à meia-noite e não se acumula; os envios gastam primeiro esta quota e só depois o saldo extra. 0 = sem quota diária."
+        },
+        "llm_mode": {
+          "label": "Servidor Ollama",
+          "options": {
+            "local": "Local (nesta máquina)",
+            "external": "Externo (noutro endereço IP)"
+          },
+          "help": {
+            "local": "Usa o Ollama instalado na máquina do MeetMemo ({{url}}).",
+            "external": "Usa um Ollama (ou outro servidor compatível com a API da OpenAI) noutra máquina da rede."
+          }
+        },
+        "llm_external_url": {
+          "label": "Endereço do servidor",
+          "help": "IP ou nome do servidor, por exemplo 192.168.1.20 ou http://llm.local:11434. Sem porta, assume-se a 11434 do Ollama."
+        },
+        "llm_model_name": {
+          "label": "Modelo",
+          "help": "Os modelos instalados no servidor. O escolhido é usado nos resumos e nas traduções feitas pelo LLM."
+        },
+        "llm_timeout": {
+          "label": "Tempo limite por pedido (segundos)",
+          "help": "Quanto tempo cada pedido ao LLM pode demorar antes de ser cancelado. 0 = sem limite."
         }
       },
       "restartOnly": {
@@ -576,7 +604,8 @@
         "offsetBelowOnset": "Tem de ser inferior ao limiar de voz.",
         "tooManyPhrases": "No máximo {{max}} frases.",
         "phraseTooLong": "Cada frase pode ter no máximo {{max}} caracteres.",
-        "promptTooLong": "No máximo {{max}} caracteres."
+        "promptTooLong": "No máximo {{max}} caracteres.",
+        "llmAddress": "Endereço inválido: indica um IP ou nome de servidor, com porta opcional (http ou https)."
       },
       "prompts": {
         "intro": "As alterações aplicam-se ao próximo resumo ou tradução, sem reiniciar. Deixa um campo vazio, ou usa \"Repor predefinição\", para usar o texto de origem. Cada alteração, com o texto anterior e o novo, fica registada no histórico.",
@@ -602,6 +631,18 @@
             "help": "Acrescentado a todos os pedidos para modelos Qwen3. Sem isto, um Qwen3 pequeno pode gastar todo o limite de resposta a \"pensar\" e devolver uma resposta vazia."
           }
         }
+      },
+      "llmServer": {
+        "check": "Verificar ligação e procurar modelos",
+        "checking": "A verificar…",
+        "reachable_one": "Ligação OK: {{server}} em {{url}}, {{count}} modelo disponível.",
+        "reachable_other": "Ligação OK: {{server}} em {{url}}, {{count}} modelos disponíveis.",
+        "unreachable": "Não foi possível ligar a {{url}}.",
+        "chooseModel": "— Escolhe um modelo —",
+        "modelMissing": "{{model}} (não encontrado no servidor)",
+        "modelMissingHelp": "O modelo guardado não está instalado neste servidor: escolhe outro ou instala-o (ollama pull).",
+        "checkFirst": "Verifica a ligação para ver os modelos instalados no servidor.",
+        "noModel": "Sem modelo escolhido, os resumos e as traduções pelo LLM não funcionam."
       }
     },
     "password": {

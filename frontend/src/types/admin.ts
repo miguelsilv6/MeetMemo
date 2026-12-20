@@ -4,6 +4,8 @@ import type { TranslationEngine } from './api';
 
 export type StereoMode = 'auto' | 'mix';
 
+export type LlmMode = 'local' | 'external';
+
 export interface RuntimeSettings {
   whisper_model_name: string;
   /** Used instead of the model above for audio in Portuguese; null: not used. */
@@ -32,6 +34,14 @@ export interface RuntimeSettings {
   project_retention_days: number;
   max_upload_mb: number;
   default_daily_tokens: number;
+  /** The LLM server: Ollama on this machine, or a server at another address. */
+  llm_mode: LlmMode;
+  /** The other server's address (normalised by the backend); null with the local one. */
+  llm_external_url: string | null;
+  /** The model summaries and translations use; null: the environment's LLM_MODEL_NAME. */
+  llm_model_name: string | null;
+  /** Seconds per LLM request; 0 = no limit. */
+  llm_timeout: number;
   llm_summary_system_prompt: string;
   llm_summary_request: string;
   llm_language_rule: string;
@@ -60,6 +70,8 @@ export interface AdminSettingsResponse {
   languages: string[];
   restart_only: RestartOnlyConfig;
   fixed_prompts: FixedPrompts;
+  /** Where the "local Ollama" choice connects to (set in the environment). */
+  llm_local_url: string;
 }
 
 export interface SaveSettingsResponse {
