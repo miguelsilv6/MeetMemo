@@ -29,7 +29,7 @@ describe('MeetingInfoSidebar detected language', () => {
 
     const badge = screen.getByText('95%');
     expect(badge).toHaveClass('bg-success');
-    expect(screen.getByText('Portuguese')).toBeInTheDocument();
+    expect(screen.getByText('Português')).toBeInTheDocument();
   });
 
   it('shows a yellow badge for medium-confidence detection', () => {
@@ -51,7 +51,7 @@ describe('MeetingInfoSidebar detected language', () => {
   it('omits the confidence badge when the probability is unknown', () => {
     renderSidebar({ transcript: { segments: [], language: 'pt' } });
 
-    expect(screen.getByText('Portuguese')).toBeInTheDocument();
+    expect(screen.getByText('Português')).toBeInTheDocument();
     expect(screen.queryByText(/%/)).not.toBeInTheDocument();
   });
 });
@@ -81,13 +81,13 @@ describe('MeetingInfoSidebar re-transcription', () => {
     fireEvent.click(screen.getByRole('button', { name: /Escolher idioma e transcrever de novo/i }));
 
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/Idioma detetado: English/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Idioma detetado: Inglês/)).toBeInTheDocument();
     expect(within(dialog).getByText(/o resumo, as traduções e as exportações/)).toBeInTheDocument();
     const confirm = within(dialog).getByRole('button', { name: /^transcrever de novo$/i });
     expect(confirm).toBeDisabled(); // no language chosen yet
     const select = within(dialog).getByLabelText('Idioma da comunicação');
     // The detected language is not offered again.
-    expect(within(select).queryByRole('option', { name: 'English (en)' })).toBeNull();
+    expect(within(select).queryByRole('option', { name: 'Inglês (en)' })).toBeNull();
     fireEvent.change(select, { target: { value: 'pt' } });
     fireEvent.click(confirm);
 
@@ -141,7 +141,7 @@ describe('MeetingInfoSidebar language detection details', () => {
     });
     // Below 1% is noise and left out.
     expect(screen.getByTestId('language-candidates')).toHaveTextContent(
-      'Outros candidatos: Spanish 9%'
+      'Outros candidatos: Espanhol 9%'
     );
   });
 
@@ -223,8 +223,8 @@ describe('MeetingInfoSidebar calls transcribed per channel', () => {
     renderSidebar({ transcript: channelTranscript, onRetranscribe: vi.fn() });
 
     const list = screen.getByTestId('channel-languages');
-    expect(list).toHaveTextContent('Canal esquerdo (SPEAKER_00)Portuguese96%');
-    expect(list).toHaveTextContent('Canal direito (SPEAKER_01)Romanian55%');
+    expect(list).toHaveTextContent('Canal esquerdo (SPEAKER_00)Português96%');
+    expect(list).toHaveTextContent('Canal direito (SPEAKER_01)Romeno55%');
     // The right side's doubt is shown and offers a new transcription…
     expect(screen.getByTestId('language-flag-uncertain')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Escolher idioma e transcrever de novo/i }));

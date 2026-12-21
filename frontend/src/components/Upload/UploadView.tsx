@@ -5,8 +5,9 @@ import { FolderOpen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import FileUploadCard from './FileUploadCard';
 import RecentJobsList from './RecentJobsList';
+import TranscriptSearch from './TranscriptSearch';
 import * as api from '../../services/api';
-import type { RecentJob } from '../../types/api';
+import type { RecentJob, SearchResult } from '../../types/api';
 
 interface UploadViewProps {
   uploading: boolean;
@@ -21,6 +22,8 @@ interface UploadViewProps {
   handleLoadJob: (job: RecentJob) => void;
   handleDeleteJob: (uuid: string) => Promise<void> | void;
   handleViewSummary: (job: RecentJob) => void;
+  /** Open an audio found by its text, at the line chosen. */
+  onOpenFound?: (result: SearchResult, time?: number) => void;
   selectedLanguage: string | null;
   onLanguageChange: (language: string | null) => void;
   /** How many people speak in the next upload (null = diarization decides). */
@@ -53,6 +56,7 @@ export default function UploadView({
   handleLoadJob,
   handleDeleteJob,
   handleViewSummary,
+  onOpenFound,
   selectedLanguage,
   onLanguageChange,
   selectedSpeakers = null,
@@ -134,6 +138,8 @@ export default function UploadView({
             </Button>
           </p>
         )}
+
+        {onOpenFound && <TranscriptSearch onOpen={onOpenFound} />}
 
         <RecentJobsList
           recentJobs={recentJobs}

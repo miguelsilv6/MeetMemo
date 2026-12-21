@@ -73,6 +73,17 @@
     "showAll": "Mostrar todas ({{count}})",
     "showLess": "Mostrar menos"
   },
+  "search": {
+    "placeholder": "Procurar em todas as transcrições",
+    "button": "Procurar",
+    "none": "Nenhuma transcrição tem este texto.",
+    "count_one": "Encontrado em 1 áudio.",
+    "count_other": "Encontrado em {{count}} áudios.",
+    "countMore": "Encontrado em mais de {{count}} áudios. Escreve mais texto para restringir a procura.",
+    "openLine": "Abrir a transcrição nesta fala",
+    "moreLines_one": "e mais 1 fala",
+    "moreLines_other": "e mais {{count}} falas"
+  },
   "processing": {
     "doneTitle": "Transcrição pronta",
     "title": "A Processar a Tua Comunicação",

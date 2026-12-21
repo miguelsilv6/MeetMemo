@@ -124,11 +124,11 @@ describe('ProjectView', () => {
       formatDateTime('2026-09-27T10:00:00Z', 'pt')
     );
     const language = (name: string) => within(row(name)).getByTestId('audio-language');
-    expect(language('unsure')).toHaveTextContent('English');
+    expect(language('unsure')).toHaveTextContent('Inglês');
     expect(within(language('unsure')).getByText('42%')).toHaveClass('bg-danger');
     expect(within(language('sure')).getByText('97%')).toHaveClass('bg-success');
     // A language chosen rather than detected has no confidence to show.
-    expect(language('chosen')).toHaveTextContent('Spanish');
+    expect(language('chosen')).toHaveTextContent('Espanhol');
     expect(language('chosen')).not.toHaveTextContent('%');
     expect(language('waiting')).toHaveTextContent('—');
   });
