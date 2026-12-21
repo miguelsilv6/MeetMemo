@@ -116,8 +116,7 @@ logger = configure_logging()
 # Validate required environment variables
 REQUIRED_ENV_VARS = {
     'HF_TOKEN': 'Hugging Face token for PyAnnote models',
-    'LLM_API_URL': 'LLM endpoint for summarization',
-    'LLM_MODEL_NAME': 'LLM model identifier'
+    # LLM_API_URL / LLM_MODEL_NAME are optional: the admin panel chooses the LLM.
 }
 
 missing_vars = []
