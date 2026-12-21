@@ -3,6 +3,8 @@
 setuptools>=78.1.1,<82
 numpy>=2.0
 faster-whisper==1.1.0
+# faster-whisper calls av.open(metadata_errors=...), which PyAV 19 removed.
+av>=11,<19
 pyannote.audio==4.0.4
 huggingface_hub>=0.28.1
 # NLLB-200 translation engine (its tokenizer, and the model conversion for
