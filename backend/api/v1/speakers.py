@@ -10,8 +10,8 @@ from access import (
     Principal,
     authorize_path,
     get_principal,
+    require_editable,
     require_request_header,
-    require_transcribed,
 )
 from config import Settings, get_settings
 from dependencies import (
@@ -24,7 +24,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from models import SpeakerNameMapping, SpeakerUpdateResponse
 from repositories.job_repository import JobRepository
 from repositories.transcript_edit_repository import TranscriptEditRepository
-from services.job_files import read_segments
+from services.job_files import read_segments, transcript_lock, transcript_version
 from services.speaker_service import SpeakerService, rename_channel_speakers
 from services.summary_service import SummaryService
 
@@ -46,21 +46,20 @@ async def update_speakers(  # pylint: disable=too-many-arguments,too-many-positi
 ) -> SpeakerUpdateResponse:
     """Update speaker names in transcript."""
     try:
-        job = await job_repo.get(uuid)
-        if not job:
-            raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
-        require_transcribed(job)
+        async with transcript_lock:
+            job = await job_repo.get(uuid)
+            if not job:
+                raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
+            require_editable(job)
 
-        base_name = uuid
-
-        # Update speaker names, then record the rename in the edit history
-        before = await read_segments(settings, uuid)
-        updated_transcript = await speaker_service.update_speaker_names(
-            uuid,
-            base_name,
-            speaker_map.mapping
-        )
-        await edits.record(uuid, "speakers", principal.username, before, updated_transcript)
+            # Update speaker names, then record the rename in the edit history
+            before = await read_segments(settings, uuid)
+            updated_transcript = await speaker_service.update_speaker_names(
+                uuid,
+                uuid,
+                speaker_map.mapping
+            )
+            await edits.record(uuid, "speakers", principal.username, before, updated_transcript)
 
         # The channels of a call transcribed per channel show the new names too.
         transcription_data = await job_repo.get_transcription(uuid)
@@ -75,7 +74,9 @@ async def update_speakers(  # pylint: disable=too-many-arguments,too-many-positi
             uuid=uuid,
             status="success",
             message="Speaker names updated successfully",
-            transcript=updated_transcript
+            transcript=updated_transcript,
+            previous_version=transcript_version(before),
+            version=transcript_version(updated_transcript),
         )
 
     except HTTPException:

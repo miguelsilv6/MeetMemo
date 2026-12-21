@@ -57,7 +57,7 @@ def test_the_marker_keeps_its_format():
     title = document.paragraphs[0].runs[0]
     assert (title.text, title.bold, title.font.size) == ("escuta.wav", True, Pt(20))
     speaker, text = document.paragraphs[1].runs
-    assert (speaker.text, speaker.bold, speaker.font.size) == ("Speaker 1: ", True, Pt(9))
+    assert (speaker.text, speaker.bold, speaker.font.size) == ("Interlocutor 1: ", True, Pt(9))
     assert (text.text, text.font.size) == ("Olá", Pt(9))
 
 
@@ -68,7 +68,7 @@ def test_the_transcript_block_replaces_its_line():
         document.add_paragraph("Depois")
 
     assert [p.text for p in _fill(build, call=None).paragraphs] == [
-        "Antes", "Speaker 1: Olá", "Speaker 2: Boa tarde", "Depois",
+        "Antes", "Interlocutor 1: Olá", "Interlocutor 2: Boa tarde", "Depois",
     ]
 
 
@@ -79,7 +79,7 @@ def test_call_data_the_template_does_not_place_is_added_before_the_transcript():
 
     document = _fill(build)
     assert [p.text for p in document.paragraphs] == [
-        "Antes", "Dados da chamada", "", "Speaker 1: Olá", "Speaker 2: Boa tarde",
+        "Antes", "Dados da chamada", "", "Interlocutor 1: Olá", "Interlocutor 2: Boa tarde",
     ]
     assert document.paragraphs[1].style.name == "Heading 2"
     assert ["De", "912052349"] in [[c.text for c in r.cells] for r in document.tables[0].rows]
@@ -125,7 +125,7 @@ def test_markers_in_tables_and_the_header_are_filled():
 
     document = _fill(build, call=None)
     cell = document.tables[0].cell(0, 0)
-    assert [p.text for p in cell.paragraphs] == ["Speaker 1: Olá", "Speaker 2: Boa tarde", ""]
+    assert [p.text for p in cell.paragraphs] == ["Interlocutor 1: Olá", "Interlocutor 2: Boa tarde", ""]
     # With a call, its data goes before the transcript, in the same cell.
     cell = _fill(build).tables[0].cell(0, 0)
     assert cell.paragraphs[0].text == "Dados da chamada" and len(cell.tables) == 1
@@ -160,7 +160,7 @@ def test_markers_in_hyperlinks_content_controls_and_tracked_changes_are_found():
                               '</w:t></w:r></w:ins>'))
 
     texts = [p.text for p in _fill(build, call=None).paragraphs]
-    assert texts[0] == "Título: " and texts[1:] == ["Speaker 1: Olá", "Speaker 2: Boa tarde"]
+    assert texts[0] == "Título: " and texts[1:] == ["Interlocutor 1: Olá", "Interlocutor 2: Boa tarde"]
     assert "escuta.wav" in _fill(build, call=None).element.body.xml
 
 

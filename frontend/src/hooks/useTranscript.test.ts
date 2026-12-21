@@ -695,4 +695,43 @@ describe('useTranscript', () => {
       expect(api.updateTranscript).toHaveBeenLastCalledWith('job1', threeSpeakerSegments);
     });
   });
+
+  it('redoes what was undone, until a new edit', async () => {
+    vi.mocked(api.updateTranscript).mockResolvedValue({});
+    const { result } = renderHook(() => useTranscript('job1', vi.fn()));
+    act(() => result.current.setTranscriptWithColors({ segments }));
+    await act(async () => result.current.handleUpdateSegmentText(0, 'One'));
+    await act(async () => result.current.handleUndo());
+    expect(result.current.transcript?.segments?.[0].text).toBe('Hello');
+    await act(async () => result.current.handleRedo());
+    expect(result.current.transcript?.segments?.[0].text).toBe('One');
+    expect(result.current.canRedo).toBe(false);
+    await act(async () => result.current.handleUndo());
+    await act(async () => result.current.handleUpdateSegmentText(0, 'Two'));
+    expect(result.current.canRedo).toBe(false);
+  });
+
+  it('on a conflict keeps the edit, then loads the newest version or overwrites it', async () => {
+    const conflict = Object.assign(new Error('changed'), { status: api.CONFLICT_STATUS });
+    vi.mocked(api.updateTranscript).mockRejectedValue(conflict);
+    const { result } = renderHook(() => useTranscript('job1', vi.fn()));
+    act(() => result.current.setTranscriptWithColors({ segments }));
+    await act(async () => result.current.handleUpdateSegmentText(0, 'Mine'));
+    expect(result.current.saveState).toBe('conflict');
+    expect(result.current.transcript?.segments?.[0].text).toBe('Mine');
+
+    vi.mocked(api.updateTranscript).mockResolvedValue({});
+    await act(async () => result.current.handleKeepMine());
+    expect(api.overwriteTranscript).toHaveBeenCalledWith('job1');
+    expect(result.current.saveState).toBe('saved');
+
+    vi.mocked(api.updateTranscript).mockRejectedValue(conflict);
+    await act(async () => result.current.handleUpdateSegmentText(0, 'Again'));
+    const theirs = [{ ...segments[0], text: 'Theirs' }];
+    vi.mocked(api.getTranscript).mockResolvedValue({ full_transcript: JSON.stringify(theirs) });
+    await act(async () => result.current.handleLoadNewest());
+    expect(result.current.transcript?.segments).toEqual(theirs);
+    expect(result.current.saveState).toBe('saved');
+    expect(result.current.canUndo).toBe(false);
+  });
 });

@@ -248,7 +248,29 @@ export async function getJobStatus(uuid: string): Promise<JobStatus> {
 
 // Get transcript
 export async function getTranscript(uuid: string): Promise<Transcript> {
-  return await apiCall<Transcript>(`/jobs/${uuid}/transcripts`);
+  const transcript = await apiCall<Transcript>(`/jobs/${uuid}/transcripts`);
+  setVersion(uuid, transcript.version);
+  return transcript;
+}
+
+/** The server's answer when the transcript was changed elsewhere since it was opened. */
+export const CONFLICT_STATUS = 412;
+
+// The version each open transcript was loaded or last saved with: the server
+// refuses a save made on another one, which would undo someone else's change.
+const versions = new Map<string, string>();
+// Texts sent whose answer never came: the server may have them all the same.
+const unanswered = new Map<string, string[]>();
+
+function setVersion(uuid: string, version?: string): void {
+  if (version) versions.set(uuid, version);
+  else versions.delete(uuid);
+  unanswered.delete(uuid);
+}
+
+/** Let the next save replace whatever the server has. */
+export function overwriteTranscript(uuid: string): void {
+  setVersion(uuid);
 }
 
 // Get downsampled waveform peaks for a time range (optionally one envelope per
@@ -271,13 +293,19 @@ export async function getWaveformPeaks(
 
 // Update speaker names
 export async function updateSpeakers(uuid: string, mapping: SpeakerMapping): Promise<unknown> {
-  return await apiCall(`/jobs/${uuid}/speakers`, {
-    method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ mapping }),
-  });
+  const saved = await apiCall<{ previous_version?: string; version?: string }>(
+    `/jobs/${uuid}/speakers`,
+    {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ mapping }),
+    }
+  );
+  // Renamed on what is open here, or else the next save must find the conflict.
+  if (saved.previous_version === versions.get(uuid)) setVersion(uuid, saved.version);
+  return saved;
 }
 
 // Update transcript content
@@ -285,13 +313,33 @@ export async function updateTranscript(
   uuid: string,
   transcript: TranscriptSegment[]
 ): Promise<unknown> {
-  return await apiCall(`/jobs/${uuid}/transcripts`, {
-    method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ transcript }),
-  });
+  const send = async () => {
+    const saved = await apiCall<{ version?: string }>(`/jobs/${uuid}/transcripts`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ transcript, base_version: versions.get(uuid) }),
+    });
+    setVersion(uuid, saved.version);
+  };
+  try {
+    return await send();
+  } catch (err) {
+    const status = (err as ApiError).status;
+    const earlier = unanswered.get(uuid) ?? [];
+    if (status === undefined || status >= 500) {
+      unanswered.set(uuid, [...earlier, JSON.stringify(transcript)]);
+    } else if (status === CONFLICT_STATUS && earlier.length > 0) {
+      // Not someone else's change if it is one of ours whose answer was lost.
+      const current = await apiCall<Transcript>(`/jobs/${uuid}/transcripts`);
+      if (earlier.includes(JSON.stringify(JSON.parse(current.full_transcript ?? 'null')))) {
+        setVersion(uuid, current.version);
+        return await send();
+      }
+    }
+    throw err;
+  }
 }
 
 // Ask for the transcript in European Portuguese (the only target): returned

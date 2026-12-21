@@ -29,7 +29,8 @@ TRANSCRIPT = "transcricao"
 CALL_TABLE = "dados_chamada"
 # In the order the settings page lists them; the call's fields are named as
 # the summary names them (caller, callee_imei, ...).
-MARKERS = ("titulo", "data_exportacao", "revisao", TRANSCRIPT, CALL_TABLE) + tuple(key for _, key in FIELDS)
+MARKERS = ("titulo", "data_exportacao", "revisao", TRANSCRIPT, CALL_TABLE) + tuple(
+    key for _, key in FIELDS) + ("sha256_audio",)
 
 CALL_MARKERS = {CALL_TABLE} | {key for _, key in FIELDS}
 
@@ -164,7 +165,7 @@ def _insert_transcript(paragraph: Paragraph, transcript: list) -> None:
             continue
         line = paragraph.insert_paragraph_before()
         _copy_paragraph_format(paragraph, line)
-        speaker = xml_safe(format_speaker_name(entry.get("speaker", "Unknown Speaker")))
+        speaker = xml_safe(format_speaker_name(entry.get("speaker", "Interlocutor desconhecido")))
         _add_run(line, f"{speaker}: ", rpr, True)
         _add_run(line, text, rpr)
 
@@ -216,13 +217,15 @@ def fill_template(  # pylint: disable=too-many-arguments,too-many-positional-arg
     transcript: list,
     call_record: Optional[dict] = None,
     revision: Optional[str] = None,
+    audio_hash: Optional[str] = None,
 ) -> BytesIO:
     """The template with every marker replaced; unknown markers are left as typed."""
     document = Document(BytesIO(content))
     values = {key: "" for _, key in FIELDS}
     values.update(call_record_values(call_record))
     values.update({"titulo": meeting_title or "", "data_exportacao": generated_on,
-                   "revisao": revision or "", TRANSCRIPT: "", CALL_TABLE: ""})
+                   "revisao": revision or "", "sha256_audio": audio_hash or "",
+                   TRANSCRIPT: "", CALL_TABLE: ""})
     body = document.element.body
     parts = [part for section in document.sections
              for part in (section.header, section.first_page_header, section.even_page_header,

@@ -11,6 +11,8 @@ import aiofiles
 from config import Settings
 from utils.formatters import format_speaker_name, format_transcript_for_llm
 
+from services.job_files import write_segments
+
 logger = logging.getLogger(__name__)
 
 
@@ -82,12 +84,7 @@ class SpeakerService:
             if old_name in mapping:
                 entry["speaker"] = mapping[old_name]
 
-        # Save to edited directory
-        os.makedirs(self.settings.transcript_edited_dir, exist_ok=True)
-
-        updated_json = json.dumps(transcript_data, indent=4)
-        async with aiofiles.open(edited_path, "w", encoding="utf-8") as f:
-            await f.write(updated_json)
+        await write_segments(self.settings, file_name, transcript_data)
 
         logger.info("Updated speaker names for job %s", job_uuid)
         return transcript_data

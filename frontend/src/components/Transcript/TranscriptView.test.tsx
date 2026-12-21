@@ -64,13 +64,13 @@ describe('TranscriptView', () => {
 
   it('disables the undo button when there is nothing to undo', () => {
     renderView({ canUndo: false });
-    expect(screen.getByTitle('Desfazer última alteração')).toBeDisabled();
+    expect(screen.getByTitle('Desfazer última alteração (Ctrl+Z)')).toBeDisabled();
   });
 
   it('calls handleUndo when the undo button is enabled and clicked', () => {
     const handleUndo = vi.fn();
     renderView({ canUndo: true, handleUndo });
-    const undoButton = screen.getByTitle('Desfazer última alteração');
+    const undoButton = screen.getByTitle('Desfazer última alteração (Ctrl+Z)');
     expect(undoButton).not.toBeDisabled();
     fireEvent.click(undoButton);
     expect(handleUndo).toHaveBeenCalled();
@@ -319,5 +319,70 @@ describe('TranscriptView', () => {
     );
     expect(screen.getByText('Tudo revisto')).toBeInTheDocument();
     expect(screen.queryByText(/por rever/)).not.toBeInTheDocument();
+  });
+
+  it('finds a text whatever its accents, goes to it and replaces it everywhere', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    const handleReplaceText = vi.fn();
+    renderView({
+      transcript: { segments: [{ ...segments[0], text: 'Olá João' }, segments[1], segments[2]] },
+      handleReplaceText,
+    });
+    fireEvent.keyDown(window, { key: 'f' });
+    const field = screen.getByLabelText('Localizar');
+    fireEvent.change(field, { target: { value: 'joao' } });
+    expect(screen.getByText('1 fala')).toBeInTheDocument();
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(screen.getByText('1 de 1 falas')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Substituir por'), { target: { value: 'Rui' } });
+    fireEvent.click(screen.getByText('Substituir em todas'));
+    expect(handleReplaceText).toHaveBeenCalledWith([0], 'joao', 'Rui', {});
+    vi.unstubAllGlobals();
+  });
+
+  it('undoes and redoes with the keyboard, but not a concluded transcription', () => {
+    const handleUndo = vi.fn();
+    const handleRedo = vi.fn();
+    const { unmount } = renderView({ canUndo: true, canRedo: true, handleUndo, handleRedo });
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+    fireEvent.keyDown(window, { key: 'Z', ctrlKey: true, shiftKey: true });
+    expect(handleUndo).toHaveBeenCalledTimes(1);
+    expect(handleRedo).toHaveBeenCalledTimes(1);
+    unmount();
+
+    renderView({ canUndo: true, handleUndo, readOnly: true });
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+    expect(handleUndo).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([true, false])(
+    'only reads and plays a concluded transcription (list: %s)',
+    async (list) => {
+      const handleEditText = vi.fn();
+      renderView({ readOnly: true, handleEditText, handleUpdateSegmentText: vi.fn() }, { list });
+      const line = await screen.findByText('Hi there');
+      fireEvent.doubleClick(line);
+      expect(handleEditText).not.toHaveBeenCalled();
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+      expect(screen.queryByTitle('Eliminar segmento')).not.toBeInTheDocument();
+      expect(screen.getAllByTitle('Reproduzir a partir daqui').length).toBeGreaterThan(0);
+      expect(screen.getByText('Editar Interlocutores').closest('button')).toBeDisabled();
+    }
+  );
+
+  it('gives a line to the other speaker with one click on its name', () => {
+    const { props } = renderView();
+    fireEvent.click(screen.getAllByTitle('Passar esta fala para SPEAKER_01')[0]);
+    expect(props.handleMoveSegmentSpeaker).toHaveBeenCalledWith(0, 'SPEAKER_01');
+  });
+
+  it('joins a line to the one above only when the same speaker says both', () => {
+    const handleMergeSegmentInto = vi.fn();
+    renderView({
+      transcript: { segments: [segments[0], { ...segments[2], start: 2 }, segments[1]] },
+      handleMergeSegmentInto,
+    });
+    fireEvent.click(screen.getByTitle('Juntar à fala anterior'));
+    expect(handleMergeSegmentInto).toHaveBeenCalledWith(1, 0);
   });
 });

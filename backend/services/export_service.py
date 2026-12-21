@@ -69,6 +69,8 @@ class ExportService:
         transcript_json: str,
         generated_on: str = None,
         call_record: Optional[dict] = None,
+        revision: Optional[str] = None,
+        audio_hash: Optional[str] = None,
     ) -> BytesIO:
         """
         Generate Markdown export with summary and transcript.
@@ -91,6 +93,8 @@ class ExportService:
             generated_on,
             self.settings,
             call_record=call_record,
+            revision=revision,
+            audio_hash=audio_hash,
         )
 
     def generate_transcript_markdown_export(
@@ -100,6 +104,7 @@ class ExportService:
         generated_on: str = None,
         call_record: Optional[dict] = None,
         revision: Optional[str] = None,
+        audio_hash: Optional[str] = None,
     ) -> BytesIO:
         """
         Generate Markdown export with transcript only (no summary).
@@ -121,6 +126,7 @@ class ExportService:
             self.settings,
             call_record=call_record,
             revision=revision,
+            audio_hash=audio_hash,
         )
 
     def generate_transcript_docx_export(
@@ -131,6 +137,7 @@ class ExportService:
         call_record: Optional[dict] = None,
         template: Optional[bytes] = None,
         revision: Optional[str] = None,
+        audio_hash: Optional[str] = None,
     ) -> BytesIO:
         """
         Generate DOCX export with transcript only (no summary), in the
@@ -154,6 +161,7 @@ class ExportService:
             call_record=call_record,
             template=template,
             revision=revision,
+            audio_hash=audio_hash,
         )
 
     async def process_export_job(
