@@ -4,14 +4,18 @@ Markdown generation utilities for MeetMemo exports.
 This module provides functions for generating Markdown documents
 for meeting summaries and transcripts.
 """
-from datetime import datetime
 from io import BytesIO
 from typing import Optional
 
 from config import Settings, get_settings
 
 from utils.call_record_text import call_record_markdown
-from utils.formatters import format_speaker_name, format_timestamp
+from utils.formatters import (
+    audio_hash_note,
+    export_date,
+    format_speaker_name,
+    format_timestamp,
+)
 
 
 def generate_summary_markdown(
@@ -21,6 +25,8 @@ def generate_summary_markdown(
     generated_on: str = None,
     settings: Settings = None,
     call_record: Optional[dict] = None,
+    revision: Optional[str] = None,
+    audio_hash: Optional[str] = None,
 ) -> BytesIO:
     """
     Generate a Markdown document with summary and transcript (and the call's
@@ -32,6 +38,8 @@ def generate_summary_markdown(
         transcript_data: List of transcript segments
         generated_on: Optional formatted timestamp string
         settings: Optional Settings instance for timezone
+        revision: Optional note on manual changes to the transcript
+        audio_hash: Optional SHA-256 of the audio file as uploaded
 
     Returns:
         BytesIO buffer containing the Markdown content
@@ -47,22 +55,25 @@ def generate_summary_markdown(
 
     # Get timestamp
     if not generated_on:
-        generated_on = datetime.now(settings.timezone).strftime('%B %d, %Y at %I:%M %p')
+        generated_on = export_date(settings.timezone)
 
     # Build markdown content
     markdown_content = f"# {meeting_title}\n\n"
-    markdown_content += f"*Generated on {generated_on}*\n\n"
+    markdown_content += f"*Gerado em {generated_on}*\n\n"
+    for note in (revision, audio_hash_note(audio_hash)):
+        if note:
+            markdown_content += f"*{note}*\n\n"
     markdown_content += call_record_markdown(call_record)
 
     # Summary section
     if summary_content:
-        markdown_content += f"## Summary\n\n{summary_content}\n\n"
+        markdown_content += f"## Resumo\n\n{summary_content}\n\n"
 
     # Transcript section
     if transcript_data:
-        markdown_content += "## Transcript\n\n"
+        markdown_content += "## Transcrição\n\n"
         for entry in transcript_data:
-            speaker = format_speaker_name(entry.get('speaker', 'Unknown Speaker'))
+            speaker = format_speaker_name(entry.get('speaker', 'Interlocutor desconhecido'))
             text = entry.get('text', '')
             start_time = format_timestamp(entry.get('start', '0.00'))
             end_time = format_timestamp(entry.get('end', '0.00'))
@@ -79,6 +90,7 @@ def generate_transcript_markdown(
     settings: Settings = None,
     call_record: Optional[dict] = None,
     revision: Optional[str] = None,
+    audio_hash: Optional[str] = None,
 ) -> BytesIO:
     """
     Generate a transcript-only Markdown document (no AI summary), with the
@@ -90,6 +102,7 @@ def generate_transcript_markdown(
         generated_on: Optional formatted timestamp string
         settings: Optional Settings instance for timezone
         revision: Optional note on manual changes to the transcript
+        audio_hash: Optional SHA-256 of the audio file as uploaded
 
     Returns:
         BytesIO buffer containing the Markdown content
@@ -105,20 +118,21 @@ def generate_transcript_markdown(
 
     # Get timestamp
     if not generated_on:
-        generated_on = datetime.now(settings.timezone).strftime('%B %d, %Y at %I:%M %p')
+        generated_on = export_date(settings.timezone)
 
     # Build markdown content
     markdown_content = f"# {meeting_title}\n\n"
-    markdown_content += f"*Generated on {generated_on}*\n\n"
-    if revision:
-        markdown_content += f"*{revision}*\n\n"
+    markdown_content += f"*Gerado em {generated_on}*\n\n"
+    for note in (revision, audio_hash_note(audio_hash)):
+        if note:
+            markdown_content += f"*{note}*\n\n"
     markdown_content += call_record_markdown(call_record)
-    markdown_content += "## Transcript\n\n"
+    markdown_content += "## Transcrição\n\n"
 
     # Transcript section
     if transcript_data:
         for entry in transcript_data:
-            speaker = format_speaker_name(entry.get('speaker', 'Unknown Speaker'))
+            speaker = format_speaker_name(entry.get('speaker', 'Interlocutor desconhecido'))
             text = entry.get('text', '')
             start_time = format_timestamp(entry.get('start', '0.00'))
             end_time = format_timestamp(entry.get('end', '0.00'))

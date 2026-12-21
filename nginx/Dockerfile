@@ -19,8 +19,10 @@ RUN openssl req -x509 -newkey rsa:4096 \
 RUN chmod 600 /etc/ssl/private/key.pem && \
     chmod 644 /etc/ssl/certs/cert.pem
 
-# Copy nginx configuration
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# nginx configuration; the image's entrypoint fills in ${HTTPS_PORT} at start
+# (and nothing else: nginx has variables of its own).
+ENV HTTPS_PORT=443 NGINX_ENVSUBST_FILTER=^HTTPS_PORT$
+COPY nginx.conf /etc/nginx/templates/default.conf.template
 
 EXPOSE 80 443
 

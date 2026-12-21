@@ -24,6 +24,8 @@ services:
       dockerfile: Dockerfile
     container_name: meetmemo-backend
     restart: unless-stopped
+    # Reaps finished child processes (ffmpeg), so the container always stops cleanly.
+    init: true
     volumes:
       - audiofiles:/app/audiofiles
       - logs:/app/logs
@@ -37,6 +39,10 @@ services:
     runtime: nvidia
     environment:
       - HF_TOKEN=${HF_TOKEN:-CHANGEME}
+      # 1 if a model download stalls (uses plain HTTPS), and 1 to never
+      # contact Hugging Face once every model is downloaded.
+      - HF_HUB_DISABLE_XET
+      - HF_HUB_OFFLINE
       # The LLM server and model are chosen in the admin panel (LLM tab); these
       # are only its defaults, passed through when set (bare form). Unset, the
       # panel starts on the local Ollama at LLM_LOCAL_URL.
@@ -125,6 +131,9 @@ services:
     ports:
       - "${HTTP_PORT:-80}:80"
       - "${HTTPS_PORT:-443}:443"
+    environment:
+      # Where plain HTTP visitors are sent.
+      - HTTPS_PORT=${HTTPS_PORT:-443}
     depends_on:
       - meetmemo-frontend
       - meetmemo-backend

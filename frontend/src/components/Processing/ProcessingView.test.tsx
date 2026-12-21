@@ -32,4 +32,9 @@ describe('ProcessingView', () => {
     rerender(<ProcessingView processingProgress={100} eta={{ seconds: 0, at: null }} />);
     expect(screen.queryByTestId('eta')).not.toBeInTheDocument();
   });
+
+  it('says when the audio is waiting for its turn', () => {
+    render(<ProcessingView processingProgress={1} eta={{ seconds: null, at: null, waiting: 2 }} />);
+    expect(screen.getByText(/Em espera \(2\.º na fila\)/)).toBeInTheDocument();
+  });
 });

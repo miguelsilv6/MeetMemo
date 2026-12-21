@@ -154,6 +154,8 @@ async def export_markdown(  # pylint: disable=too-many-arguments,too-many-positi
             transcript_json,
             generated_on,
             call_record=await _call_summary(records, uuid),
+            revision=await revision_of(settings, uuid),
+            audio_hash=job.get('file_hash'),
         )
 
         # Generate filename
@@ -216,8 +218,9 @@ async def export_transcript_docx(  # pylint: disable=too-many-arguments,too-many
             transcript_json,
             generated_on,
             call_record=await _call_summary(records, uuid),
-            template=await templates.content(),
             revision=await revision_of(settings, uuid),
+            audio_hash=job.get('file_hash'),
+            template=await templates.content(),
         )
 
         # Generate filename
@@ -286,6 +289,7 @@ async def export_transcript_markdown(  # pylint: disable=too-many-arguments,too-
             generated_on,
             call_record=await _call_summary(records, uuid),
             revision=await revision_of(settings, uuid),
+            audio_hash=job.get('file_hash'),
         )
 
         # Generate filename

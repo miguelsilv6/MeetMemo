@@ -176,6 +176,8 @@ class JobStatusResponse(BaseModel):
     # until this server has the timings to tell; see services/eta.py).
     eta_seconds: Optional[int] = None
     eta_at: Optional[datetime] = None
+    # Its place among the audios waiting for the GPU (None: not waiting).
+    waiting_position: Optional[int] = None
     # When and by whom the transcription was marked as concluded (None: not).
     concluded_at: Optional[datetime] = None
     concluded_by: Optional[str] = None

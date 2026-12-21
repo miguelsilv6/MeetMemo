@@ -92,6 +92,7 @@
     "stepTranscribing": "A transcrever com Whisper AI...",
     "stepDiarizing": "A identificar interlocutores (passo mais demorado)",
     "stepAligning": "A alinhar interlocutores com o texto",
+    "waiting": "Em espera ({{position}}.º na fila): o servidor está a processar outro áudio ou a preparar os modelos.",
     "etaNotice": "O tempo de processamento depende do hardware: numa GPU demora normalmente alguns minutos por cada 10 minutos de áudio; num CPU pode demorar tanto como a própria gravação, ou mais."
   },
   "transcript": {
@@ -864,7 +865,8 @@
         "data_exportacao": "Data e hora da exportação",
         "transcricao": "Transcrição completa (uma linha por intervenção, «Interlocutor: texto»)",
         "dados_chamada": "Tabela com os dados da chamada",
-        "revisao": "Nota sobre alterações manuais («Transcrição revista manualmente: N falas alteradas…» ou «sem alterações manuais»)"
+        "revisao": "Nota sobre alterações manuais («Transcrição revista manualmente: N falas alteradas…» ou «sem alterações manuais»)",
+        "sha256_audio": "SHA-256 do ficheiro de áudio, tal como foi carregado"
       }
     }
   },

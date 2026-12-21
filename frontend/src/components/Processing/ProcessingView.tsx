@@ -6,7 +6,7 @@ import EtaText from '../Common/EtaText';
 interface ProcessingViewProps {
   processingProgress: number;
   /** The server's estimate of how long it still takes (null seconds: none yet). */
-  eta?: { seconds: number | null; at: string | null };
+  eta?: { seconds: number | null; at: string | null; waiting?: number | null };
 }
 
 export default function ProcessingView({ processingProgress, eta }: ProcessingViewProps) {
@@ -89,7 +89,11 @@ export default function ProcessingView({ processingProgress, eta }: ProcessingVi
 
             {eta && processingProgress < 100 && (
               <div className="text-center mb-2">
-                <EtaText seconds={eta.seconds} at={eta.at} className="fs-6" />
+                {eta.waiting ? (
+                  <span role="status">{t('processing.waiting', { position: eta.waiting })}</span>
+                ) : (
+                  <EtaText seconds={eta.seconds} at={eta.at} className="fs-6" />
+                )}
               </div>
             )}
 

@@ -217,6 +217,8 @@ export interface JobStatus {
   /** While processed: seconds left and when it should be done (null: no estimate yet). */
   eta_seconds?: number | null;
   eta_at?: string | null;
+  /** Its place among the audios waiting for the GPU (null: not waiting). */
+  waiting_position?: number | null;
   /** When and by whom the transcription was marked as concluded (null: not concluded). */
   concluded_at?: string | null;
   concluded_by?: string | null;
