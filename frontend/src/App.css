@@ -1926,3 +1926,13 @@ button.kanban-add-column:hover {
 body.cut-key .segment-cut-text {
   cursor: var(--scissors-cursor);
 }
+
+/* Find and replace in the transcript. */
+.find-bar .find-bar-field {
+  width: 12rem;
+}
+
+::highlight(transcript-find) {
+  color: #000;
+  background-color: #ffd54a;
+}

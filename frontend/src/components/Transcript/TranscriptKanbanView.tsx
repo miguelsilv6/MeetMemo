@@ -68,6 +68,8 @@ interface TranscriptKanbanViewProps {
   onPlaySegment?: (segment: TranscriptSegmentType) => void;
   /** Confirms a line flagged for review as right (a click on its review mark). */
   onMarkReviewed?: (index: number) => void;
+  /** Nothing can be changed (the transcription is concluded): only read and played. */
+  readOnly?: boolean;
 }
 
 const MIN_COLUMN_WIDTH_PX = 220;
@@ -94,6 +96,7 @@ function KanbanBubble({
   onEditingIndexChange,
   onPlaySegment,
   onMarkReviewed,
+  readOnly,
 }: {
   indexed: IndexedSegment;
   displayText?: string;
@@ -113,6 +116,7 @@ function KanbanBubble({
   onEditingIndexChange?: (index: number | null) => void;
   onPlaySegment?: (segment: TranscriptSegmentType) => void;
   onMarkReviewed?: (index: number) => void;
+  readOnly: boolean;
 }) {
   const { t } = useTranslation();
   const { segment, index } = indexed;
@@ -124,11 +128,12 @@ function KanbanBubble({
   // Opens the editor on a line (this one, or the next/previous after Tab), or closes it (null).
   const editLine = (target: number | null) =>
     onEditingIndexChange ? onEditingIndexChange(target) : setLocalEditing(target === index);
+  const canCut = displayText === undefined && !selectMode && !readOnly;
   const setEditingText = (on: boolean) => editLine(on ? index : null);
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: String(index),
     data: { index, speaker: segment.speaker },
-    disabled: selectMode || editingText,
+    disabled: selectMode || readOnly || editingText,
   });
   // Also a drop target: another line dropped on it goes before or after it.
   const { setNodeRef: setDropRef } = useDroppable({
@@ -152,8 +157,8 @@ function KanbanBubble({
     <div
       ref={setRefs}
       data-segment-index={index}
-      {...(selectMode || editingText ? {} : listeners)}
-      {...(selectMode || editingText ? {} : attributes)}
+      {...(selectMode || readOnly || editingText ? {} : listeners)}
+      {...(selectMode || readOnly || editingText ? {} : attributes)}
       className={`kanban-bubble ${isActive ? 'kanban-bubble-active' : ''} ${
         isDragging ? 'kanban-bubble-dragging' : ''
       } ${selectMode ? 'kanban-bubble-selectable' : ''} ${isSelected ? 'kanban-bubble-selected' : ''} ${
@@ -161,7 +166,7 @@ function KanbanBubble({
       } ${isMergeTarget ? 'kanban-bubble-merge-target' : ''}`}
       onClick={handleClick}
       onDoubleClick={
-        selectMode
+        selectMode || readOnly
           ? undefined
           : (e) => {
               e.stopPropagation();
@@ -169,7 +174,7 @@ function KanbanBubble({
               else handleEditText(segment, index);
             }
       }
-      title={selectMode || editingText ? undefined : t('transcript.editHint')}
+      title={selectMode || readOnly || editingText ? undefined : t('transcript.editHint')}
       role="button"
       tabIndex={0}
       onKeyDown={(e) => {
@@ -189,11 +194,9 @@ function KanbanBubble({
           />
         ) : (
           <p
-            className={displayText === undefined && !selectMode ? 'mb-0 segment-cut-text' : 'mb-0'}
+            className={canCut ? 'mb-0 segment-cut-text' : 'mb-0'}
             onClick={
-              displayText === undefined && !selectMode
-                ? altClickCut((offset) => onSplitSegment(segment, index, offset))
-                : undefined
+              canCut ? altClickCut((offset) => onSplitSegment(segment, index, offset)) : undefined
             }
           >
             {displayText ?? (
@@ -221,7 +224,7 @@ function KanbanBubble({
           {formatTime(segment.start)} - {formatTime(segment.end)}
         </small>
         <OriginalTimes segment={segment} onSeekToSegment={onSeekToSegment} />
-        {review && onMarkReviewed && !selectMode && (
+        {review && onMarkReviewed && !selectMode && !readOnly && (
           <Button
             variant="link"
             size="sm"
@@ -236,7 +239,7 @@ function KanbanBubble({
             <AlertTriangle size={12} />
           </Button>
         )}
-        {review && (!onMarkReviewed || selectMode) && (
+        {review && (!onMarkReviewed || selectMode || readOnly) && (
           <span
             className="d-inline-flex text-warning"
             role="img"
@@ -258,6 +261,10 @@ function KanbanBubble({
             >
               <Play size={12} />
             </Button>
+          </>
+        )}
+        {!selectMode && !readOnly && (
+          <>
             <Button
               variant="link"
               size="sm"
@@ -477,6 +484,7 @@ export default function TranscriptKanbanView({
   onEditingIndexChange,
   onPlaySegment,
   onMarkReviewed,
+  readOnly = false,
 }: TranscriptKanbanViewProps) {
   const { t } = useTranslation();
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
@@ -611,12 +619,12 @@ export default function TranscriptKanbanView({
               key={`header-${speaker}`}
               speaker={speaker}
               count={segmentCountBySpeaker.get(speaker) ?? 0}
-              selectMode={selectMode}
+              selectMode={selectMode || readOnly}
               onRequestRemoveSpeaker={handleRequestRemoveSpeaker}
               style={{ gridColumn: column + 1, gridRow: 1 }}
             />
           ))}
-          {!selectMode && (
+          {!selectMode && !readOnly && (
             <div
               className="kanban-column-header kanban-add-column-cell"
               style={{ gridColumn: speakers.length + 1, gridRow: 1 }}
@@ -678,6 +686,7 @@ export default function TranscriptKanbanView({
                   onEditingIndexChange={onEditingIndexChange}
                   onPlaySegment={onPlaySegment}
                   onMarkReviewed={onMarkReviewed}
+                  readOnly={readOnly}
                 />
               </div>
             );

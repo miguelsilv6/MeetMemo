@@ -56,6 +56,8 @@ export interface TranscriptWord {
 export interface Transcript {
   segments?: TranscriptSegment[];
   full_transcript?: string;
+  /** Identifies this content; sent back when saving (see api.updateTranscript). */
+  version?: string;
   /** ISO 639-1 code of the language detected by Whisper (e.g. `en`, `pt`), if known. */
   language?: string;
   /** Confidence in the detected language, from 0 to 1; null when it was given, not detected. */

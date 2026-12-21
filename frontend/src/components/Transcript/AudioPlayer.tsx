@@ -866,6 +866,14 @@ export default function AudioPlayer({
                     </dt>
                     <dd>{t('audioPlayer.shortcutReviewMark')}</dd>
                     <dt>
+                      <kbd>F</kbd>
+                    </dt>
+                    <dd>{t('audioPlayer.shortcutFind')}</dd>
+                    <dt>
+                      <kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Ctrl</kbd> + <kbd>Y</kbd>
+                    </dt>
+                    <dd>{t('audioPlayer.shortcutUndo')}</dd>
+                    <dt>
                       <kbd>?</kbd>
                     </dt>
                     <dd>{t('audioPlayer.shortcutHelp')}</dd>

@@ -79,8 +79,8 @@ describe('useTranscriptSaver', () => {
     });
 
     expect(vi.mocked(api.updateTranscript).mock.calls.slice(1)).toEqual([
-      ['job1', v('one')],
       ['job2', v('other')],
+      ['job1', v('one')],
     ]);
     expect(result.current.saveState).toBe('saved');
   });

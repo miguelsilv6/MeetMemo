@@ -1,5 +1,9 @@
 import { useState } from 'react';
 import { initializeSpeakerColors } from '../utils/speakerColors';
+import * as api from '../services/api';
+import { normalizeTranscript } from '../utils/transcript';
+import { replaceInSegments } from '../utils/textSearch';
+import type { SearchOptions } from '../utils/textSearch';
 import useTranscriptSaver from './useTranscriptSaver';
 import { mergeSegmentInto, moveSegmentNextTo } from '../utils/moveSegment';
 import type { DropPlacement } from '../utils/moveSegment';
@@ -30,6 +34,8 @@ export default function useTranscript(jobId: string | null, setError: SetError) 
   // mutating action pushes the state it is about to replace, so handleUndo
   // can step back through them one at a time.
   const [history, setHistory] = useState<TranscriptSegment[][]>([]);
+  // The states undone, for handleRedo; any new edit starts over.
+  const [undone, setUndone] = useState<TranscriptSegment[][]>([]);
   // Tracks the jobId the history above belongs to. A freshly-loaded
   // transcript (new job, or a reload) starts with no undo history of its
   // own — history from a previous job must never leak in. Adjusted during
@@ -39,6 +45,7 @@ export default function useTranscript(jobId: string | null, setError: SetError) 
   if (jobId !== historyJobId) {
     setHistoryJobId(jobId);
     setHistory([]);
+    setUndone([]);
   }
 
   const pushHistory = (segments: TranscriptSegment[]) => {
@@ -62,6 +69,7 @@ export default function useTranscript(jobId: string | null, setError: SetError) 
     if (!transcript || !jobId) return;
     setTranscriptWithColors({ ...transcript, segments: updated });
     pushHistory(previous);
+    setUndone([]);
     setError(null);
     saver.queueSave(jobId, updated);
   };
@@ -329,6 +337,45 @@ export default function useTranscript(jobId: string | null, setError: SetError) 
     commit(previousSegments, updatedSegments);
   };
 
+  // Replace a text in several lines at once (one step to undo).
+  const handleReplaceText = (
+    indices: number[],
+    query: string,
+    replacement: string,
+    options: SearchOptions
+  ) => {
+    const previousSegments = transcript?.segments ?? [];
+    const updated = replaceInSegments(previousSegments, indices, query, replacement, options);
+    if (updated) commit(previousSegments, updated);
+  };
+
+  // The transcript was changed elsewhere: show that version, dropping what
+  // could not be saved over it.
+  const handleLoadNewest = async () => {
+    const uuid = saver.conflictJobId;
+    if (!uuid) return;
+    if (uuid !== jobId) {
+      saver.discard(uuid);
+      return;
+    }
+    try {
+      const newest = normalizeTranscript(await api.getTranscript(uuid));
+      saver.discard(uuid);
+      setHistory([]);
+      setUndone([]);
+      setTranscriptWithColors(newest);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  // ... or save this one over it (the other stays in the edit history).
+  const handleKeepMine = () => {
+    if (!saver.conflictJobId) return;
+    api.overwriteTranscript(saver.conflictJobId);
+    saver.retryNow();
+  };
+
   // Speakers renamed on the server: the states undo can go back to (and any
   // edit still to be saved) use the new names too, or they would save the old
   // names again.
@@ -340,6 +387,7 @@ export default function useTranscript(jobId: string | null, setError: SetError) 
           : segment
       );
     setHistory((prev) => prev.map(rename));
+    setUndone((prev) => prev.map(rename));
     // An edit not saved yet must not bring the old names back on the server.
     if (jobId) saver.updatePending(jobId, rename);
   };
@@ -351,6 +399,19 @@ export default function useTranscript(jobId: string | null, setError: SetError) 
 
     const targetSegments = history[history.length - 1];
     setHistory((prev) => prev.slice(0, -1));
+    setUndone((prev) => [...prev, transcript.segments ?? []]);
+    setTranscriptWithColors({ ...transcript, segments: targetSegments });
+    setError(null);
+    saver.queueSave(jobId, targetSegments);
+  };
+
+  // Step forward again through what was undone.
+  const handleRedo = () => {
+    if (!transcript || !jobId || undone.length === 0) return;
+
+    const targetSegments = undone[undone.length - 1];
+    setUndone((prev) => prev.slice(0, -1));
+    pushHistory(transcript.segments ?? []);
     setTranscriptWithColors({ ...transcript, segments: targetSegments });
     setError(null);
     saver.queueSave(jobId, targetSegments);
@@ -381,6 +442,11 @@ export default function useTranscript(jobId: string | null, setError: SetError) 
     handleSplitSegment,
     canUndo: history.length > 0,
     handleUndo,
+    canRedo: undone.length > 0,
+    handleRedo,
+    handleReplaceText,
+    handleLoadNewest,
+    handleKeepMine,
     renameSpeakersInHistory,
     saveState: saver.saveState,
     saveError: saver.saveError,
