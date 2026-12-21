@@ -6,6 +6,8 @@ translations, summary), never by the file name the user gave, so one user's
 audio can never be stored under another's name; plus the export files
 recorded for it in the database.
 """
+import asyncio
+import hashlib
 import json
 import logging
 import os
@@ -24,6 +26,10 @@ from utils.asr_audio import (
 from utils.transcript_diff import change_count, revision_note, transcript_changes
 
 logger = logging.getLogger(__name__)
+
+# Held while a transcript is read, checked and written again, so two saves
+# never both start from the same version (one process serves the API).
+transcript_lock = asyncio.Lock()
 
 
 async def read_segments(settings: Settings, job_uuid: str, edited: bool = True) -> list[dict]:
@@ -46,6 +52,20 @@ async def read_segments(settings: Settings, job_uuid: str, edited: bool = True) 
                 return []
             return segments if isinstance(segments, list) else []
     return []
+
+
+def transcript_version(segments: list[dict]) -> str:
+    """What identifies this content of a transcript: it changes with any edit."""
+    return hashlib.sha256(json.dumps(segments).encode()).hexdigest()
+
+
+async def write_segments(settings: Settings, job_uuid: str, segments: list[dict]) -> None:
+    """Write the edited copy whole or not at all (a full disk keeps the earlier one)."""
+    os.makedirs(settings.transcript_edited_dir, exist_ok=True)
+    path = os.path.join(settings.transcript_edited_dir, f"{job_uuid}.json")
+    async with aiofiles.open(f"{path}.tmp", "w", encoding="utf-8") as f:
+        await f.write(json.dumps(segments, indent=4))
+    os.replace(f"{path}.tmp", path)
 
 
 async def revision_of(settings: Settings, job_uuid: str) -> str:

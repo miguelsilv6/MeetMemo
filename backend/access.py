@@ -180,13 +180,16 @@ async def get_owned_job(
     return job
 
 
-def require_transcribed(job: dict) -> None:
+def require_editable(job: dict) -> None:
     """
-    Refuse (409) to change the transcript of an audio being processed: a page
-    left open would save the old one over the transcript being made.
+    Refuse (409) to change the transcript of an audio being processed (a page
+    left open would save the old one over the transcript being made) or marked
+    as concluded (undo the mark to edit it again).
     """
     if job["workflow_state"] != "completed":
         raise HTTPException(status_code=409, detail="The audio is being transcribed again.")
+    if job.get("concluded_at"):
+        raise HTTPException(status_code=409, detail="The transcription is marked as concluded.")
 
 
 async def authorize_path(

@@ -9,6 +9,9 @@ import {
   Languages,
   CheckSquare,
   Undo2,
+  Redo2,
+  Search,
+  Lock,
   Trash2,
   AlertTriangle,
   ChevronLeft,
@@ -31,6 +34,8 @@ import type { DropPlacement } from '../../utils/moveSegment';
 import type { TranslationProgress } from '../../hooks/useTranslation';
 import { etaText } from '../../utils/eta';
 import ConcludedToggle from './ConcludedToggle';
+import FindBar from './FindBar';
+import type { SearchOptions } from '../../utils/textSearch';
 import type {
   LlmTask,
   SelectedFile,
@@ -42,8 +47,6 @@ import type {
 
 type TranscriptDisplayMode = 'list' | 'kanban';
 
-// Pulls in @dnd-kit/core; only fetched once the user actually switches to the
-// Kanban view instead of bloating the initial transcript-view bundle.
 /** Runs something when it is rendered: next to a lazy view, once that one has loaded. */
 function OnMount({ run }: { run: () => void }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- once
@@ -51,6 +54,8 @@ function OnMount({ run }: { run: () => void }) {
   return null;
 }
 
+// Pulls in @dnd-kit/core; only fetched once the user actually switches to the
+// Kanban view instead of bloating the initial transcript-view bundle.
 const TranscriptKanbanView = lazy(() => import('./TranscriptKanbanView'));
 
 interface TranscriptViewProps {
@@ -98,6 +103,21 @@ interface TranscriptViewProps {
   handleToggleTranslation: (segments: TranscriptSegmentType[] | undefined) => void;
   canUndo: boolean;
   handleUndo: () => void;
+  canRedo?: boolean;
+  handleRedo?: () => void;
+  /** Replaces a text in several lines at once. */
+  handleReplaceText?: (
+    indices: number[],
+    query: string,
+    replacement: string,
+    options: SearchOptions
+  ) => void;
+  /** Changed elsewhere meanwhile: show that version, or save this one over it. */
+  handleLoadNewest?: () => void;
+  handleKeepMine?: () => void;
+  /** The transcription is concluded: nothing in it can be changed. */
+  readOnly?: boolean;
+  onConcludedChange?: (jobId: string, concluded: boolean) => void;
   /** Whether the edits are on the server yet (see useTranscriptSaver). */
   saveState?: SaveState;
   saveError?: string | null;
@@ -146,6 +166,13 @@ export default function TranscriptView({
   handleToggleTranslation,
   canUndo,
   handleUndo,
+  canRedo = false,
+  handleRedo = () => {},
+  handleReplaceText,
+  handleLoadNewest,
+  handleKeepMine,
+  readOnly = false,
+  onConcludedChange,
   saveState = 'saved',
   saveError = null,
   retrySaveAt = null,
@@ -161,7 +188,9 @@ export default function TranscriptView({
   const { t, i18n } = useTranslation();
   const [activeSegmentIndex, setActiveSegmentIndex] = useState(-1);
   const [displayMode, setDisplayMode] = useState<TranscriptDisplayMode>('kanban');
-  const [selectMode, setSelectMode] = useState(false);
+  const [selecting, setSelectMode] = useState(false);
+  const selectMode = selecting && !readOnly;
+  const [finding, setFinding] = useState(false);
   const [selectedIndices, setSelectedIndices] = useState<Set<number>>(new Set());
   const [bulkMoveTarget, setBulkMoveTarget] = useState('');
   const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
@@ -280,12 +309,8 @@ export default function TranscriptView({
     audioPlayerRef.current?.toggleSegmentPlayback?.(Number(segment.start), Number(segment.end));
   }, []);
 
-  // Guided review: the lines still to check against the audio, and jumping
-  // to the next/previous one (N / Shift+N) at its first doubtful word.
-  const segments = transcript?.segments;
-  const pendingReviews = useMemo(() => (segments ?? []).filter(needsReview).length, [segments]);
-  const reviewedLines = useMemo(() => (segments ?? []).some((s) => s.reviewed), [segments]);
-  const jumpTo = useCallback(
+  // Shows a line in the middle of the view, with the audio at `time`.
+  const goToLine = useCallback(
     (index: number, time: number, animate = true) => {
       handleSeekToSegment(time);
       setActiveSegmentIndex(index);
@@ -296,11 +321,17 @@ export default function TranscriptView({
     },
     [handleSeekToSegment]
   );
+
+  // Guided review: the lines still to check against the audio, and jumping
+  // to the next/previous one (N / Shift+N) at its first doubtful word.
+  const segments = transcript?.segments;
+  const pendingReviews = useMemo(() => (segments ?? []).filter(needsReview).length, [segments]);
+  const reviewedLines = useMemo(() => (segments ?? []).some((s) => s.reviewed), [segments]);
   // Opened from the search: go to the line found, once the lines are on the page.
   const goToStart = startAt !== undefined && segments && (
     <OnMount
       run={() => {
-        jumpTo(findActiveSegmentIndex(segments, startAt), startAt, false);
+        goToLine(findActiveSegmentIndex(segments, startAt), startAt, false);
         onStarted?.();
       }}
     />
@@ -310,28 +341,52 @@ export default function TranscriptView({
       if (!segments) return;
       const index = nextReviewIndex(segments, activeSegmentIndex, direction);
       if (index === null) return;
-      jumpTo(index, reviewTime(segments[index]));
+      goToLine(index, reviewTime(segments[index]));
     },
-    [segments, activeSegmentIndex, jumpTo]
+    [segments, activeSegmentIndex, goToLine]
   );
-  const reviewKeysRef = useRef({ jumpToReview, markActive: () => {} });
+  const texts = useMemo(
+    () => displayTextByIndex ?? (segments ?? []).map((s) => s.text),
+    [displayTextByIndex, segments]
+  );
+  const reviewKeysRef = useRef({
+    jumpToReview,
+    markActive: () => {},
+    undo: () => {},
+    redo: () => {},
+  });
   useEffect(() => {
     reviewKeysRef.current = {
       jumpToReview,
       markActive: () => {
         const segment = segments?.[activeSegmentIndex];
-        if (segment && needsReview(segment)) handleMarkReviewed?.(activeSegmentIndex);
+        if (!readOnly && segment && needsReview(segment)) handleMarkReviewed?.(activeSegmentIndex);
+      },
+      undo: () => {
+        if (canUndo && !readOnly) handleUndo();
+      },
+      redo: () => {
+        if (canRedo && !readOnly) handleRedo();
       },
     };
   });
   useEffect(() => {
     // Same rules as the player's shortcuts: not while typing or with a dialog open.
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return;
+      if (e.altKey || isTypingTarget(e.target)) return;
       if (document.querySelector('.modal.show')) return;
+      const key = e.key.toLowerCase();
+      if (e.ctrlKey || e.metaKey) {
+        if (key === 'y' || (key === 'z' && e.shiftKey)) reviewKeysRef.current.redo();
+        else if (key === 'z') reviewKeysRef.current.undo();
+        else return;
+        e.preventDefault();
+        return;
+      }
       // By Shift, not by the letter's case, so Caps Lock does not reverse N.
-      if (e.key === 'n' || e.key === 'N') reviewKeysRef.current.jumpToReview(e.shiftKey ? -1 : 1);
-      else if (e.key === 'r' || e.key === 'R') reviewKeysRef.current.markActive();
+      if (key === 'n') reviewKeysRef.current.jumpToReview(e.shiftKey ? -1 : 1);
+      else if (key === 'r') reviewKeysRef.current.markActive();
+      else if (key === 'f') setFinding(true);
       else return;
       e.preventDefault();
     };
@@ -360,7 +415,14 @@ export default function TranscriptView({
                 <SaveStatusBadge saveState={saveState} />
               </h5>
               <div className="d-flex flex-wrap gap-2 align-items-center transcript-toolbar">
-                {jobId && <ConcludedToggle key={jobId} jobId={jobId} />}
+                {jobId && (
+                  <ConcludedToggle
+                    key={jobId}
+                    jobId={jobId}
+                    unsaved={saveState !== 'saved'}
+                    onChange={(concluded) => onConcludedChange?.(jobId, concluded)}
+                  />
+                )}
                 <ButtonGroup>
                   <Button
                     variant={displayMode === 'list' ? 'primary' : 'outline-primary'}
@@ -426,7 +488,12 @@ export default function TranscriptView({
                     )}
                   </Button>
                 )}
-                <Button variant="outline-primary" size="sm" onClick={handleEditSpeakers}>
+                <Button
+                  variant="outline-primary"
+                  size="sm"
+                  onClick={handleEditSpeakers}
+                  disabled={readOnly}
+                >
                   <Users size={16} className="me-1" />
                   {t('transcript.editSpeakers')}
                 </Button>
@@ -461,16 +528,34 @@ export default function TranscriptView({
                   variant="outline-secondary"
                   size="sm"
                   onClick={handleUndo}
-                  disabled={!canUndo}
-                  title={t('transcript.undo')}
+                  disabled={!canUndo || readOnly}
+                  title={`${t('transcript.undo')} (Ctrl+Z)`}
                 >
                   <Undo2 size={16} />
+                </Button>
+                <Button
+                  variant="outline-secondary"
+                  size="sm"
+                  onClick={handleRedo}
+                  disabled={!canRedo || readOnly}
+                  title={`${t('transcript.redo')} (Ctrl+Y)`}
+                >
+                  <Redo2 size={16} />
+                </Button>
+                <Button
+                  variant={finding ? 'primary' : 'outline-secondary'}
+                  size="sm"
+                  onClick={() => setFinding(!finding)}
+                  disabled={!transcript?.segments?.length}
+                  title={`${t('transcript.find')} (F)`}
+                >
+                  <Search size={16} />
                 </Button>
                 <Button
                   variant={selectMode ? 'primary' : 'outline-secondary'}
                   size="sm"
                   onClick={toggleSelectMode}
-                  disabled={!transcript?.segments?.length}
+                  disabled={!transcript?.segments?.length || readOnly}
                   title={t('transcript.selectSegments')}
                 >
                   <CheckSquare size={16} />
@@ -482,7 +567,25 @@ export default function TranscriptView({
               saveError={saveError}
               retryAt={retrySaveAt}
               onRetry={retrySave}
+              onLoadNewest={handleLoadNewest}
+              onKeepMine={handleKeepMine}
             />
+            {readOnly && (
+              <div className="small text-muted px-3 py-2 border-bottom" role="status">
+                <Lock size={14} className="me-1" aria-hidden="true" />
+                {t('transcript.readOnly')}
+              </div>
+            )}
+            {finding && (
+              <FindBar
+                texts={texts}
+                onGoTo={(index) => {
+                  if (segments?.[index]) goToLine(index, Number(segments[index].start));
+                }}
+                onReplace={readOnly || displayTextByIndex ? undefined : handleReplaceText}
+                onClose={() => setFinding(false)}
+              />
+            )}
             {showTranslation && translationEngine && (
               <div
                 className="translation-engine-note small text-muted px-3 py-2 border-bottom"
@@ -565,10 +668,11 @@ export default function TranscriptView({
                       selectMode={selectMode}
                       selectedIndices={selectedIndices}
                       onToggleSelect={handleToggleSelect}
-                      editingIndex={editingIndex}
+                      editingIndex={readOnly ? null : editingIndex}
                       onEditingIndexChange={handleEditingIndexChange}
                       onPlaySegment={handlePlaySegment}
                       onMarkReviewed={handleMarkReviewed}
+                      readOnly={readOnly}
                     />
                     {goToStart}
                   </Suspense>
@@ -590,10 +694,19 @@ export default function TranscriptView({
                         selectMode={selectMode}
                         isSelected={selectedIndices.has(index)}
                         onToggleSelect={handleToggleSelect}
-                        editingIndex={editingIndex}
+                        editingIndex={readOnly ? null : editingIndex}
                         onEditingIndexChange={handleEditingIndexChange}
                         onPlaySegment={handlePlaySegment}
                         onMarkReviewed={handleMarkReviewed}
+                        readOnly={readOnly}
+                        speakers={speakers}
+                        onChangeSpeaker={handleMoveSegmentSpeaker}
+                        onMergeIntoPrevious={
+                          handleMergeSegmentInto &&
+                          transcript.segments?.[index - 1]?.speaker === segment.speaker
+                            ? (i) => handleMergeSegmentInto(i, i - 1)
+                            : undefined
+                        }
                       />
                     ))}
                     {goToStart}

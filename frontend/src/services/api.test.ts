@@ -130,3 +130,48 @@ describe('startTranscription', () => {
     );
   });
 });
+
+describe('updateTranscript versions', () => {
+  const line = (text: string) => [{ speaker: 'A', start: 0, end: 1.5, text }];
+  const loaded = (text: string, version: string) =>
+    jsonResponse({ full_transcript: JSON.stringify(line(text)), version });
+  const sent = (call: number) => JSON.parse(fetchMock.mock.calls[call][1].body);
+
+  it('saves on the version it was opened or last saved with', async () => {
+    fetchMock.mockResolvedValueOnce(loaded('a', 'v1'));
+    await api.getTranscript('j1');
+    fetchMock.mockResolvedValueOnce(jsonResponse({ version: 'v2' }));
+    await api.updateTranscript('j1', line('b'));
+    expect(sent(1).base_version).toBe('v1');
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, false, 412));
+    await expect(api.updateTranscript('j1', line('c'))).rejects.toMatchObject({ status: 412 });
+    expect(sent(2).base_version).toBe('v2');
+    api.overwriteTranscript('j1');
+    fetchMock.mockResolvedValueOnce(jsonResponse({ version: 'v3' }));
+    await api.updateTranscript('j1', line('c'));
+    expect(sent(3).base_version).toBeUndefined();
+  });
+
+  it('does not take its own save, whose answer was lost, for a conflict', async () => {
+    fetchMock.mockResolvedValueOnce(loaded('a', 'v1'));
+    await api.getTranscript('j2');
+    fetchMock.mockRejectedValueOnce(new Error('connection lost'));
+    await expect(api.updateTranscript('j2', line('b'))).rejects.toThrow();
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({}, false, 412))
+      .mockResolvedValueOnce(loaded('b', 'v2'))
+      .mockResolvedValueOnce(jsonResponse({ version: 'v3' }));
+    await api.updateTranscript('j2', line('c'));
+    expect(sent(4)).toEqual({ transcript: line('c'), base_version: 'v2' });
+  });
+
+  it('finds the conflict after a rename made on a transcript changed elsewhere', async () => {
+    fetchMock.mockResolvedValueOnce(loaded('a', 'v1'));
+    await api.getTranscript('j3');
+    fetchMock.mockResolvedValueOnce(jsonResponse({ previous_version: 'other', version: 'v9' }));
+    await api.updateSpeakers('j3', { A: 'Ana' });
+    fetchMock.mockResolvedValueOnce(jsonResponse({ version: 'x' }));
+    await api.updateTranscript('j3', line('b'));
+    expect(sent(2).base_version).toBe('v1');
+  });
+});
