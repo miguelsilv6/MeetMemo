@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@govtechsg/sgds-react';
 import { CheckCircle2, Circle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +11,17 @@ interface Concluded {
 }
 
 /** Marks the transcription as concluded; pressed again, undoes it. */
-export default function ConcludedToggle({ jobId }: { jobId: string }) {
+export default function ConcludedToggle({
+  jobId,
+  onChange,
+  unsaved = false,
+}: {
+  jobId: string;
+  /** Hears whether it is concluded: once known, and when that changes. */
+  onChange?: (concluded: boolean) => void;
+  /** Edits are not on the server yet: it is not concluded without them. */
+  unsaved?: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const [concluded, setConcluded] = useState<Concluded | null | undefined>(undefined);
   const [saving, setSaving] = useState(false);
@@ -33,6 +43,14 @@ export default function ConcludedToggle({ jobId }: { jobId: string }) {
       cancelled = true;
     };
   }, [jobId]);
+
+  const onChangeRef = useRef(onChange);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
+  useEffect(() => {
+    if (concluded !== undefined) onChangeRef.current?.(!!concluded);
+  }, [concluded]);
 
   if (concluded === undefined) return null;
 
@@ -63,7 +81,7 @@ export default function ConcludedToggle({ jobId }: { jobId: string }) {
       variant={concluded ? 'success' : 'outline-success'}
       size="sm"
       onClick={toggle}
-      disabled={saving}
+      disabled={saving || (unsaved && !concluded)}
       aria-pressed={!!concluded}
       title={title}
       data-testid="concluded-toggle"

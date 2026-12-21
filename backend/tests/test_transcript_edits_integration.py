@@ -150,10 +150,34 @@ def test_transcript_edit_history_against_real_postgres(monkeypatch, tmp_path):
         from_original = client.get(f"{base}/changes", headers=ana).json()
         assert from_original["change_count"] == 2
 
+        # --- A save made on an older version is refused, unless it changes nothing -----
+        opened = client.get(base, headers=ana).json()
+        now = json.loads(opened["full_transcript"])
+        assert renamed.json()["version"] == opened["version"]
+        mine, theirs = [dict(now[0], text="A"), now[1]], [now[0], dict(now[1], text="B")]
+        saved = client.patch(base, headers=ana, json={
+            "transcript": theirs, "base_version": opened["version"]})
+        assert saved.status_code == 200
+        stale = {"transcript": mine, "base_version": opened["version"]}
+        assert client.patch(base, headers=ana, json=stale).status_code == 412
+        assert json.loads(client.get(base, headers=ana).json()["full_transcript"]) == theirs
+        again = client.patch(base, headers=ana, json={
+            "transcript": theirs, "base_version": opened["version"]})
+        assert again.status_code == 200 and again.json()["version"] == saved.json()["version"]
+        back = client.patch(base, headers=ana, json={
+            "transcript": now, "base_version": saved.json()["version"]})
+        assert back.status_code == 200
+
+        # --- A concluded transcription is not edited until the mark is undone --------
+        from repositories.job_repository import JobRepository
+        run(JobRepository().set_concluded(job, "ana"))
+        assert client.patch(base, headers=ana, json={"transcript": now}).status_code == 409
+        run(JobRepository().set_concluded(job, None))
+
         # --- Others see nothing; the administrator sees all --------------------------
         assert client.get(f"{base}/edits", headers=bruno).status_code == 404
         assert client.get(f"{base}/changes", headers=bruno).status_code == 404
-        assert len(client.get(f"{base}/edits", headers=admin).json()) == 2
+        assert len(client.get(f"{base}/edits", headers=admin).json()) == 4
 
         # --- History rows cannot be altered --------------------------------------------
         async def tamper():

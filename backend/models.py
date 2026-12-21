@@ -20,6 +20,8 @@ MAX_TRANSCRIPT_SEGMENTS = 20_000
 class TranscriptUpdateRequest(BaseModel):
     """Model for updating transcript content."""
     transcript: list[dict] = Field(max_length=MAX_TRANSCRIPT_SEGMENTS)
+    # The version the changes were made on (None: replace whatever is there).
+    base_version: Optional[str] = None
 
 
 # Longest recording a cue point can point into (48 h): any real call fits.
@@ -215,6 +217,8 @@ class TranscriptResponse(BaseModel):
     file_name: str
     status_code: int
     is_edited: bool
+    # Sent back when saving, to notice changes made meanwhile elsewhere.
+    version: Optional[str] = None
     language: Optional[str] = None
     language_probability: Optional[float] = None
     # How the language was found: candidates, per-window results and flags
@@ -273,6 +277,8 @@ class SpeakerUpdateResponse(BaseModel):
     status: str
     message: str
     transcript: list[dict]
+    previous_version: str
+    version: str
 
 
 class JobListResponse(BaseModel):

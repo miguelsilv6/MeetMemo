@@ -3,7 +3,6 @@ Transcripts router for transcript operations.
 
 This router handles getting and updating transcript content.
 """
-import json
 import logging
 import os
 from typing import Optional
@@ -13,8 +12,8 @@ from access import (
     Principal,
     authorize_path,
     get_principal,
+    require_editable,
     require_request_header,
-    require_transcribed,
 )
 from config import Settings, get_settings
 from dependencies import (
@@ -29,7 +28,13 @@ from repositories.job_repository import JobRepository
 from repositories.llm_task_repository import LlmTaskRepository
 from repositories.transcript_edit_repository import TranscriptEditRepository
 from security import sanitize_log_data
-from services.job_files import read_segments, translation_files
+from services.job_files import (
+    read_segments,
+    transcript_lock,
+    transcript_version,
+    translation_files,
+    write_segments,
+)
 from services.llm_tasks import (
     TRANSLATION_TARGET,
     TranscriptMissingError,
@@ -98,6 +103,7 @@ async def get_transcript(
                 file_name=file_name,
                 status_code=200,
                 is_edited=True,
+                version=transcript_version(await read_segments(settings, uuid)),
                 language=language,
                 language_probability=language_probability,
                 language_detection=language_detection,
@@ -118,6 +124,7 @@ async def get_transcript(
                 file_name=file_name,
                 status_code=200,
                 is_edited=False,
+                version=transcript_version(await read_segments(settings, uuid)),
                 language=language,
                 language_probability=language_probability,
                 language_detection=language_detection,
@@ -147,36 +154,34 @@ async def update_transcript(
 ):
     """Update transcript content (creates edited version), recording what changed."""
     try:
-        job = await job_repo.get(uuid)
-        if not job:
-            raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
-        require_transcribed(job)
+        async with transcript_lock:
+            job = await job_repo.get(uuid)
+            if not job:
+                raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
+            require_editable(job)
 
-        base_name = uuid
-        # Recorded before the file is written: a save that fails to be recorded
-        # is refused, so no change is ever missing from the history.
-        # shortcut: two saves at the same instant may each be diffed against the
-        # same earlier version; fine for one reviewer per audio.
-        before = await read_segments(settings, uuid)
-        await edits.record(uuid, "edit", principal.username, before, request.transcript)
-
-        # Save to edited directory
-        os.makedirs(settings.transcript_edited_dir, exist_ok=True)
-        edited_path = os.path.join(settings.transcript_edited_dir, f"{base_name}.json")
-
-        transcript_json = json.dumps(request.transcript, indent=4)
-        async with aiofiles.open(edited_path, "w", encoding="utf-8") as f:
-            await f.write(transcript_json)
+            before = await read_segments(settings, uuid)
+            current, version = transcript_version(before), transcript_version(request.transcript)
+            # The same text saved twice is fine: the first answer may have been lost.
+            if request.base_version not in (None, current) and version != current:
+                raise HTTPException(
+                    status_code=412, detail="The transcript was changed elsewhere meanwhile."
+                )
+            # Recorded before the file is written: a save that fails to be recorded
+            # is refused, so no change is ever missing from the history.
+            await edits.record(uuid, "edit", principal.username, before, request.transcript)
+            await write_segments(settings, uuid, request.transcript)
 
         # Invalidate cached summary and any cached translations (both are now stale)
         await summary_service.delete_summary(uuid)
-        _invalidate_translation_cache(base_name, settings.translation_dir)
+        _invalidate_translation_cache(uuid, settings.translation_dir)
         logger.info("Transcript updated for job %s, summary/translation cache invalidated", uuid)
 
         return {
             "uuid": uuid,
             "status": "success",
-            "message": "Transcript updated successfully"
+            "message": "Transcript updated successfully",
+            "version": version,
         }
 
     except HTTPException:

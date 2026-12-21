@@ -126,6 +126,11 @@ function App() {
     handleSplitSegment,
     canUndo,
     handleUndo,
+    canRedo,
+    handleRedo,
+    handleReplaceText,
+    handleLoadNewest,
+    handleKeepMine,
     renameSpeakersInHistory,
     saveState,
     saveError,
@@ -133,6 +138,10 @@ function App() {
     retrySave,
     flushSaves,
   } = useTranscript(jobId, setError);
+
+  // The open audio's transcription is concluded: read-only until that is undone.
+  const [concludedJobId, setConcludedJobId] = useState<string | null>(null);
+  const readOnly = !!jobId && concludedJobId === jobId;
 
   // Transcript translation (Portuguese)
   const {
@@ -242,7 +251,7 @@ function App() {
   // A new AI summary uses the speakers' names: while any is still a
   // SPEAKER_xx label, ask for them first (the user may go on without).
   const handleGenerateSummaryWithNames = () => {
-    if (!summary?.summary && hasDefaultSpeakerNames(transcript?.segments)) {
+    if (!readOnly && !summary?.summary && hasDefaultSpeakerNames(transcript?.segments)) {
       askSpeakerNamesBefore(generateSummaryOfSavedEdits);
       return;
     }
@@ -266,6 +275,20 @@ function App() {
     await handleLoadJob(job);
     await generateSummaryFor(job.uuid);
   };
+
+  // The tab's title tells how the processing goes while the user is elsewhere,
+  // and that it is done until they are back.
+  useEffect(() => {
+    if (currentStep === 'processing') document.title = `${processingProgress}% · MeetMemo`;
+    else if (document.hidden && currentStep === 'transcript' && document.title.includes('%')) {
+      document.title = `✓ ${t('processing.doneTitle')} · MeetMemo`;
+    } else document.title = 'MeetMemo';
+    const reset = () => {
+      if (!document.hidden && currentStep !== 'processing') document.title = 'MeetMemo';
+    };
+    document.addEventListener('visibilitychange', reset);
+    return () => document.removeEventListener('visibilitychange', reset);
+  }, [currentStep, processingProgress, t]);
 
   // Start new meeting handler
   const handleStartNewMeeting = () => {
@@ -560,6 +583,13 @@ function App() {
                 handleToggleTranslation={handleToggleTranslation}
                 canUndo={canUndo}
                 handleUndo={handleUndo}
+                canRedo={canRedo}
+                handleRedo={handleRedo}
+                handleReplaceText={handleReplaceText}
+                handleLoadNewest={handleLoadNewest}
+                handleKeepMine={handleKeepMine}
+                readOnly={readOnly}
+                onConcludedChange={(uuid, concluded) => setConcludedJobId(concluded ? uuid : null)}
                 saveState={saveState}
                 saveError={saveError}
                 retrySaveAt={retrySaveAt}
