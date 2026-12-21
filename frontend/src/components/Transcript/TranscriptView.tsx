@@ -44,6 +44,13 @@ type TranscriptDisplayMode = 'list' | 'kanban';
 
 // Pulls in @dnd-kit/core; only fetched once the user actually switches to the
 // Kanban view instead of bloating the initial transcript-view bundle.
+/** Runs something when it is rendered: next to a lazy view, once that one has loaded. */
+function OnMount({ run }: { run: () => void }) {
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once
+  useEffect(run, []);
+  return null;
+}
+
 const TranscriptKanbanView = lazy(() => import('./TranscriptKanbanView'));
 
 interface TranscriptViewProps {
@@ -104,6 +111,9 @@ interface TranscriptViewProps {
   handleReprocess?: () => Promise<void>;
   /** The administrator: can keep an audio outside a project until a later date. */
   privileged?: boolean;
+  /** Go to the line at this time (seconds) on opening; `onStarted` says it was done. */
+  startAt?: number;
+  onStarted?: () => void;
   /** After the audio's file name was changed. */
   onFileRenamed?: (name: string) => void;
 }
@@ -141,6 +151,8 @@ export default function TranscriptView({
   retrySaveAt = null,
   retrySave = () => {},
   privileged = false,
+  startAt,
+  onStarted,
   onFileRenamed,
   handleRetranscribe,
   retranscribeLanguage = null,
@@ -273,19 +285,34 @@ export default function TranscriptView({
   const segments = transcript?.segments;
   const pendingReviews = useMemo(() => (segments ?? []).filter(needsReview).length, [segments]);
   const reviewedLines = useMemo(() => (segments ?? []).some((s) => s.reviewed), [segments]);
+  const jumpTo = useCallback(
+    (index: number, time: number, animate = true) => {
+      handleSeekToSegment(time);
+      setActiveSegmentIndex(index);
+      const reduce = !animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      document
+        .querySelector(`[data-segment-index="${index}"]`)
+        ?.scrollIntoView?.({ block: 'center', behavior: reduce ? 'instant' : 'smooth' });
+    },
+    [handleSeekToSegment]
+  );
+  // Opened from the search: go to the line found, once the lines are on the page.
+  const goToStart = startAt !== undefined && segments && (
+    <OnMount
+      run={() => {
+        jumpTo(findActiveSegmentIndex(segments, startAt), startAt, false);
+        onStarted?.();
+      }}
+    />
+  );
   const jumpToReview = useCallback(
     (direction: 1 | -1) => {
       if (!segments) return;
       const index = nextReviewIndex(segments, activeSegmentIndex, direction);
       if (index === null) return;
-      handleSeekToSegment(reviewTime(segments[index]));
-      setActiveSegmentIndex(index);
-      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      document
-        .querySelector(`[data-segment-index="${index}"]`)
-        ?.scrollIntoView?.({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+      jumpTo(index, reviewTime(segments[index]));
     },
-    [segments, activeSegmentIndex, handleSeekToSegment]
+    [segments, activeSegmentIndex, jumpTo]
   );
   const reviewKeysRef = useRef({ jumpToReview, markActive: () => {} });
   useEffect(() => {
@@ -543,6 +570,7 @@ export default function TranscriptView({
                       onPlaySegment={handlePlaySegment}
                       onMarkReviewed={handleMarkReviewed}
                     />
+                    {goToStart}
                   </Suspense>
                 ) : (
                   <div className="transcript-content">
@@ -568,6 +596,7 @@ export default function TranscriptView({
                         onMarkReviewed={handleMarkReviewed}
                       />
                     ))}
+                    {goToStart}
                   </div>
                 )
               ) : (

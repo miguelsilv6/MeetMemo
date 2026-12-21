@@ -4,7 +4,7 @@ import { useTranslation as useI18n } from 'react-i18next';
 import { Alert, Button, Card, Container, Modal } from '@govtechsg/sgds-react';
 import { ArrowLeft, Shield } from 'lucide-react';
 import type { ProjectAudio, ProjectDetail } from './types/projects';
-import type { RecentJob, WorkflowStep } from './types/api';
+import type { RecentJob, SearchResult, WorkflowStep } from './types/api';
 import type { Me } from './types/auth';
 
 // Custom Hooks
@@ -72,6 +72,8 @@ function App() {
     uuid: string;
     name: string;
   } | null>(null);
+  // The line a transcript is opened at, from the search.
+  const [startAt, setStartAt] = useState<{ uuid: string; time: number } | null>(null);
   const route = useHashRoute();
   const session = useSession();
   const me = session.state.status === 'signedIn' ? session.state.me : null;
@@ -332,6 +334,15 @@ function App() {
     if (summary) await generateSummaryFor(audio.uuid);
   };
 
+  // Open an audio found by its text, at the line chosen.
+  const handleOpenFound = async (result: SearchResult, time?: number) => {
+    if (result.project_uuid) {
+      setOpenedFromProject({ uuid: result.project_uuid, name: result.project_name ?? '' });
+    }
+    setStartAt(time === undefined ? null : { uuid: result.uuid, time });
+    await handleLoadJob({ uuid: result.uuid, filename: result.file_name, status_code: 200 });
+  };
+
   const handleLogout = async () => {
     handleStartNewMeeting();
     await session.signOut();
@@ -511,6 +522,7 @@ function App() {
                 handleLoadJob={handleLoadJob}
                 handleDeleteJob={handleDeleteJob}
                 handleViewSummary={handleViewRecentSummary}
+                onOpenFound={handleOpenFound}
                 selectedLanguage={selectedLanguage}
                 onLanguageChange={setSelectedLanguage}
                 selectedSpeakers={selectedSpeakers}
@@ -568,6 +580,8 @@ function App() {
                 retranscribeLanguage={selectedLanguage}
                 handleReprocess={privileged ? handleReprocess : undefined}
                 privileged={privileged}
+                startAt={startAt?.uuid === jobId ? startAt?.time : undefined}
+                onStarted={() => setStartAt(null)}
               />
             )}
 

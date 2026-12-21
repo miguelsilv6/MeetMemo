@@ -54,7 +54,7 @@ describe('ProcessingInfoModal', () => {
     expect(await within(body).findByText('large-v3')).toBeInTheDocument();
     expect(api.getJobProcessing).toHaveBeenCalledWith('job1');
     expect(within(body).getByText('nvidia/Nemotron-3-Diarization')).toBeInTheDocument();
-    expect(within(body).getByText('Portuguese (93% de confiança)')).toBeInTheDocument();
+    expect(within(body).getByText('Português (93% de confiança)')).toBeInTheDocument();
     expect(within(body).getByText('Mono (ou canais misturados)')).toBeInTheDocument();
     expect(within(body).getByText('2:05')).toBeInTheDocument();
     // The settings, with the admin panel's labels.
@@ -84,7 +84,7 @@ describe('ProcessingInfoModal', () => {
       await screen.findByText('Canais (um interlocutor por canal, sem modelo de diarização)')
     ).toBeInTheDocument();
     expect(screen.getByText('Estéreo, transcrito por canal')).toBeInTheDocument();
-    expect(screen.getByText('English (indicado, não detetado)')).toBeInTheDocument();
+    expect(screen.getByText('Inglês (indicado, não detetado)')).toBeInTheDocument();
     const given = screen.getByText('Interlocutores indicados').closest('tr') as HTMLElement;
     expect(within(given).getByText('Automático')).toBeInTheDocument(); // none given
   });

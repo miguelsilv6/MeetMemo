@@ -18,6 +18,7 @@ from api.v1 import (
     jobs,
     notes,
     projects,
+    search,
     speakers,
     summaries,
     system,
@@ -56,6 +57,11 @@ api_router.include_router(
 api_router.include_router(
     projects.router,
     tags=["projects"]
+)
+
+api_router.include_router(
+    search.router,
+    tags=["search"]
 )
 
 api_router.include_router(

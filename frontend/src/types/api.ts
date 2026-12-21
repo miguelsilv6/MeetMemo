@@ -376,3 +376,20 @@ export interface TranscriptChanges {
   change_count: number;
   changes: TranscriptChange[];
 }
+
+/** An audio whose name or transcript has the text searched for. */
+export interface SearchResult {
+  uuid: string;
+  file_name: string;
+  project_uuid: string | null;
+  project_name: string | null;
+  /** How many lines have it; `lines` are the first ones. */
+  line_count: number;
+  lines: { start: number; speaker: string; text: string }[];
+}
+
+export interface SearchResponse {
+  results: SearchResult[];
+  /** There are more audios than those listed. */
+  more: boolean;
+}

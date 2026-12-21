@@ -130,7 +130,7 @@ describe('RecentJobsList', () => {
       `Importado em: ${formatDateTime('2024-01-01T10:00:00Z', 'pt')}`
     );
     const language = within(row('standup.mp3')).getByTestId('job-language');
-    expect(language).toHaveTextContent('English');
+    expect(language).toHaveTextContent('Inglês');
     expect(within(language).getByText('42%')).toHaveClass('bg-danger');
     // Still processing: nothing detected to show yet.
     expect(within(row('retro.wav')).getByTestId('job-language')).toHaveTextContent('—');

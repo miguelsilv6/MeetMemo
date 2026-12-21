@@ -24,6 +24,7 @@ import type {
   TranslateResponse,
   UploadResponse,
   WaveformResponse,
+  SearchResponse,
 } from '../types/api';
 
 const API_BASE_URL = '/api/v1';
@@ -575,6 +576,15 @@ export async function renameJob(uuid: string, fileName: string): Promise<{ new_n
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ file_name: fileName }),
+  });
+}
+
+/** Look for a text in every transcript the user may open. */
+export async function searchTranscripts(query: string): Promise<SearchResponse> {
+  return await apiCall<SearchResponse>('/search', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query }),
   });
 }
 

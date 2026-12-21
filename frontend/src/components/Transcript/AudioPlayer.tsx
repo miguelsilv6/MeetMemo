@@ -306,7 +306,8 @@ export default function AudioPlayer({
   const seekTo = useCallback(
     (time: number) => {
       if (audioRef.current) {
-        audioRef.current.currentTime = Math.max(0, Math.min(time, duration));
+        // Before the length is known, the browser starts there once it is.
+        audioRef.current.currentTime = Math.max(0, duration ? Math.min(time, duration) : time);
       }
     },
     [duration]

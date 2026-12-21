@@ -21,8 +21,8 @@ function renderCard(overrides: Partial<Parameters<typeof FileUploadCard>[0]> = {
 describe('FileUploadCard', () => {
   it('renders the language selector with an auto-detect default', () => {
     renderCard();
-    expect(screen.getByText('Auto-detect')).toBeInTheDocument();
-    expect(screen.getByText('English')).toBeInTheDocument();
+    expect(screen.getByText('Deteção automática')).toBeInTheDocument();
+    expect(screen.getByText('Inglês')).toBeInTheDocument();
   });
 
   it('reports a chosen language (and maps the empty option to null)', () => {
