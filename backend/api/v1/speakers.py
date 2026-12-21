@@ -6,7 +6,13 @@ the user; nothing assigns names automatically.
 """
 import logging
 
-from access import Principal, authorize_path, get_principal, require_request_header
+from access import (
+    Principal,
+    authorize_path,
+    get_principal,
+    require_request_header,
+    require_transcribed,
+)
 from config import Settings, get_settings
 from dependencies import (
     get_job_repository,
@@ -43,6 +49,7 @@ async def update_speakers(  # pylint: disable=too-many-arguments,too-many-positi
         job = await job_repo.get(uuid)
         if not job:
             raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
+        require_transcribed(job)
 
         base_name = uuid
 

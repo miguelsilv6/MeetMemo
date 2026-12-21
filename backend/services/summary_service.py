@@ -92,6 +92,12 @@ def _extract_translated_texts(content: str, count: int) -> Optional[list[str]]:
     return None
 
 
+# Put at the end of a summary the model could not finish.
+CUT_OFF_NOTICE = (
+    "> **Resumo incompleto:** o modelo atingiu o limite de resposta antes de terminar."
+)
+
+
 # Reasoning some servers leave inline in the answer; an unclosed block (the
 # answer was cut off mid-thought) runs to the end.
 _THINK_BLOCK = re.compile(r"<think>.*?(?:</think>|$)", re.DOTALL | re.IGNORECASE)
@@ -282,6 +288,9 @@ A gravação é demasiado curta para gerar um resumo detalhado da reunião."""
                 raise HTTPException(
                     status_code=502, detail=f"Could not generate the summary: {reason}."
                 )
+            if finish_reason == "length":
+                logger.warning("Summary cut off at the model's output limit")
+                summary = f"{summary}\n\n{CUT_OFF_NOTICE}"
             return summary
 
         except httpx.HTTPError as e:

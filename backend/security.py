@@ -88,22 +88,17 @@ def validate_uuid_format(uuid: str) -> str:
         ) from exc
 
 
-def sanitize_log_data(data: str, max_length: int = 100) -> str:
+def sanitize_log_data(data: str) -> str:
     """
-    Sanitize data for logging to prevent exposing sensitive information.
+    What logs may say about sensitive data (a transcript): its size, never its content.
 
     Args:
         data: The data to sanitize
-        max_length: Maximum length to include in logs
 
     Returns:
         Sanitized string safe for logging
     """
     if not data:
         return "[empty]"
-
-    # Truncate long data
-    if len(data) > max_length:
-        return f"[{len(data)} chars, truncated: {data[:max_length]}...]"
 
     return f"[{len(data)} chars]"

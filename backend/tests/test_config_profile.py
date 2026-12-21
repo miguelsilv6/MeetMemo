@@ -12,6 +12,7 @@ Note: the detection helpers are patched on the ``config`` namespace
 name up in its own module -- patch it where it is used.
 """
 import os
+from datetime import datetime, timezone
 from unittest import mock
 
 import pytest
@@ -102,3 +103,16 @@ def test_system_info_warns_on_community1_low_vram(monkeypatch):
     info = s.system_info()
     assert info["resolved_profile"] == "high"
     assert any("community-1" in w for w in info["warnings"])
+
+
+def test_export_dates_follow_portuguese_time_unless_an_offset_is_set(monkeypatch):
+    monkeypatch.setattr("config.detect_vram_gb", lambda: None)
+
+    def hours(when, **env):
+        return when.astimezone(_make_settings(**env).timezone).utcoffset().total_seconds() / 3600
+
+    winter = datetime(2026, 1, 15, tzinfo=timezone.utc)
+    summer = datetime(2026, 7, 15, tzinfo=timezone.utc)
+    assert (hours(winter), hours(summer)) == (0, 1)
+    assert hours(summer, TIMEZONE_OFFSET="-5") == -5
+    assert hours(summer, TIMEZONE_OFFSET="") == 1

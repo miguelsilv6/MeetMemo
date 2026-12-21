@@ -187,7 +187,7 @@ POSTGRES_PASSWORD=...           # e.g. openssl rand -hex 24
 ADMIN_PASSWORD=...              # 12+ characters; used on the first start only
 
 # Optional
-TIMEZONE_OFFSET=+0              # Your timezone
+# TOKENS_TIMEZONE=Europe/Lisbon # Time zone of export dates and of the daily quota
 
 # The LLM (local Ollama or one at another IP) and its model are chosen in the
 # admin panel, LLM tab. These are only optional defaults:

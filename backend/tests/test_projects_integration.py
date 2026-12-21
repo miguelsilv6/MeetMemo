@@ -13,6 +13,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
+from uuid import uuid4
 
 import pytest
 
@@ -260,6 +261,17 @@ def test_projects_against_real_postgres(monkeypatch, tmp_path):
         assert run(repo.requeue_interrupted()) == 1
         assert run(database.get_job(second))["workflow_state"] == "transcribed"
         run(database.update_workflow_state(second, "completed", 100))
+
+        # A single audio is put back too; one that failed can be uploaded again.
+        single = str(uuid4())
+        run(database.add_job(single, "s.wav", 200, "h-single", user_uuid=owner["uuid"]))
+        run(database.update_workflow_state(single, "transcribing", 40))
+        assert run(repo.requeue_interrupted()) == 1
+        assert run(database.get_job(single))["workflow_state"] == "uploaded"
+        assert run(database.get_job_by_hash("h-single", owner["uuid"]))
+        run(database.update_workflow_state(single, "error", 0))
+        assert run(database.get_job_by_hash("h-single", owner["uuid"])) is None
+        run(database.delete_job(single))
 
         # --- Controls sort the audios into sub-groups -------------------------------
         assert client.get(f"/api/v1/projects/{pid}").json()["controls"] == []

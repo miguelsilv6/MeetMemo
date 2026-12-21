@@ -2,6 +2,8 @@
 # pkg_resources (removed in 82), in case a package in the base image imports it.
 setuptools>=78.1.1,<82
 numpy>=2.0
+# Time zones for the export dates: the base images may not ship them.
+tzdata
 faster-whisper==1.1.0
 # faster-whisper calls av.open(metadata_errors=...), which PyAV 19 removed.
 av>=11,<19

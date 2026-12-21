@@ -28,7 +28,7 @@ from services.imei import summary_with_imeis
 from services.job_files import revision_of
 from services.summary_service import SummaryService
 from utils.file_utils import get_transcript_path
-from utils.formatters import format_transcript_for_llm
+from utils.formatters import attachment_header, format_transcript_for_llm
 
 logger = logging.getLogger(__name__)
 
@@ -303,6 +303,5 @@ async def download_export(
     return FileResponse(
         path=file_path,
         media_type=media_type,
-        filename=filename,
-        headers={"Content-Disposition": f"attachment; filename={filename}"}
+        headers={"Content-Disposition": attachment_header(filename)}
     )

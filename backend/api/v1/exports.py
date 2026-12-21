@@ -26,7 +26,7 @@ from services.export_service import ExportService
 from services.imei import summary_with_imeis
 from services.job_files import revision_of
 from services.summary_service import SummaryService
-from utils.formatters import format_transcript_for_llm
+from utils.formatters import attachment_header, format_transcript_for_llm
 
 logger = logging.getLogger(__name__)
 
@@ -164,7 +164,7 @@ async def export_markdown(  # pylint: disable=too-many-arguments,too-many-positi
         return StreamingResponse(
             markdown_buffer,
             media_type="text/markdown",
-            headers={"Content-Disposition": f"attachment; filename={filename}"}
+            headers={"Content-Disposition": attachment_header(filename)}
         )
 
     except HTTPException:
@@ -235,7 +235,7 @@ async def export_transcript_docx(  # pylint: disable=too-many-arguments,too-many
                 "application/vnd.openxmlformats-officedocument"
                 ".wordprocessingml.document"
             ),
-            headers={"Content-Disposition": f"attachment; filename={filename}"}
+            headers={"Content-Disposition": attachment_header(filename)}
         )
 
     except HTTPException:
@@ -300,7 +300,7 @@ async def export_transcript_markdown(  # pylint: disable=too-many-arguments,too-
         return StreamingResponse(
             markdown_buffer,
             media_type="text/markdown",
-            headers={"Content-Disposition": f"attachment; filename={filename}"}
+            headers={"Content-Disposition": attachment_header(filename)}
         )
 
     except HTTPException:

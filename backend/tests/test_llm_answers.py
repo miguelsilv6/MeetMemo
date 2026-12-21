@@ -196,3 +196,10 @@ def test_llm_timeout_zero_means_no_limit():
     settings.llm_timeout = 0
     asyncio.run(SummaryService(client, settings).summarize(TRANSCRIPT))
     assert client.timeouts == [60.0, None]
+
+
+def test_a_summary_cut_off_at_the_output_limit_says_so():
+    client = _Client("# Resumo\n- ponto", finish_reason="length")
+    summary = asyncio.run(SummaryService(client, _settings()).summarize(TRANSCRIPT))
+    assert summary.startswith("# Resumo")
+    assert "Resumo incompleto" in summary

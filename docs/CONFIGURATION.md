@@ -32,7 +32,7 @@ cp example.env .env
 | `WHISPER_MODEL_NAME` | Whisper model for transcription | `turbo` |
 | `COMPUTE_TYPE` | Inference precision (float16/int8) | `float16` |
 | `WHISPER_CPU_THREADS` | CPU threads for transcription on CPU; `0` uses every CPU available to the container (faster-whisper alone would use 4) | `0` |
-| `TIMEZONE_OFFSET` | Timezone offset from UTC (hours) | `+8` |
+| `TIMEZONE_OFFSET` | Fixed UTC offset (hours) of export dates | unset: `TOKENS_TIMEZONE` |
 | `NVIDIA_VISIBLE_DEVICES` | GPU selection (`all`, `0`, `0,1`) | `all` |
 | `HTTP_PORT` | External HTTP port for nginx | `80` |
 | `HTTPS_PORT` | External HTTPS port for nginx | `443` |
@@ -163,15 +163,11 @@ meetmemo-backend:
 
 ## Timezone Configuration
 
-Set your local timezone offset:
+Dates in exported files use `TOKENS_TIMEZONE` (default `Europe/Lisbon`), summer time included. To use a fixed offset instead:
 
 ```bash
-TIMEZONE_OFFSET=+8     # GMT+8 (Asia/Singapore, Beijing)
-TIMEZONE_OFFSET=-5     # GMT-5 (US Eastern)
-TIMEZONE_OFFSET=0      # GMT (UTC)
+TIMEZONE_OFFSET=-5     # GMT-5 (hours from UTC)
 ```
-
-This affects timestamps in generated files and logs.
 
 ## LLM Configuration
 

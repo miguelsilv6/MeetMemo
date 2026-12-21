@@ -149,6 +149,7 @@ def test_background_llm_tasks_against_real_postgres(monkeypatch, tmp_path):
             job_uuid = str(uuid_lib.uuid4())
             run(database.add_job(job_uuid, file_name, 200, f"h-{job_uuid}",
                                  user_uuid=users["ana"]))
+            run(database.update_workflow_state(job_uuid, "completed", 100))
             Path(settings.transcript_dir, f"{job_uuid}.json").write_text(
                 json.dumps(SEGMENTS), encoding="utf-8"
             )

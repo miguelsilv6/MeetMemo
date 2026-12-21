@@ -4,10 +4,11 @@ Centralized configuration management using Pydantic Settings.
 This module provides type-safe configuration loading from environment variables
 with validation, defaults, and computed properties.
 """
-from datetime import timedelta, timezone
+from datetime import timedelta, timezone, tzinfo
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from zoneinfo import ZoneInfo
 
 from hardware import (
     PROFILE_MANAGED_FIELDS,
@@ -112,7 +113,8 @@ class Settings(BaseSettings):
     export_retention_hours: int = 24
 
     # Timezone Configuration
-    timezone_offset: str = "+8"
+    # Fixed offset in hours; unset: tokens_timezone, which follows summer time.
+    timezone_offset: str | None = None
 
     # Database Pool Settings
     db_pool_min_size: int = 5
@@ -183,24 +185,16 @@ class Settings(BaseSettings):
             self.nllb_model = PROFILES["cpu"].nllb_model
 
     @property
-    def timezone(self) -> timezone:
+    def timezone(self) -> tzinfo:
         """
-        Get configured timezone as timezone object.
-
-        Returns:
-            timezone: Configured timezone based on offset
-
-        Example:
-            >>> settings = Settings()
-            >>> settings.timezone
-            timezone(timedelta(hours=8))
+        Time zone of the dates in exports: TIMEZONE_OFFSET if set (and valid),
+        else TOKENS_TIMEZONE.
         """
         try:
             offset_hours = float(self.timezone_offset)
             return timezone(timedelta(hours=offset_hours))
         except (ValueError, TypeError):
-            # Default to GMT+8 if invalid
-            return timezone(timedelta(hours=8))
+            return ZoneInfo(self.tokens_timezone)
 
     @property
     def upload_path(self) -> Path:

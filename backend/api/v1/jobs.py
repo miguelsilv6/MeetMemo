@@ -162,8 +162,6 @@ async def create_job(
         if not stored_name.endswith(".wav"):
             try:
                 await audio_service.convert_to_wav_async(stored_name, f"{job_uuid}.wav")
-                if await aiofiles.os.path.exists(file_path):
-                    await aiofiles.os.remove(file_path)
                 file_name = f"{os.path.splitext(file_name)[0]}.wav"
             except Exception as e:
                 logger.error("Audio conversion failed: %s", e, exc_info=True)
@@ -171,6 +169,9 @@ async def create_job(
                     status_code=500,
                     detail=f"Audio conversion failed: {str(e)}"
                 ) from e
+            finally:
+                if await aiofiles.os.path.exists(file_path):
+                    await aiofiles.os.remove(file_path)
 
         # Create job record
         # Create job record, paid with one of the user's tokens

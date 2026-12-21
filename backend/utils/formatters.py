@@ -7,6 +7,7 @@ and generating professional filenames.
 import json
 import re
 from datetime import datetime
+from urllib.parse import quote
 
 
 def format_result(diarized: list) -> list[dict]:
@@ -123,6 +124,11 @@ def format_transcript_for_llm(transcript_json: str) -> str:
         return "\n\n".join(formatted_lines)
     except json.JSONDecodeError:
         return transcript_json
+
+
+def attachment_header(filename: str) -> str:
+    """Content-Disposition of a download; headers are Latin-1, so the name is encoded."""
+    return f"attachment; filename*=UTF-8''{quote(filename)}"
 
 
 def generate_professional_filename(
