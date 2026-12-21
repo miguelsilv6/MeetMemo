@@ -116,13 +116,16 @@ async def _process_export_job_task(  # pylint: disable=too-many-arguments,too-ma
 
         if export_type == 'markdown':
             file_buffer = export_service.generate_summary_markdown_export(
-                meeting_title, summary_content, transcript_json, call_record=call_record
+                meeting_title, summary_content, transcript_json, call_record=call_record,
+                revision=await revision_of(settings, job_uuid),
+                audio_hash=job.get('file_hash'),
             )
             file_ext = 'md'
         elif export_type == 'transcript_markdown':
             file_buffer = export_service.generate_transcript_markdown_export(
                 meeting_title, transcript_json, call_record=call_record,
                 revision=await revision_of(settings, job_uuid),
+                audio_hash=job.get('file_hash'),
             )
             file_ext = 'md'
         else:

@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi import HTTPException
-from services.summary_service import QWEN3_NO_THINK, SummaryService
+from services.summary_service import QWEN3_NO_THINK, SummaryService, _split_transcript
 
 TRANSCRIPT = (
     "SPEAKER_00: Bom dia, fala a Ana do apoio ao cliente, em que posso ajudar hoje?\n"
@@ -203,3 +203,51 @@ def test_a_summary_cut_off_at_the_output_limit_says_so():
     summary = asyncio.run(SummaryService(client, _settings()).summarize(TRANSCRIPT))
     assert summary.startswith("# Resumo")
     assert "Resumo incompleto" in summary
+
+
+class _Ollama(_Client):
+    """Says how many tokens it loaded the model with, once it is loaded."""
+
+    def __init__(self, context_length, **kwargs):
+        super().__init__("- nota", **kwargs)
+        self.context_length, self.loaded = context_length, False
+
+    async def get(self, url, headers=None, timeout=None):
+        assert url == "http://fake-llm/api/ps"
+        models = [{"name": "qwen3:1.7b", "context_length": self.context_length}]
+        return SimpleNamespace(raise_for_status=lambda: None,
+                               json=lambda: {"models": models if self.loaded else []})
+
+    async def post(self, url, headers=None, json=None, timeout=None):
+        if url.endswith("/api/generate"):
+            self.loaded = True
+            return SimpleNamespace(raise_for_status=lambda: None)
+        return await super().post(url, headers, json, timeout)
+
+
+def test_a_transcript_longer_than_the_context_is_summarized_in_parts():
+    lines = [f"Ana: esta é a frase número {n} da nossa conversa de hoje" for n in range(600)]
+    client = _Ollama(4096)
+    summary = asyncio.run(SummaryService(client, _settings()).summarize("\n\n".join(lines)))
+
+    asked = [p["messages"][-1]["content"] for p in client.payloads]
+    assert len(asked) > 2
+    # Every line was read once, and no request is larger than the model's context.
+    for line in lines:
+        assert sum(f"{line}\n" in text for text in asked) == 1
+    for payload in client.payloads:
+        size = sum(len(m["content"]) for m in payload["messages"])
+        assert size / 3 + payload["max_tokens"] <= 4096
+    assert f"Resumo feito por partes ({len(asked) - 1})" in summary
+
+
+def test_a_transcript_that_fits_is_summarized_at_once():
+    client = _Ollama(32768)
+    summary = asyncio.run(SummaryService(client, _settings()).summarize(TRANSCRIPT))
+    assert len(client.payloads) == 1 and "por partes" not in summary
+
+
+def test_a_single_endless_line_is_split_too():
+    parts = _split_transcript("Ana: " + "palavra " * 1000, 1000)
+    assert max(map(len, parts)) <= 1000
+    assert "".join(parts).replace("\n", "").split() == ("Ana: " + "palavra " * 1000).split()
