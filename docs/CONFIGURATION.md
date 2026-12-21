@@ -36,6 +36,8 @@ cp example.env .env
 | `NVIDIA_VISIBLE_DEVICES` | GPU selection (`all`, `0`, `0,1`) | `all` |
 | `HTTP_PORT` | External HTTP port for nginx | `80` |
 | `HTTPS_PORT` | External HTTPS port for nginx | `443` |
+| `HF_HUB_DISABLE_XET` | `1` downloads the models over plain HTTPS, if a download stalls | - |
+| `HF_HUB_OFFLINE` | `1` never contacts Hugging Face (only once every model is downloaded) | - |
 
 ## Whisper Model Selection
 

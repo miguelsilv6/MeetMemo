@@ -25,6 +25,7 @@ from utils.language_detection import SAMPLE_RATE, aggregate, speech_windows
 from utils.pauses import split_segments_at_pauses
 from utils.whisper_options import model_options, transcribe_options
 
+from services.gpu_turn import gpu_turn
 from services.runtime_settings_service import RuntimeSettingsService
 
 logger = logging.getLogger(__name__)
@@ -341,72 +342,73 @@ class TranscriptionService:
         Raises:
             Exception: If transcription fails
         """
-        try:
-            await self.job_repo.update_workflow_state(job_uuid, 'transcribing', 0, model_name)
-            if runtime is None:
-                runtime = await RuntimeSettingsService(self.settings).get()
-            logger.info(
-                "Starting transcription for job %s with model %s, language: %s",
-                job_uuid,
-                model_name,
-                language or "auto",
-            )
-
-            await self.job_repo.update_step_progress(job_uuid, PROGRESS_START)
-            loop = asyncio.get_running_loop()
-
-            def on_progress(progress: int) -> None:
-                asyncio.run_coroutine_threadsafe(
-                    self.job_repo.update_step_progress(job_uuid, progress), loop
-                )
-
-            split = bool(channels and channels.get("mode") == "split" and channels.get("paths"))
-            transcription_data = await loop.run_in_executor(
-                None,
-                self.transcribe_channels if split else self.transcribe_file,
-                channels["paths"] if split else file_path,
-                model_name,
-                language,
-                runtime,
-                on_progress,
-            )
-            transcription_data["channel_mode"] = "split" if split else "mono"
-            if channels:
-                # The decision and its numbers, for review (not the server paths).
-                transcription_data["channel_analysis"] = {
-                    k: v for k, v in channels.items() if k != "paths"
-                }
-            if transcription_data["removed_segments"]:
+        async with gpu_turn(job_uuid):
+            try:
+                await self.job_repo.update_workflow_state(job_uuid, 'transcribing', 0, model_name)
+                if runtime is None:
+                    runtime = await RuntimeSettingsService(self.settings).get()
                 logger.info(
-                    "Removed %d hallucinated/empty segment(s) for job %s",
-                    len(transcription_data["removed_segments"]),
+                    "Starting transcription for job %s with model %s, language: %s",
                     job_uuid,
+                    model_name,
+                    language or "auto",
                 )
-            await self.job_repo.save_transcription(job_uuid, transcription_data)
-            # The decoder's own measure of the audio's length, which the timing
-            # of this step and the estimates of the next ones are based on.
-            await self.job_repo.set_audio_seconds(job_uuid, transcription_data.get("duration"))
-            used = transcription_data.get("model_name")
-            if used and used != model_name:
-                # The Portuguese model did the work: its time is not the general
-                # model's, so the timing is kept under its name.
-                await self.job_repo.set_step_model(job_uuid, used)
 
-            # Update state to transcribed
-            await self.job_repo.update_step_progress(job_uuid, 100)
-            await self.job_repo.update_workflow_state(job_uuid, 'transcribed', 100)
-            logger.info("Transcription step completed for job %s", job_uuid)
+                await self.job_repo.update_step_progress(job_uuid, PROGRESS_START)
+                loop = asyncio.get_running_loop()
 
-            return transcription_data
+                def on_progress(progress: int) -> None:
+                    asyncio.run_coroutine_threadsafe(
+                        self.job_repo.update_step_progress(job_uuid, progress), loop
+                    )
 
-        except Exception as e:
-            error_msg = str(e)
-            logger.error(
-                "Transcription failed for job %s: %s",
-                job_uuid,
-                error_msg,
-                exc_info=True
-            )
-            await update_error(job_uuid, f"Transcription failed: {error_msg}")
-            await self.job_repo.update_workflow_state(job_uuid, 'error', 0)
-            raise
+                split = bool(channels and channels.get("mode") == "split" and channels.get("paths"))
+                transcription_data = await loop.run_in_executor(
+                    None,
+                    self.transcribe_channels if split else self.transcribe_file,
+                    channels["paths"] if split else file_path,
+                    model_name,
+                    language,
+                    runtime,
+                    on_progress,
+                )
+                transcription_data["channel_mode"] = "split" if split else "mono"
+                if channels:
+                    # The decision and its numbers, for review (not the server paths).
+                    transcription_data["channel_analysis"] = {
+                        k: v for k, v in channels.items() if k != "paths"
+                    }
+                if transcription_data["removed_segments"]:
+                    logger.info(
+                        "Removed %d hallucinated/empty segment(s) for job %s",
+                        len(transcription_data["removed_segments"]),
+                        job_uuid,
+                    )
+                await self.job_repo.save_transcription(job_uuid, transcription_data)
+                # The decoder's own measure of the audio's length, which the timing
+                # of this step and the estimates of the next ones are based on.
+                await self.job_repo.set_audio_seconds(job_uuid, transcription_data.get("duration"))
+                used = transcription_data.get("model_name")
+                if used and used != model_name:
+                    # The Portuguese model did the work: its time is not the general
+                    # model's, so the timing is kept under its name.
+                    await self.job_repo.set_step_model(job_uuid, used)
+
+                # Update state to transcribed
+                await self.job_repo.update_step_progress(job_uuid, 100)
+                await self.job_repo.update_workflow_state(job_uuid, 'transcribed', 100)
+                logger.info("Transcription step completed for job %s", job_uuid)
+
+                return transcription_data
+
+            except Exception as e:
+                error_msg = str(e)
+                logger.error(
+                    "Transcription failed for job %s: %s",
+                    job_uuid,
+                    error_msg,
+                    exc_info=True
+                )
+                await update_error(job_uuid, f"Transcription failed: {error_msg}")
+                await self.job_repo.update_workflow_state(job_uuid, 'error', 0)
+                raise
