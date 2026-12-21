@@ -222,6 +222,7 @@ class JobRepository:
                                       current_step_progress = 0, error_message = NULL,
                                       language = $2, transcription_data = NULL,
                                       diarization_data = NULL, token_refundable = FALSE,
+                                      concluded_at = NULL, concluded_by = NULL,
                                       model_name = CASE WHEN $3 THEN NULL ELSE model_name END
                        WHERE uuid = $1 AND workflow_state = 'completed'
                        RETURNING uuid""",

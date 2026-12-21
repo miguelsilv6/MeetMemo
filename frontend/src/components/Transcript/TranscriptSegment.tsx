@@ -1,7 +1,7 @@
 import { useRef, useEffect, useState } from 'react';
 import type { SyntheticEvent } from 'react';
 import { Badge, Button, Form } from '@govtechsg/sgds-react';
-import { AlertTriangle, Pencil, Play, Plus, Scissors, Trash2 } from 'lucide-react';
+import { AlertTriangle, ListStart, Pencil, Play, Plus, Scissors, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getSpeakerColor, getSpeakerBorderColor } from '../../utils/speakerColors';
 import { formatTime } from '../../utils/timeFormat';
@@ -38,6 +38,13 @@ interface TranscriptSegmentProps {
   onPlaySegment?: (segment: TranscriptSegmentType) => void;
   /** Confirms a line flagged for review as right (a click on its review mark). */
   onMarkReviewed?: (index: number) => void;
+  /** The transcript's speakers, and how to say this line is another one's (a click on its name). */
+  speakers?: string[];
+  onChangeSpeaker?: (index: number, speaker: string) => void;
+  /** Joins this line to the end of the one above, by the same speaker. */
+  onMergeIntoPrevious?: (index: number) => void;
+  /** Nothing can be changed (the transcription is concluded): only read and played. */
+  readOnly?: boolean;
 }
 
 export default function TranscriptSegment({
@@ -58,16 +65,23 @@ export default function TranscriptSegment({
   onEditingIndexChange,
   onPlaySegment,
   onMarkReviewed,
+  speakers = [],
+  onChangeSpeaker,
+  onMergeIntoPrevious,
+  readOnly = false,
 }: TranscriptSegmentProps) {
   const { t } = useTranslation();
   const segmentRef = useRef<HTMLDivElement | null>(null);
   // The whole line, or some of its words, to check against the audio.
   const review = reviewHint(segment, t);
+  const [choosingSpeaker, setChoosingSpeaker] = useState(false);
+  const otherSpeakers = speakers.filter((s) => s !== segment.speaker);
   const [localEditing, setLocalEditing] = useState(false);
   const editingText = editingIndex !== undefined ? editingIndex === index : localEditing;
   // Opens the editor on a line (this one, or the next/previous after Tab), or closes it (null).
   const editLine = (target: number | null) =>
     onEditingIndexChange ? onEditingIndexChange(target) : setLocalEditing(target === index);
+  const canCut = displayText === undefined && !selectMode && !readOnly;
   const setEditingText = (on: boolean) => editLine(on ? index : null);
 
   // Auto-scroll to active segment
@@ -90,6 +104,11 @@ export default function TranscriptSegment({
     }
   };
 
+  const speakerStyle = {
+    backgroundColor: getSpeakerColor(segment.speaker).bg,
+    color: getSpeakerColor(segment.speaker).text,
+  };
+
   const handleClick = selectMode ? () => onToggleSelect?.(index) : handlePlayFromHere;
 
   return (
@@ -100,7 +119,7 @@ export default function TranscriptSegment({
       style={{ borderColor: getSpeakerBorderColor(segment.speaker) }}
       onClick={handleClick}
       onDoubleClick={
-        selectMode
+        selectMode || readOnly
           ? undefined
           : (e) => {
               e.stopPropagation();
@@ -108,7 +127,7 @@ export default function TranscriptSegment({
               else handleEditText(segment, index);
             }
       }
-      title={selectMode || editingText ? undefined : t('transcript.editHint')}
+      title={selectMode || readOnly || editingText ? undefined : t('transcript.editHint')}
       role="button"
       tabIndex={0}
       onKeyDown={(e) => {
@@ -128,16 +147,56 @@ export default function TranscriptSegment({
               aria-label={t('transcript.selectSegment')}
             />
           )}
-          <Badge
-            style={{
-              backgroundColor: getSpeakerColor(segment.speaker).bg,
-              color: getSpeakerColor(segment.speaker).text,
-            }}
-          >
-            {segment.speaker}
-          </Badge>
+          {choosingSpeaker ? (
+            <Form.Select
+              autoFocus
+              size="sm"
+              style={{ width: 'auto' }}
+              value={segment.speaker}
+              aria-label={t('transcript.changeSpeaker')}
+              onClick={(e) => e.stopPropagation()}
+              onDoubleClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => {
+                e.stopPropagation();
+                if (e.key === 'Escape') setChoosingSpeaker(false);
+              }}
+              onBlur={() => setChoosingSpeaker(false)}
+              onChange={(e) => {
+                setChoosingSpeaker(false);
+                onChangeSpeaker?.(index, e.target.value);
+              }}
+            >
+              {[segment.speaker, ...otherSpeakers].map((speaker) => (
+                <option key={speaker} value={speaker}>
+                  {speaker}
+                </option>
+              ))}
+            </Form.Select>
+          ) : onChangeSpeaker && otherSpeakers.length > 0 && !selectMode && !readOnly ? (
+            <button
+              type="button"
+              className="badge border-0"
+              style={speakerStyle}
+              title={
+                otherSpeakers.length === 1
+                  ? t('transcript.changeSpeakerTo', { speaker: otherSpeakers[0] })
+                  : t('transcript.changeSpeaker')
+              }
+              onClick={(e) => {
+                e.stopPropagation();
+                if (otherSpeakers.length === 1) onChangeSpeaker(index, otherSpeakers[0]);
+                else setChoosingSpeaker(true);
+              }}
+              onDoubleClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => e.stopPropagation()}
+            >
+              {segment.speaker}
+            </button>
+          ) : (
+            <Badge style={speakerStyle}>{segment.speaker}</Badge>
+          )}
           {review &&
-            (onMarkReviewed && !selectMode ? (
+            (onMarkReviewed && !selectMode && !readOnly ? (
               <Button
                 variant="link"
                 size="sm"
@@ -181,59 +240,78 @@ export default function TranscriptSegment({
               {formatTime(segment.start)} - {formatTime(segment.end)}
             </small>
             <OriginalTimes segment={segment} onSeekToSegment={onSeekToSegment} />
-            <Button
-              variant="link"
-              size="sm"
-              className="p-0"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleEditText(segment, index);
-              }}
-              title={t('transcript.editThisSegment')}
-              style={{ color: '#f0ad4e' }}
-            >
-              <Pencil size={14} />
-            </Button>
-            <Button
-              variant="link"
-              size="sm"
-              className="p-0"
-              onClick={(e) => {
-                e.stopPropagation();
-                onInsertSegmentAfter(index);
-              }}
-              title={t('transcript.insertSegmentAfter')}
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              <Plus size={14} />
-            </Button>
-            <Button
-              variant="link"
-              size="sm"
-              className="p-0"
-              onClick={(e) => {
-                e.stopPropagation();
-                onSplitSegment(segment, index);
-              }}
-              title={t('transcript.splitSegment')}
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              <Scissors size={14} />
-            </Button>
-            {onDeleteSegment && (
-              <Button
-                variant="link"
-                size="sm"
-                className="p-0"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDeleteSegment(index);
-                }}
-                title={t('transcript.deleteSegment')}
-                style={{ color: 'var(--mm-danger, #dc3545)' }}
-              >
-                <Trash2 size={14} />
-              </Button>
+            {!readOnly && (
+              <>
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="p-0"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleEditText(segment, index);
+                  }}
+                  title={t('transcript.editThisSegment')}
+                  style={{ color: '#f0ad4e' }}
+                >
+                  <Pencil size={14} />
+                </Button>
+                {onMergeIntoPrevious && (
+                  <Button
+                    variant="link"
+                    size="sm"
+                    className="p-0"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onMergeIntoPrevious(index);
+                    }}
+                    title={t('transcript.mergeIntoPrevious')}
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
+                    <ListStart size={14} />
+                  </Button>
+                )}
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="p-0"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onInsertSegmentAfter(index);
+                  }}
+                  title={t('transcript.insertSegmentAfter')}
+                  style={{ color: 'var(--text-secondary)' }}
+                >
+                  <Plus size={14} />
+                </Button>
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="p-0"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSplitSegment(segment, index);
+                  }}
+                  title={t('transcript.splitSegment')}
+                  style={{ color: 'var(--text-secondary)' }}
+                >
+                  <Scissors size={14} />
+                </Button>
+                {onDeleteSegment && (
+                  <Button
+                    variant="link"
+                    size="sm"
+                    className="p-0"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDeleteSegment(index);
+                    }}
+                    title={t('transcript.deleteSegment')}
+                    style={{ color: 'var(--mm-danger, #dc3545)' }}
+                  >
+                    <Trash2 size={14} />
+                  </Button>
+                )}
+              </>
             )}
           </div>
         )}
@@ -250,11 +328,9 @@ export default function TranscriptSegment({
         />
       ) : (
         <p
-          className={displayText === undefined && !selectMode ? 'mb-0 segment-cut-text' : 'mb-0'}
+          className={canCut ? 'mb-0 segment-cut-text' : 'mb-0'}
           onClick={
-            displayText === undefined && !selectMode
-              ? altClickCut((offset) => onSplitSegment(segment, index, offset))
-              : undefined
+            canCut ? altClickCut((offset) => onSplitSegment(segment, index, offset)) : undefined
           }
         >
           {displayText ?? (

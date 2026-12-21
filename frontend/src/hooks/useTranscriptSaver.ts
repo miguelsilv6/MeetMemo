@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import * as api from '../services/api';
 import type { ApiError, TranscriptSegment } from '../types/api';
 
-/** Where the transcript's edits stand with the server. */
-export type SaveState = 'saved' | 'saving' | 'pending' | 'failed';
+/** Where the transcript's edits stand with the server (conflict: changed elsewhere meanwhile). */
+export type SaveState = 'saved' | 'saving' | 'pending' | 'failed' | 'conflict';
 
 // Waits before saving again after a failure that may pass (the last repeats).
 export const RETRY_DELAYS_MS = [2000, 4000, 8000, 16000, 30000];
@@ -32,6 +32,8 @@ export function isTransientSaveError(err: unknown): boolean {
 export default function useTranscriptSaver() {
   const [saveState, setSaveState] = useState<SaveState>('saved');
   const [saveError, setSaveError] = useState<string | null>(null);
+  /** The audio whose save was refused because it was changed elsewhere. */
+  const [conflictJobId, setConflictJobId] = useState<string | null>(null);
   /** When the next attempt is due (ms since epoch), while waiting to try again. */
   const [retryAt, setRetryAt] = useState<number | null>(null);
 
@@ -60,9 +62,9 @@ export default function useTranscriptSaver() {
   const sendRef = useRef<() => Promise<void>>(() => Promise.resolve());
   const send = useCallback(async (): Promise<void> => {
     while (!inFlight.current) {
-      const next = pending.current.entries().next();
-      if (next.done) return;
-      const [jobId, segments] = next.value;
+      const next = [...pending.current].at(-1);
+      if (!next) return;
+      const [jobId, segments] = next;
 
       clearTimer();
       inFlight.current = true;
@@ -89,7 +91,9 @@ export default function useTranscriptSaver() {
             setRetryAt(Date.now() + delay);
             timer.current = setTimeout(() => void sendRef.current(), delay);
           } else {
-            setSaveState('failed');
+            const conflict = (err as ApiError).status === api.CONFLICT_STATUS;
+            setConflictJobId(conflict ? jobId : null);
+            setSaveState(conflict ? 'conflict' : 'failed');
           }
           inFlight.current = false;
           sending.current = null;
@@ -107,6 +111,9 @@ export default function useTranscriptSaver() {
   /** Keep this version of an audio's transcript until the server has it. */
   const queueSave = useCallback(
     (jobId: string, segments: TranscriptSegment[]) => {
+      // Last in line, and `send` takes the last first: an audio that cannot be
+      // saved does not hold back the one being edited.
+      pending.current.delete(jobId);
       pending.current.set(jobId, segments);
       if (!inFlight.current) void send();
     },
@@ -134,6 +141,15 @@ export default function useTranscriptSaver() {
   const retryNow = useCallback(() => {
     if (!inFlight.current) void send();
   }, [send]);
+
+  /** Give up what is unsaved of an audio (its newer version is loaded instead). */
+  const discard = useCallback((jobId: string) => {
+    pending.current.delete(jobId);
+    failures.current = 0;
+    clearTimer();
+    setSaveError(null);
+    setSaveState(pending.current.size > 0 ? 'failed' : 'saved');
+  }, []);
 
   /** Wait for what is unsaved to be saved: true once it is, false if an attempt fails. */
   const flush = useCallback((): Promise<boolean> => {
@@ -170,5 +186,15 @@ export default function useTranscriptSaver() {
     []
   );
 
-  return { saveState, saveError, retryAt, queueSave, updatePending, retryNow, flush };
+  return {
+    saveState,
+    saveError,
+    conflictJobId,
+    retryAt,
+    queueSave,
+    updatePending,
+    retryNow,
+    discard,
+    flush,
+  };
 }

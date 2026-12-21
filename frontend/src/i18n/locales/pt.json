@@ -74,6 +74,7 @@
     "showLess": "Mostrar menos"
   },
   "processing": {
+    "doneTitle": "Transcrição pronta",
     "title": "A Processar a Tua Comunicação",
     "subtitle": "A nossa IA está a transcrever o áudio e a identificar os interlocutores",
     "stepUploaded": "Áudio carregado com sucesso",
@@ -113,6 +114,12 @@
     "deleteSegmentConfirmTitle": "Eliminar segmento?",
     "deleteSegmentConfirmBody": "Este segmento vai ser removido da transcrição. Podes repô-lo com “Desfazer última alteração”.",
     "undo": "Desfazer última alteração",
+    "redo": "Refazer",
+    "find": "Localizar e substituir",
+    "changeSpeaker": "Mudar o interlocutor desta fala",
+    "changeSpeakerTo": "Passar esta fala para {{speaker}}",
+    "mergeIntoPrevious": "Juntar à fala anterior",
+    "readOnly": "Transcrição concluída: só de leitura. Para a alterar, clica em “Concluída”.",
     "selectSegments": "Selecionar vários segmentos",
     "selectSegment": "Selecionar este segmento",
     "lowConfidence": "Rever",
@@ -287,6 +294,8 @@
     "shortcutWheelPan": "Deslocar a waveform ampliada",
     "shortcutReviewNext": "Próxima / anterior fala a rever (na primeira palavra duvidosa)",
     "shortcutReviewMark": "Marcar a fala atual como revista",
+    "shortcutFind": "Localizar e substituir",
+    "shortcutUndo": "Desfazer / refazer",
     "shortcutHelp": "Mostrar / esconder esta lista",
     "shortcutsNote": "Os atalhos não funcionam enquanto escreves num campo de texto ou com uma janela aberta.",
     "editShortcuts": "Ao editar uma fala (duplo clique no texto)",
@@ -1259,6 +1268,10 @@
     "saving": "A gravar…",
     "pending": "Por gravar",
     "failed": "Não gravado",
+    "conflict": "Alterada noutro lado",
+    "conflictDetail": "Esta transcrição foi alterada noutra janela ou por outra pessoa. As tuas últimas alterações estão no ecrã, mas por gravar. Se gravares a tua versão, a outra fica no histórico de edições.",
+    "loadNewest": "Ver a versão gravada (perde as minhas)",
+    "keepMine": "Gravar a minha por cima",
     "pendingDetail": "As últimas alterações ainda não foram gravadas no servidor ({{error}}). Continuam aqui e são gravadas automaticamente — nova tentativa em {{seconds}} s.",
     "failedDetail": "Não foi possível gravar as últimas alterações no servidor: {{error}}. Continuam aqui até ser possível gravá-las.",
     "retryNow": "Tentar agora",
@@ -1319,11 +1332,25 @@
     "toDark": "Modo escuro",
     "toLight": "Modo claro"
   },
+  "find": {
+    "find": "Localizar",
+    "replaceWith": "Substituir por",
+    "replace": "Substituir",
+    "replaceTitle": "Substitui na fala atual e passa à seguinte",
+    "replaceAll": "Substituir em todas",
+    "previous": "Fala anterior",
+    "next": "Fala seguinte",
+    "exact": "Maiúsculas e acentos",
+    "wholeWord": "Palavra inteira",
+    "position": "{{position}} de {{count}} falas",
+    "lines_one": "{{count}} fala",
+    "lines_other": "{{count}} falas"
+  },
   "concluded": {
     "mark": "Marcar como concluída",
     "done": "Concluída",
-    "markTitle": "Marca esta transcrição como concluída. Podes anular a qualquer momento.",
-    "doneTitle": "Concluída em {{when}}, por {{who}}. Clica para anular.",
+    "markTitle": "Marca esta transcrição como concluída. Fica só de leitura; podes anular a qualquer momento.",
+    "doneTitle": "Concluída em {{when}}, por {{who}}. Clica para anular e voltar a editar.",
     "failed": "Não foi possível guardar: {{reason}}"
   }
 }
