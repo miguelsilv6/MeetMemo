@@ -4,7 +4,6 @@ DOCX generation utilities for MeetMemo exports.
 This module provides functions for generating Word (.docx) transcript
 documents in a plain dialogue format, using python-docx.
 """
-from datetime import datetime
 from io import BytesIO
 from typing import Optional
 
@@ -15,7 +14,7 @@ from docx.shared import RGBColor
 from utils.call_record_text import TITLE as CALL_RECORD_TITLE
 from utils.call_record_text import call_record_lines
 from utils.docx_template import fill_template, xml_safe
-from utils.formatters import format_speaker_name
+from utils.formatters import audio_hash_note, export_date, format_speaker_name
 
 
 def generate_transcript_docx(
@@ -26,6 +25,7 @@ def generate_transcript_docx(
     call_record: Optional[dict] = None,
     template: Optional[bytes] = None,
     revision: Optional[str] = None,
+    audio_hash: Optional[str] = None,
 ) -> BytesIO:
     """
     Generate a Word (.docx) transcript-only document (no AI summary), with a
@@ -34,8 +34,8 @@ def generate_transcript_docx(
     Each segment is rendered as a single dialogue line in chronological
     order, formatted as "Speaker: text" (no timestamps), e.g.:
 
-        Speaker 1: Ola
-        Speaker 2: Boa tarde
+        Interlocutor 1: Ola
+        Interlocutor 2: Boa tarde
 
     Args:
         meeting_title: Meeting title/filename
@@ -45,6 +45,7 @@ def generate_transcript_docx(
         template: Optional Word template (.docx) whose markers are filled in
             instead of the built-in layout
         revision: Optional note on manual changes to the transcript
+        audio_hash: Optional SHA-256 of the audio file as uploaded
 
     Returns:
         BytesIO buffer containing the DOCX file
@@ -59,22 +60,23 @@ def generate_transcript_docx(
         settings = get_settings()
 
     if not generated_on:
-        generated_on = datetime.now(settings.timezone).strftime('%B %d, %Y at %I:%M %p')
+        generated_on = export_date(settings.timezone)
 
     if template:
         return fill_template(template, meeting_title, generated_on, transcript_data, call_record,
-                             revision=revision)
+                             revision=revision, audio_hash=audio_hash)
 
     document = Document()
 
-    document.add_heading(xml_safe(meeting_title or 'MeetMemo Meeting Transcript'), level=1)
+    document.add_heading(xml_safe(meeting_title or 'Transcrição'), level=1)
 
     subtitle = document.add_paragraph()
-    subtitle_run = subtitle.add_run(f"Generated on {generated_on}")
+    subtitle_run = subtitle.add_run(f"Gerado em {generated_on}")
     subtitle_run.italic = True
     subtitle_run.font.color.rgb = RGBColor(0x7F, 0x8C, 0x8D)
-    if revision:
-        subtitle.add_run(f"\n{revision}").italic = True
+    for note in (revision, audio_hash_note(audio_hash)):
+        if note:
+            subtitle.add_run(f"\n{note}").italic = True
 
     lines = call_record_lines(call_record)
     if lines:
@@ -92,7 +94,7 @@ def generate_transcript_docx(
         if not text:
             continue
 
-        speaker = xml_safe(format_speaker_name(entry.get('speaker', 'Unknown Speaker')))
+        speaker = xml_safe(format_speaker_name(entry.get('speaker', 'Interlocutor desconhecido')))
         paragraph = document.add_paragraph()
         speaker_run = paragraph.add_run(f"{speaker}: ")
         speaker_run.bold = True

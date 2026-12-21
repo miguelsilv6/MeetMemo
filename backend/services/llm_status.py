@@ -28,7 +28,7 @@ def display_url(url: str) -> str:
     return urlunsplit((parts.scheme, host, parts.path, "", ""))
 
 
-def _same_model(configured: str, name: str) -> bool:
+def same_model(configured: str, name: str) -> bool:
     """Ollama names a model without a tag "<name>:latest"."""
     def normal(model: str) -> str:
         return model if ":" in model else f"{model}:latest"
@@ -131,7 +131,7 @@ async def llm_status(client, settings) -> dict[str, Any]:
                 for model in running.get("models", [])
             ]
             status["model_loaded"] = any(
-                _same_model(configured, model["name"] or "")
+                same_model(configured, model["name"] or "")
                 for model in status["loaded_models"]
             )
         else:
@@ -147,7 +147,7 @@ async def llm_status(client, settings) -> dict[str, Any]:
             ]
         status["reachable"] = True
         status["model_available"] = any(
-            _same_model(configured, model["name"] or "")
+            same_model(configured, model["name"] or "")
             for model in status["available_models"]
         )
     except Exception as e:  # pylint: disable=broad-exception-caught

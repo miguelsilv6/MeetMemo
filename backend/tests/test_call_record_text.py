@@ -72,12 +72,12 @@ def test_the_markdown_section_escapes_what_could_be_markup():
 def test_the_exports_start_with_the_call():
     transcript = generate_transcript_markdown(
         "call.wav", TRANSCRIPT, "hoje", SETTINGS, call_record=SUMMARY).getvalue().decode()
-    assert transcript.index("## Dados da chamada") < transcript.index("## Transcript")
+    assert transcript.index("## Dados da chamada") < transcript.index("## Transcrição")
     assert "- **De:** 912052349" in transcript
     summary = generate_summary_markdown(
         "call.wav", "Resumo.", TRANSCRIPT, "hoje", SETTINGS, call_record=SUMMARY
     ).getvalue().decode()
-    assert summary.index("## Dados da chamada") < summary.index("## Summary")
+    assert summary.index("## Dados da chamada") < summary.index("## Resumo")
     # Without a record, as before.
     plain = generate_transcript_markdown("call.wav", TRANSCRIPT, "hoje", SETTINGS)
     assert "Dados da chamada" not in plain.getvalue().decode()

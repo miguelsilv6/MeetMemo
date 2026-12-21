@@ -7,6 +7,7 @@ and summary caching. It never assigns names to speakers.
 import json
 import logging
 import re
+import textwrap
 from typing import Any, Optional
 
 import aiofiles
@@ -15,6 +16,8 @@ import httpx
 from config import Settings
 from fastapi import HTTPException
 from llm_prompts import QWEN3_NO_THINK, TRANSLATION_OUTPUT_CONTRACT, LlmPrompts
+
+from services.llm_status import STATUS_TIMEOUT, same_model
 
 logger = logging.getLogger(__name__)
 
@@ -96,6 +99,36 @@ def _extract_translated_texts(content: str, count: int) -> Optional[list[str]]:
 CUT_OFF_NOTICE = (
     "> **Resumo incompleto:** o modelo atingiu o limite de resposta antes de terminar."
 )
+
+
+# Longest answer asked for, less when the model's context is small.
+MAX_ANSWER_TOKENS = 5000
+# Portuguese speech takes some 3.5 to 4 characters a token; fewer, to be safe.
+CHARS_PER_TOKEN = 3
+MIN_PART_CHARS = 1000
+
+PART_REQUEST = (
+    "Esta é a parte {number} de {total} de uma transcrição longa. Toma notas pormenorizadas "
+    "desta parte, para mais tarde se fazer um só resumo: pontos discutidos, decisões, ações, "
+    "nomes, datas, locais, números e quem disse o quê. Usa os nomes dos interlocutores "
+    "exatamente como aparecem. Não tires conclusões nem inventes nada."
+)
+PARTS_NOTICE = (
+    "> **Resumo feito por partes ({parts}):** a transcrição não cabia inteira no modelo."
+)
+
+
+def _split_transcript(text: str, max_chars: int) -> list[str]:
+    """The text in parts of up to `max_chars`, cut between lines (or words, in a longer line)."""
+    parts = [""]
+    for line in text.split("\n\n"):
+        for piece in textwrap.wrap(
+            line, max_chars, replace_whitespace=False, drop_whitespace=False
+        ) if len(line) > max_chars else [line]:
+            if parts[-1] and len(parts[-1]) + 2 + len(piece) > max_chars:
+                parts.append("")
+            parts[-1] += f"\n\n{piece}" if parts[-1] else piece
+    return parts
 
 
 # Reasoning some servers leave inline in the answer; an unclosed block (the
@@ -243,56 +276,130 @@ A gravação é demasiado curta para gerar um resumo detalhado da reunião."""
             raise HTTPException(
                 status_code=503, detail="No LLM model is selected in the admin panel."
             )
-        url = f"{llm.llm_api_url.rstrip('/')}/v1/chat/completions"
-        model_name = llm.llm_model_name
-
         prompts = await self._prompts()
         final_system_prompt = (
             f"{system_prompt or prompts.summary_system_prompt}\n\n{prompts.language_rule}"
         )
-
         request = custom_prompt or prompts.summary_request
         context = f"{call_context}\n\n" if call_context else ""
-        final_user_prompt = (
-            f"{request}\n\n{context}{transcript}\n\n{prompts.language_reminder}"
-        )
-        final_user_prompt = _without_thinking(model_name, final_user_prompt)
+        around = len(final_system_prompt) + len(request) + len(context) + len(PART_REQUEST)
 
+        # A transcript longer than the model can read at once is first turned
+        # into notes, part by part: Ollama would drop what does not fit without a word.
+        max_chars, max_tokens = self._sizes(await self._context_length(llm), around)
+        parts = 0
+        cut_off = False
+        while max_chars and len(transcript_text) > max_chars:
+            pieces = _split_transcript(transcript_text, max_chars)
+            notes = []
+            for number, piece in enumerate(pieces, 1):
+                part_request = PART_REQUEST.format(number=number, total=len(pieces))
+                note, cut = await self._complete(
+                    llm, final_system_prompt,
+                    f"{part_request}\n\n{context}{piece}\n\n{prompts.language_reminder}",
+                    max_tokens,
+                )
+                cut_off = cut_off or cut
+                notes.append(note)
+            parts = max(parts, len(pieces))
+            shorter = "\n\n".join(notes)
+            if len(shorter) >= len(transcript_text):
+                raise HTTPException(
+                    status_code=502,
+                    detail="Could not generate the summary: the transcript does not fit the "
+                           "model's context and could not be shortened.",
+                )
+            transcript_text = shorter
+        if parts:
+            logger.info("Transcript summarized in %d parts of up to %d characters",
+                        parts, max_chars)
+
+        summary, cut = await self._complete(
+            llm, final_system_prompt,
+            f"{request}\n\n{context}{transcript_text}\n\n{prompts.language_reminder}",
+            max_tokens,
+        )
+        if parts:
+            summary = f"{summary}\n\n{PARTS_NOTICE.format(parts=parts)}"
+        if cut_off or cut:
+            logger.warning("Summary cut off at the model's output limit")
+            summary = f"{summary}\n\n{CUT_OFF_NOTICE}"
+        return summary
+
+    @staticmethod
+    def _sizes(context_length: Optional[int], around: int) -> tuple[Optional[int], int]:
+        """How much transcript (characters) and answer (tokens) fit in the model's context."""
+        if not context_length:
+            return None, MAX_ANSWER_TOKENS
+        answer = min(MAX_ANSWER_TOKENS, context_length // 3)
+        room = int((context_length - answer) * CHARS_PER_TOKEN) - around
+        return max(room, MIN_PART_CHARS), answer
+
+    async def _context_length(self, llm: Any) -> Optional[int]:
+        """
+        How many tokens Ollama loaded the model with; None when the server does
+        not say (it is not Ollama, or is an old one): the transcript goes whole.
+        """
+        base = llm.llm_api_url.rstrip("/")
+        headers = self._headers(llm)
+        timeout = llm.llm_timeout or None
+        try:
+            for attempt in range(2):
+                response = await self.http_client.get(
+                    f"{base}/api/ps", headers=headers, timeout=STATUS_TIMEOUT
+                )
+                response.raise_for_status()
+                for model in response.json().get("models") or []:
+                    if same_model(llm.llm_model_name, model.get("name") or ""):
+                        return model.get("context_length")
+                if attempt == 0:
+                    # A request without a prompt only loads the model.
+                    loaded = await self.http_client.post(
+                        f"{base}/api/generate", headers=headers,
+                        json={"model": llm.llm_model_name}, timeout=timeout,
+                    )
+                    loaded.raise_for_status()
+        except (httpx.HTTPError, ValueError, AttributeError) as e:
+            logger.info("The LLM server does not tell the model's context (%s)", type(e).__name__)
+        return None
+
+    @staticmethod
+    def _headers(llm: Any) -> dict[str, str]:
+        headers = {"Content-Type": "application/json"}
+        if llm.llm_api_key:
+            headers["Authorization"] = f"Bearer {llm.llm_api_key}"
+        return headers
+
+    async def _complete(
+        self, llm: Any, system_prompt: str, user_prompt: str, max_tokens: int
+    ) -> tuple[str, bool]:
+        """One answer of the model, and whether it was cut off at its output limit."""
         payload = {
-            "model": model_name,
+            "model": llm.llm_model_name,
             "temperature": 0.3,
-            "max_tokens": 5000,
+            "max_tokens": max_tokens,
             "messages": [
-                {"role": "system", "content": final_system_prompt},
-                {"role": "user", "content": final_user_prompt},
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": _without_thinking(llm.llm_model_name, user_prompt)},
             ],
         }
-
         try:
-            headers = {"Content-Type": "application/json"}
-            if llm.llm_api_key:
-                headers["Authorization"] = f"Bearer {llm.llm_api_key}"
-
             response = await self.http_client.post(
-                url,
-                headers=headers,
+                f"{llm.llm_api_url.rstrip('/')}/v1/chat/completions",
+                headers=self._headers(llm),
                 json=payload,
                 timeout=llm.llm_timeout or None  # 0: no limit
             )
             response.raise_for_status()
-            summary, finish_reason = _read_completion(response.json())
-            summary = _unwrap_code_fence(summary)
-            if not summary:
-                reason = _unusable_answer_reason(summary, finish_reason)
+            answer, finish_reason = _read_completion(response.json())
+            answer = _unwrap_code_fence(answer)
+            if not answer:
+                reason = _unusable_answer_reason(answer, finish_reason)
                 logger.error("Summary unusable (finish_reason=%s): %s", finish_reason, reason)
                 raise HTTPException(
                     status_code=502, detail=f"Could not generate the summary: {reason}."
                 )
-            if finish_reason == "length":
-                logger.warning("Summary cut off at the model's output limit")
-                summary = f"{summary}\n\n{CUT_OFF_NOTICE}"
-            return summary
-
+            return answer, finish_reason == "length"
         except httpx.HTTPError as e:
             reason = _describe_llm_error(e, llm.llm_timeout)
             logger.error("LLM service error: %s", reason)

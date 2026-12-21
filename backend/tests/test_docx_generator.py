@@ -30,8 +30,8 @@ def test_generates_one_dialogue_line_per_segment():
     )
 
     texts = _paragraph_texts(buffer)
-    assert "Speaker 1: Ola" in texts
-    assert "Speaker 2: Boa tarde" in texts
+    assert "Interlocutor 1: Ola" in texts
+    assert "Interlocutor 2: Boa tarde" in texts
 
 
 def test_preserves_chronological_order_and_repeated_speakers():
@@ -48,9 +48,9 @@ def test_preserves_chronological_order_and_repeated_speakers():
     texts = [t for t in _paragraph_texts(buffer) if t]
     dialogue_lines = texts[-3:]
     assert dialogue_lines == [
-        "Speaker 1: Como estas?",
-        "Speaker 2: Estou bem, e tu?",
-        "Speaker 2: Estas a trabalhar?",
+        "Interlocutor 1: Como estas?",
+        "Interlocutor 2: Estou bem, e tu?",
+        "Interlocutor 2: Estas a trabalhar?",
     ]
 
 
@@ -75,8 +75,8 @@ def test_skips_empty_text_segments():
     )
 
     texts = [t for t in _paragraph_texts(buffer) if t]
-    assert texts.count("Speaker 1: Hello") == 1
-    assert not any(t.startswith("Speaker 1: ") and t != "Speaker 1: Hello" for t in texts)
+    assert texts.count("Interlocutor 1: Hello") == 1
+    assert not any(t.startswith("Interlocutor 1: ") and t != "Interlocutor 1: Hello" for t in texts)
 
 
 def test_carries_the_note_on_manual_changes():

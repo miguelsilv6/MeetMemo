@@ -853,7 +853,8 @@
         "data_exportacao": "Data e hora da exportação",
         "transcricao": "Transcrição completa (uma linha por intervenção, «Interlocutor: texto»)",
         "dados_chamada": "Tabela com os dados da chamada",
-        "revisao": "Nota sobre alterações manuais («Transcrição revista manualmente: N falas alteradas…» ou «sem alterações manuais»)"
+        "revisao": "Nota sobre alterações manuais («Transcrição revista manualmente: N falas alteradas…» ou «sem alterações manuais»)",
+        "sha256_audio": "SHA-256 do ficheiro de áudio, tal como foi carregado"
       }
     }
   },
