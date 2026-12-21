@@ -59,7 +59,7 @@ A meeting transcription application that runs entirely offline. It converts spee
 | Software | Version | Purpose |
 |----------|---------|---------|
 | Docker | Latest | Container runtime |
-| Docker Compose | Latest | Multi-container orchestration |
+| Docker Compose | 2.24+ | Multi-container orchestration (`docker-compose.rocm.yml` uses `!reset`) |
 | NVIDIA GPU | CUDA 12.1+ | ML model inference (optional, CPU fallback available) |
 | LLM Server | Any OpenAI-compatible API | Summarization (e.g., LM Studio, Ollama, OpenAI) |
 
@@ -114,7 +114,7 @@ with it. It runs through Transformers (5.18 or newer, see `requirements.txt`).
 
 Radeon RX 6000/7000/9000 GPUs (e.g. RX 7900 XTX) run every model on the GPU
 through ROCm: start with the ROCm override instead of the default command in
-step 4 below.
+step 6 below.
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.rocm.yml up -d --build
@@ -128,44 +128,115 @@ once the GPU is in use. On a Ryzen CPU with integrated graphics, set
 
 ### Installation
 
-**1. Clone and setup:**
+**1. Clone the (private) repository**
+
+On a server, use a read-only **deploy key**: it reaches this repository only and
+can be revoked without touching your account.
+
 ```bash
-git clone https://github.com/NotYuSheng/MeetMemo.git
-cd MeetMemo
-cp example.env .env
+ssh-keygen -t ed25519 -f ~/.ssh/meetmemo_deploy -N "" -C "meetmemo-server"
+cat ~/.ssh/meetmemo_deploy.pub
 ```
 
-**2. Accept Hugging Face model licenses:**
-- Visit [speaker-diarization-3.1](https://huggingface.co/pyannote/speaker-diarization-3.1) → Accept
-- Visit [segmentation-3.0](https://huggingface.co/pyannote/segmentation-3.0) → Accept
-- Create token at [HF Tokens](https://huggingface.co/settings/tokens) with **Read** access
+Add the public key in **GitHub → the repository → Settings → Deploy keys → Add
+deploy key**, with **Allow write access** off. Then:
 
-**3. Configure `.env`:**
+```bash
+cat >> ~/.ssh/config <<'EOF'
+Host github-meetmemo
+    HostName github.com
+    User git
+    IdentityFile ~/.ssh/meetmemo_deploy
+    IdentitiesOnly yes
+EOF
+git clone git@github-meetmemo:miguelsilv6/MeetMemo.git
+cd MeetMemo
+```
+
+`gh auth login` also works, but gives the machine access to your whole account.
+A fine-grained token with only **Contents: Read** on this repository works too;
+never put it in the clone URL (it would stay in `.git/config` and the shell
+history).
+
+**2. Prepare the GPU**
+
+- **AMD (ROCm)**: only the `amdgpu` kernel driver; check that `/dev/kfd` and
+  `/dev/dri` exist (`ls -l /dev/kfd /dev/dri`).
+- **NVIDIA**: the NVIDIA driver and the NVIDIA Container Toolkit, then:
+
+  ```bash
+  sudo nvidia-ctk runtime configure --runtime=docker && sudo systemctl restart docker
+  docker run --rm --gpus all nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi
+  ```
+
+**3. Accept Hugging Face model licenses** (with the account of the token below):
+- [speaker-diarization-3.1](https://huggingface.co/pyannote/speaker-diarization-3.1) → Accept
+- [segmentation-3.0](https://huggingface.co/pyannote/segmentation-3.0) → Accept
+- [speaker-diarization-community-1](https://huggingface.co/pyannote/speaker-diarization-community-1) → Accept (used by the `high` and `ultra` profiles)
+- Create a token at [HF Tokens](https://huggingface.co/settings/tokens) with **Read** access
+
+**4. Configure `.env`:**
+```bash
+cp example.env .env && chmod 600 .env
+```
+
 ```env
 # Required
 HF_TOKEN=hf_your_token_here
+POSTGRES_PASSWORD=...           # e.g. openssl rand -hex 24
+ADMIN_PASSWORD=...              # 12+ characters; used on the first start only
+
+# Optional
+TIMEZONE_OFFSET=+0              # Your timezone
 
 # The LLM (local Ollama or one at another IP) and its model are chosen in the
 # admin panel, LLM tab. These are only optional defaults:
 # LLM_API_URL=http://192.168.1.20:11434
 # LLM_MODEL_NAME=qwen2.5:14b
 # LLM_API_KEY=                  # secrets stay in .env
-
-# Optional
-POSTGRES_PASSWORD=changeme      # Change in production!
-TIMEZONE_OFFSET=+8              # Your timezone
 ```
 
-**4. Start the application:**
+**5. Local Ollama (summaries and translation, optional):** on the same machine,
+Ollama must listen on an address the containers reach:
+
 ```bash
-docker compose up -d
+curl -fsSL https://ollama.com/install.sh | sh
+sudo systemctl edit ollama      # add: [Service] Environment="OLLAMA_HOST=0.0.0.0"
+sudo systemctl restart ollama
+ollama pull qwen2.5:14b
 ```
 
-**5. Access MeetMemo:**
+Ollama has no authentication: keep port 11434 closed to the outside network in
+the firewall (only the Docker network needs it).
 
-Open **https://localhost** in your browser.
+**6. Start the application:**
+```bash
+# NVIDIA (or CPU)
+docker compose up -d --build
+
+# AMD (ROCm)
+docker compose -f docker-compose.yml -f docker-compose.rocm.yml up -d --build
+```
+
+The first build and start take a while (images and models are several GB):
+`docker compose logs -f meetmemo-backend`.
+
+**7. Check and finish the setup:**
+
+```bash
+curl -sk https://localhost/api/v1/system   # gpu_backend: "cuda" or "rocm", and the profile
+```
+
+Open **https://localhost** (or the machine's IP) in your browser and sign in as
+the administrator. In the **LLM** tab choose **Local** (or **External** with
+the server's address), click "Verificar ligação e procurar modelos", pick the
+model and save. Then remove `ADMIN_PASSWORD` from `.env`: the password is
+managed in the panel from now on.
 
 > **Note**: You'll see a certificate warning (self-signed SSL). Click "Advanced" → "Proceed" - this is expected and required for microphone access.
+
+**Updating:** `git pull`, then the same `docker compose ... up -d --build`
+command as in step 6. Database migrations run by themselves at startup.
 
 ## Usage
 
