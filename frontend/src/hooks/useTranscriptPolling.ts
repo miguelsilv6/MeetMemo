@@ -21,6 +21,7 @@ export default function useTranscriptPolling(
   const [processingEta, setProcessingEta] = useState<{
     seconds: number | null;
     at: string | null;
+    waiting?: number | null;
   }>({ seconds: null, at: null });
 
   // Track which workflow steps have been started (to prevent race conditions)
@@ -80,7 +81,11 @@ export default function useTranscriptPolling(
         // Reset retry count on successful poll
         retryCountRef.current = 0;
 
-        setProcessingEta({ seconds: status.eta_seconds ?? null, at: status.eta_at ?? null });
+        setProcessingEta({
+          seconds: status.eta_seconds ?? null,
+          at: status.eta_at ?? null,
+          waiting: status.waiting_position,
+        });
         const workflowState = status.workflow_state || 'uploaded';
         const stepProgress = status.current_step_progress || 0;
 

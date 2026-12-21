@@ -80,6 +80,7 @@
     "stepTranscribing": "A transcrever com Whisper AI...",
     "stepDiarizing": "A identificar interlocutores (passo mais demorado)",
     "stepAligning": "A alinhar interlocutores com o texto",
+    "waiting": "Em espera ({{position}}.º na fila): o servidor está a processar outro áudio ou a preparar os modelos.",
     "etaNotice": "O tempo de processamento depende do hardware: numa GPU demora normalmente alguns minutos por cada 10 minutos de áudio; num CPU pode demorar tanto como a própria gravação, ou mais."
   },
   "transcript": {

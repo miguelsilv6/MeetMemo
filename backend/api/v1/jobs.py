@@ -67,6 +67,7 @@ from services.audio_service import AudioService
 from services.diarization_service import DiarizationService
 from services.eta import STEPS_LEFT, eta_fields, job_remaining, load_step_rates
 from services.expiry import job_expires_at
+from services.gpu_turn import waiting_position
 from services.job_files import (
     asr_file_paths,
     audio_path,
@@ -289,6 +290,7 @@ async def get_job_status(
         concluded_at=job.get('concluded_at'),
         concluded_by=job.get('concluded_by'),
         **(await _processing_eta(job, runtime)),
+        waiting_position=waiting_position(uuid),
         progress_percentage=job.get('progress_percentage', 0),
         processing_stage=job.get('processing_stage', 'pending'),
         error_message=job.get('error_message')

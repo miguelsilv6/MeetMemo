@@ -7,6 +7,7 @@ Refactored version using modular architecture with:
 - Organized API routers by domain
 - Modern lifespan context manager
 """
+import asyncio
 import logging
 import os
 import time
@@ -42,6 +43,7 @@ from services.audio_service import AudioService
 from services.cleanup_service import CleanupService
 from services.diarization_service import DiarizationService
 from services.error_log import install_error_log_handler
+from services.gpu_turn import gpu_turn
 from services.job_files import rename_legacy_files
 from services.llm_tasks import LlmTaskQueue, LlmTaskRunner
 from services.pipeline import JobPipeline
@@ -182,6 +184,26 @@ async def warn_admin_username_conflict() -> None:
         )
 
 
+async def preload_models(transcription_service, diarization_service, runtime) -> None:
+    """Load the models (a download of several GB the first time) before the first audio."""
+    def load_whisper() -> None:
+        wanted = models_wanted(runtime.whisper_model_name, runtime)
+        for name in sorted(wanted):
+            transcription_service.get_model(name, wanted)
+
+    async with gpu_turn("preload"):
+        for what, load in (
+            ("Whisper model", load_whisper),
+            ("diarization model",
+             lambda: diarization_service.get_pipeline(runtime.diarization_model)),
+        ):
+            try:
+                await asyncio.to_thread(load)
+                logger.info("The %s was preloaded successfully", what)
+            except Exception as e:  # pylint: disable=broad-exception-caught
+                logger.error("Failed to preload the %s: %s", what, e)
+
+
 @asynccontextmanager
 async def lifespan(fastapi_app: FastAPI):
     """
@@ -266,19 +288,10 @@ async def lifespan(fastapi_app: FastAPI):
         )
 
         runtime = await RuntimeSettingsService(app_settings).get()
-        try:
-            wanted = models_wanted(runtime.whisper_model_name, runtime)
-            for name in sorted(wanted):
-                transcription_service.get_model(name, wanted)
-                logger.info("Whisper model %s preloaded successfully", name)
-        except Exception as e:  # pylint: disable=broad-exception-caught
-            logger.error("Failed to preload Whisper model: %s", e)
-
-        try:
-            diarization_service.get_pipeline(runtime.diarization_model)
-            logger.info("Diarization model %s preloaded successfully", runtime.diarization_model)
-        except Exception as e:  # pylint: disable=broad-exception-caught
-            logger.error("Failed to preload the diarization model: %s", e)
+        # The site opens at once; audios wait for the models like for any turn.
+        preload = asyncio.create_task(
+            preload_models(transcription_service, diarization_service, runtime)
+        )
 
         # Start cleanup scheduler
         cleanup_service = CleanupService(
@@ -327,6 +340,8 @@ async def lifespan(fastapi_app: FastAPI):
         # Shutdown
         logger.info("Shutting down MeetMemo API...")
 
+        if 'preload' in locals():
+            preload.cancel()
         # Stop the project queue (an audio being processed resumes on restart)
         if 'project_queue' in locals():
             await project_queue.stop()
