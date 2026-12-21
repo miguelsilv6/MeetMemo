@@ -9,7 +9,13 @@ import os
 from typing import Optional
 
 import aiofiles
-from access import Principal, authorize_path, get_principal, require_request_header
+from access import (
+    Principal,
+    authorize_path,
+    get_principal,
+    require_request_header,
+    require_transcribed,
+)
 from config import Settings, get_settings
 from dependencies import (
     get_job_repository,
@@ -144,6 +150,7 @@ async def update_transcript(
         job = await job_repo.get(uuid)
         if not job:
             raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
+        require_transcribed(job)
 
         base_name = uuid
         # Recorded before the file is written: a save that fails to be recorded

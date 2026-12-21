@@ -361,7 +361,10 @@ class ProjectRepository:
         return dict(row) if row else None
 
     async def requeue_interrupted(self) -> int:
-        """Put audios left mid-step by a restart back before that step."""
+        """
+        Put audios left mid-step by a restart back before that step: the queue
+        resumes a project's, and opening a single one again resumes it.
+        """
         async with get_db() as conn:
             result = await conn.execute(
                 """UPDATE jobs SET workflow_state = CASE workflow_state
@@ -370,8 +373,7 @@ class ProjectRepository:
                         WHEN 'aligning' THEN 'diarized'
                     END,
                     current_step_progress = 0
-                   WHERE project_uuid IS NOT NULL
-                     AND workflow_state = ANY($1::text[])""",
+                   WHERE workflow_state = ANY($1::text[])""",
                 list(INTERRUPTED_STATES),
             )
         return int(result.split()[-1])

@@ -114,6 +114,13 @@ def test_transcript_edit_history_against_real_postgres(monkeypatch, tmp_path):
         Path(settings.transcript_dir, f"{job}.json").write_text(json.dumps(original))
         base = f"/api/v1/jobs/{job}/transcripts"
 
+        # --- While it is processed, a page left open cannot save over it -------------
+        assert client.patch(base, headers=ana, json={"transcript": original}).status_code == 409
+        assert client.patch(f"/api/v1/jobs/{job}/speakers", headers=ana,
+                            json={"mapping": {"SPEAKER_00": "Ana"}}).status_code == 409
+        assert not Path(settings.transcript_edited_dir, f"{job}.json").exists()
+        run(database.update_workflow_state(job, "completed", 100))
+
         assert client.get(f"{base}/edits", headers=ana).json() == []
         assert client.get(f"{base}/changes", headers=ana).json() == {
             "change_count": 0, "changes": []}

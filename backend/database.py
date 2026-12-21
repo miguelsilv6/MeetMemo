@@ -629,7 +629,8 @@ async def get_job_by_hash(file_hash: str, user_uuid: str) -> Optional[dict]:
     """
     Find existing job by file hash.
     Returns the user's most recent job with the given hash outside any project
-    (a project's audios are private to it, and each user's to them).
+    (a project's audios are private to it, and each user's to them). One that
+    failed does not count: uploading the file again is how it is retried.
     """
     async with get_db() as conn:
         row = await conn.fetchrow(
@@ -637,6 +638,7 @@ async def get_job_by_hash(file_hash: str, user_uuid: str) -> Optional[dict]:
                       file_hash, created_at, workflow_state, current_step_progress
                FROM jobs
                WHERE file_hash = $1 AND project_uuid IS NULL AND user_uuid = $2
+                 AND workflow_state <> 'error'
                ORDER BY created_at DESC
                LIMIT 1""",
             file_hash, user_uuid

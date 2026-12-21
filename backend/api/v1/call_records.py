@@ -8,7 +8,6 @@ the replaced one's hash in the record's history.
 """
 import logging
 import os
-from urllib.parse import quote
 
 from access import Principal, authorize_path, get_principal, require_request_header
 from config import Settings, get_settings
@@ -27,6 +26,7 @@ from services.call_record import (
 )
 from services.imei import add_online_lookups, devices, summary_with_imeis
 from utils.call_record_text import call_names
+from utils.formatters import attachment_header
 
 logger = logging.getLogger(__name__)
 
@@ -132,5 +132,5 @@ async def download_call_record(
     return Response(
         content=content,
         media_type="application/xml",
-        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}"},
+        headers={"Content-Disposition": attachment_header(name)},
     )
