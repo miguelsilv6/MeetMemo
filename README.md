@@ -302,6 +302,14 @@ summary is listed as such). The project's expiry date is fixed when it is create
 project and all its audios, transcripts, summaries, translations and exports
 are deleted.
 
+**Export project** downloads everything in a project as one ZIP file, and
+**Import project** (on the projects page) brings it back as a new project, here
+or in another installation. The SHA-256 of every file is checked before anything
+is stored: a package with a file changed, missing or added is refused whole. The
+name of the exported file ends with the SHA-256 of the package, which the import
+shows again; keep it apart from the file to rule out deliberate changes (see
+[docs/API.md](docs/API.md)). The package is not encrypted.
+
 Translations into Portuguese are made by the engine selected in the admin panel
 (**Language & retention** → **Translation**):
 

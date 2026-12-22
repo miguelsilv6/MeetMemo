@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within, act, cleanup } from '@testing-library/react';
 import ProjectView, { PROJECT_POLL_MS } from './ProjectView';
 import * as projectsApi from '../../services/projectsApi';
 import * as adminApi from '../../services/adminApi';
@@ -14,6 +14,7 @@ vi.mock('../../services/adminApi', () => ({ extendProjectExpiry: vi.fn() }));
 
 vi.mock('../../services/projectsApi', () => ({
   getProject: vi.fn(),
+  projectExportUrl: (uuid: string) => `/export/${uuid}`,
   updateProject: vi.fn(),
   deleteProject: vi.fn(),
   uploadProjectAudios: vi.fn(),
@@ -69,6 +70,21 @@ afterEach(() => {
 });
 
 describe('ProjectView', () => {
+  it('offers the export only when no audio is being processed', async () => {
+    vi.mocked(projectsApi.getProject).mockResolvedValue(project([audio('done', 'completed')]));
+    renderView();
+    expect(await screen.findByRole('link', { name: 'Exportar inquérito' })).toHaveAttribute(
+      'href',
+      '/export/p1'
+    );
+    cleanup();
+
+    vi.mocked(projectsApi.getProject).mockResolvedValue(project([audio('waiting', 'queued')]));
+    renderView();
+    await screen.findByText('Inquiry 12');
+    expect(screen.queryByRole('link', { name: 'Exportar inquérito' })).not.toBeInTheDocument();
+  });
+
   it('shows the details, the automatic deletion date and each audio status', async () => {
     vi.mocked(projectsApi.getProject).mockResolvedValue(
       project([

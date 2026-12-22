@@ -7,6 +7,7 @@ import {
   Clock,
   Crosshair,
   FolderPlus,
+  PackageOpen,
   Pencil,
   Server,
   Trash2,
@@ -27,6 +28,7 @@ import {
   deleteProject,
   deleteProjectAudio,
   getProject,
+  projectExportUrl,
   retryProjectAudio,
   setProjectAudioControl,
   setProjectNeverExpires,
@@ -353,6 +355,18 @@ export default function ProjectView({
                     <Pencil size={14} className="me-1" />
                     {t('common.edit')}
                   </Button>
+                  {/* While an audio is being processed the server refuses to export. */}
+                  {!active && (
+                    <a
+                      className="btn btn-outline-primary btn-sm"
+                      href={projectExportUrl(projectUuid)}
+                      title={t('projects.export.hint')}
+                      download
+                    >
+                      <PackageOpen size={14} className="me-1" />
+                      {t('projects.export.button')}
+                    </a>
+                  )}
                   <Button
                     variant="outline-danger"
                     size="sm"

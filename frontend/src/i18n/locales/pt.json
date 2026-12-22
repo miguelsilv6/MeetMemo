@@ -993,6 +993,22 @@
       "body_one": "Eliminar o inquérito «{{name}}» e o seu áudio, com todas as transcrições, resumos e traduções? Esta ação não pode ser desfeita.",
       "body_other": "Eliminar o inquérito «{{name}}» e os seus {{count}} áudios, com todas as transcrições, resumos e traduções? Esta ação não pode ser desfeita."
     },
+    "export": {
+      "button": "Exportar inquérito",
+      "hint": "Um ficheiro ZIP com os áudios, as transcrições, os resumos e todos os dados do inquérito. O nome do ficheiro termina com o seu SHA-256; pode demorar em inquéritos grandes."
+    },
+    "import": {
+      "title": "Importar inquérito",
+      "file": "Ficheiro do inquérito exportado (.zip)",
+      "hint": "O SHA-256 de cada ficheiro é verificado antes de importar: se algum não corresponder, nada é importado.",
+      "submit": "Verificar e importar",
+      "importing": "A verificar e importar…",
+      "done_zero": "Inquérito «{{name}}» verificado e importado ({{count}} áudios). Confirma que o SHA-256 é o do nome do ficheiro exportado:",
+      "done_one": "Inquérito «{{name}}» verificado e importado ({{count}} áudio). Confirma que o SHA-256 é o do nome do ficheiro exportado:",
+      "done_other": "Inquérito «{{name}}» verificado e importado ({{count}} áudios). Confirma que o SHA-256 é o do nome do ficheiro exportado:",
+      "open": "Abrir inquérito",
+      "refused": "O inquérito não foi importado, porque o ficheiro falhou a verificação: {{reason}}"
+    },
     "targets": {
       "title": "Alvos",
       "help": "Associa a cada nome os seus números de alvo (um por linha ou separados por vírgulas). Nos dados da chamada, o \"Número do alvo\" passa a mostrar o nome.",

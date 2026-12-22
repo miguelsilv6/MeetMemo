@@ -100,6 +100,15 @@ export interface ProjectSummariesState {
   failed: number;
 }
 
+/** A project just imported from a package. */
+export interface ImportedProject {
+  uuid: string;
+  name: string;
+  audio_count: number;
+  /** Of the whole package, to compare with the one in the exported file's name. */
+  sha256: string;
+}
+
 export interface ProjectDetails {
   name: string;
   reference: string | null;
