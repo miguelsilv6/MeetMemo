@@ -6,7 +6,7 @@ import pytest
 pytest.importorskip("docx")
 
 from docx import Document
-from utils.docx_generator import generate_transcript_docx
+from utils.docx_generator import generate_project_summaries_docx, generate_transcript_docx
 
 # generated_on is always passed explicitly below, so settings.timezone is
 # never touched; this stub avoids needing a fully-configured Settings()
@@ -98,3 +98,31 @@ def test_the_markdown_carries_the_note_too():
 
     md = generate_transcript_markdown("T", [], "hoje", _STUB_SETTINGS, revision="Revista: 2")
     assert "*Revista: 2*" in md.getvalue().decode()
+
+
+def test_project_summaries_have_the_call_data_and_formatted_summaries():
+    calls = [
+        {"file_name": "a.wav", "product": "123", "caller": "912345678 (Rui)", "callee": None,
+         "start": "17-11-2026 20:31:50",
+         "summary": "# Resumo\n\nFalam do **carro**.\n\n---\n- **Rui**: entrega\x0b amanhã\n> Nota"},
+        {"file_name": "b.wav", "product": None, "caller": None, "callee": None, "start": None,
+         "summary": None},
+    ]
+
+    document = Document(generate_project_summaries_docx("Caso 1", "NUIPC 1/26", "hoje", calls))
+
+    assert [(p.style.name, p.text) for p in document.paragraphs] == [
+        ("Heading 1", "Resumos: Caso 1"),
+        ("Normal", "Referência: NUIPC 1/26"),
+        ("Normal", "Gerado em hoje"),
+        ("Heading 2", "Produto n.º 123"),
+        ("Normal", "De: 912345678 (Rui)\nPara: —\nData e hora: 17-11-2026 20:31:50"),
+        ("Heading 3", "Resumo"),
+        ("Normal", "Falam do carro."),
+        ("List Bullet", "Rui: entrega amanhã"),
+        ("Normal", "Nota"),
+        ("Heading 2", "b.wav"),
+        ("Normal", "De: —\nPara: —\nData e hora: —"),
+        ("Normal", "Sem resumo disponível."),
+    ]
+    assert [r.text for r in document.paragraphs[6].runs if r.bold] == ["carro"]

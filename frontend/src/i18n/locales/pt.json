@@ -1030,6 +1030,13 @@
       "uploadLabel": "Controlo",
       "interceptedOn": "Intercetado em {{date}}",
       "noDate": "Sem data de interceção"
+    },
+    "summaries": {
+      "generate": "Resumir todos ({{missing}})",
+      "progress": "A resumir: {{done}} de {{total}} prontos",
+      "failed": "Resumos que falharam: {{failed}}",
+      "download": "Resumos em Word",
+      "downloadHint": "N.º de produto, De, Para, data e hora e resumo de cada áudio, sem as transcrições"
     }
   },
   "auth": {

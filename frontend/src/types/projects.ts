@@ -91,6 +91,15 @@ export interface ProjectDetail extends Project {
   contacts?: ProjectTarget[];
 }
 
+/** The AI summaries of a project's transcribed audios. */
+export interface ProjectSummariesState {
+  total: number;
+  summarized: number;
+  /** Queued or being made. */
+  pending: number;
+  failed: number;
+}
+
 export interface ProjectDetails {
   name: string;
   reference: string | null;

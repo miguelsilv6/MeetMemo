@@ -27,7 +27,7 @@ import type {
   SearchResponse,
 } from '../types/api';
 
-const API_BASE_URL = '/api/v1';
+export const API_BASE_URL = '/api/v1';
 
 /** Sent with every request: state-changing ones are refused without it (anti-CSRF). */
 export const REQUEST_HEADER = { 'X-MeetMemo-Request': '1' };

@@ -68,6 +68,17 @@ class LlmTaskRepository:
             )
         return _task(row)
 
+    async def latest_statuses(self, job_uuids: list[str], kind: str) -> dict[str, str]:
+        """The status of each of these audios' most recent task of this kind, by UUID."""
+        async with get_db() as conn:
+            rows = await conn.fetch(
+                """SELECT DISTINCT ON (job_uuid) job_uuid, status FROM llm_tasks
+                   WHERE job_uuid = ANY($1::uuid[]) AND kind = $2
+                   ORDER BY job_uuid, id DESC""",
+                job_uuids, kind,
+            )
+        return {str(row["job_uuid"]): row["status"] for row in rows}
+
     async def with_eta(self, task: Optional[dict]) -> Optional[dict]:
         """The task with how long it has left (`eta_seconds`, `eta_at`) while queued or running."""
         if task is None or task.get("status") not in ("queued", "running"):

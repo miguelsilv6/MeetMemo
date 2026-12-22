@@ -18,6 +18,7 @@ import ExtendExpiryModal from '../Common/ExtendExpiryModal';
 import { extendProjectExpiry } from '../../services/adminApi';
 import ProjectAudioList from './ProjectAudioList';
 import ControlModal from './ControlModal';
+import ProjectSummaries from './ProjectSummaries';
 import ProjectUploadCard from './ProjectUploadCard';
 import NamedNumbersFields from './NamedNumbersFields';
 import { fromDrafts, toDrafts } from '../../utils/projectTargets';
@@ -429,6 +430,12 @@ export default function ProjectView({
                 <Server size={14} className="me-1" />
                 {t('projects.audios.serverNotice')}
               </small>
+              <ProjectSummaries
+                projectUuid={projectUuid}
+                audios={project.audios}
+                onSummarized={load}
+                onError={setError}
+              />
               <Button variant="outline-primary" size="sm" onClick={() => setControlDialog('new')}>
                 <FolderPlus size={14} className="me-1" />
                 {t('projects.controls.create')}

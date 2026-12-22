@@ -55,7 +55,7 @@ class CallRecordError(ValueError):
     """The file is not a call record that can be read."""
 
 
-def _time(value: Optional[str]) -> Optional[datetime]:
+def parse_time(value: Optional[str]) -> Optional[datetime]:
     try:
         return datetime.strptime(value, TIME_FORMAT) if value else None
     except ValueError:
@@ -64,7 +64,7 @@ def _time(value: Optional[str]) -> Optional[datetime]:
 
 def _summary(attributes: dict, elements: list[dict]) -> dict:
     summary = {key: attributes.get(name) or None for key, name in SUMMARY_FIELDS.items()}
-    start, end = _time(summary["start"]), _time(summary["end"])
+    start, end = parse_time(summary["start"]), parse_time(summary["end"])
     summary["duration_seconds"] = (
         int((end - start).total_seconds()) if start and end and end >= start else None
     )

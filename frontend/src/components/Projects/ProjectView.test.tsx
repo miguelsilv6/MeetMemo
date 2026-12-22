@@ -22,6 +22,9 @@ vi.mock('../../services/projectsApi', () => ({
   setProjectNeverExpires: vi.fn(),
   setProjectTargets: vi.fn(),
   setProjectContacts: vi.fn(),
+  getProjectSummaries: vi
+    .fn()
+    .mockResolvedValue({ total: 0, summarized: 0, pending: 0, failed: 0 }),
 }));
 
 function audio(uuid: string, status: ProjectAudio['status'], extra = {}): ProjectAudio {

@@ -1,12 +1,13 @@
 // Client for the projects API.
 
-import { apiCall } from './api';
+import { API_BASE_URL, apiCall } from './api';
 import type {
   Project,
   ProjectControl,
   ProjectDetail,
   ProjectDetails,
   ProjectListResponse,
+  ProjectSummariesState,
   ProjectTarget,
   UploadResult,
 } from '../types/projects';
@@ -140,4 +141,19 @@ export async function setProjectContacts(
     headers: JSON_HEADERS,
     body: JSON.stringify({ contacts }),
   });
+}
+
+/** How many of the project's transcribed audios have an AI summary, or wait for one. */
+export async function getProjectSummaries(uuid: string): Promise<ProjectSummariesState> {
+  return apiCall<ProjectSummariesState>(`/projects/${uuid}/summaries`);
+}
+
+/** Ask for the summary of every transcribed audio without one, made in the background. */
+export async function summarizeProject(uuid: string): Promise<void> {
+  await apiCall(`/projects/${uuid}/summaries`, { method: 'POST' });
+}
+
+/** The Word document with each call's data and summary (no transcripts). */
+export function projectSummariesDocxUrl(uuid: string): string {
+  return `${API_BASE_URL}/projects/${uuid}/summaries/docx`;
 }

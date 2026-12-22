@@ -295,7 +295,10 @@ For several audios of the same case, open **Projects** in the header: create a
 project, drop all the audios on it, and they are queued and processed on the
 server one after another. Duplicates within a project are skipped, a failed
 audio can be retried, and each completed audio opens in the usual transcript
-view. The project's expiry date is fixed when it is created; at expiry the
+view. **Summarize all** queues an AI summary of every transcribed audio without
+one, and a single Word document then gives each call's product number, from, to,
+date and time and summary, without the transcripts (an audio still without a
+summary is listed as such). The project's expiry date is fixed when it is created; at expiry the
 project and all its audios, transcripts, summaries, translations and exports
 are deleted.
 
