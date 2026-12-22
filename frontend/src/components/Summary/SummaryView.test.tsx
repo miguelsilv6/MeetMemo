@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import SummaryView from './SummaryView';
 import * as api from '../../services/api';
 
@@ -37,11 +37,22 @@ describe('SummaryView', () => {
     expect(setCurrentStep).toHaveBeenCalledWith('transcript');
   });
 
-  it('shows the call’s information, without the transcript’s next steps', () => {
-    renderView();
+  it('shows the call’s information, only to be read', async () => {
+    const { container, unmount } = renderView();
+    const labels = [...container.querySelectorAll('.info-item > small')].map((l) => l.textContent);
+    expect(labels.slice(0, 2)).toEqual(['Interlocutores', 'Nome do Ficheiro']);
+    expect(screen.queryByRole('button', { name: 'Mudar o nome do ficheiro' })).toBeNull();
+    await waitFor(() => expect(api.getJobNotes).toHaveBeenCalled());
+    expect(screen.queryByText('Observações')).not.toBeInTheDocument();
     expect(screen.getByText('Informação da Comunicação')).toBeInTheDocument();
     expect(screen.getByText('SPEAKER_00')).toBeInTheDocument();
     expect(screen.queryByText('Próximos Passos')).not.toBeInTheDocument();
+    unmount();
+
+    vi.mocked(api.getJobNotes).mockResolvedValue('Falam em código.');
+    renderView();
+    expect(await screen.findByText('Falam em código.')).toBeInTheDocument();
+    expect(screen.getByText('Observações')).toBeInTheDocument();
   });
 
   it('opens the edit modal via the handler', () => {
