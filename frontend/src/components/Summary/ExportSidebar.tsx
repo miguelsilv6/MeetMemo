@@ -1,6 +1,7 @@
 import { Card, Button } from '@govtechsg/sgds-react';
 import { Download } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import TranscriptExport from '../Common/TranscriptExport';
 import * as api from '../../services/api';
 import type { SelectedFile } from '../../types/api';
 
@@ -34,22 +35,7 @@ export default function ExportSidebar({
         </Button>
 
         <h6 className="mb-2 small text-muted">{t('summary.transcriptOnly')}</h6>
-        <Button
-          variant="outline-secondary"
-          className="w-100 mb-2"
-          onClick={() => jobId && api.downloadTranscriptMarkdown(jobId, selectedFile?.name)}
-        >
-          <Download size={18} className="me-2" />
-          {t('summary.exportMarkdown')}
-        </Button>
-        <Button
-          variant="outline-secondary"
-          className="w-100 mb-3"
-          onClick={() => jobId && api.downloadTranscriptDocx(jobId, selectedFile?.name)}
-        >
-          <Download size={18} className="me-2" />
-          {t('summary.exportWord')}
-        </Button>
+        <TranscriptExport jobId={jobId} fileName={selectedFile?.name} />
 
         <hr />
 

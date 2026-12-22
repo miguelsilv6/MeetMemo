@@ -224,9 +224,7 @@
     "nextSteps": "Próximos Passos",
     "generatingSummary": "A gerar...",
     "generateSummary": "Gerar Resumo com IA",
-    "viewSummary": "Ver Resumo",
-    "exportMarkdown": "Exportar Markdown",
-    "exportWord": "Exportar Word"
+    "viewSummary": "Ver Resumo"
   },
   "modals": {
     "editSpeakers": {
@@ -304,9 +302,14 @@
     "exportOptions": "Opções de Exportação",
     "summaryPlusTranscript": "Resumo IA + Transcrição",
     "exportMarkdown": "Exportar Markdown",
-    "exportWord": "Exportar Word",
     "transcriptOnly": "Apenas Transcrição",
     "startNewMeeting": "Iniciar Nova Comunicação"
+  },
+  "transcriptExport": {
+    "onlyLines": "Só as falas (sem dados da chamada)",
+    "onlyLinesHint": "Exporta apenas a transcrição, sem os dados da chamada, a data, a nota de revisão, o SHA-256 do áudio nem o modelo Word",
+    "markdown": "Exportar Markdown",
+    "word": "Exportar Word"
   },
   "audioPlayer": {
     "loadFailed": "Falha ao carregar o ficheiro de áudio",

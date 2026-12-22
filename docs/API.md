@@ -464,12 +464,15 @@ Download transcript-only PDF (no AI summary).
 
 ### POST /jobs/{uuid}/exports/transcript/markdown
 
-Download transcript-only Markdown (no AI summary).
+Download transcript-only Markdown (no AI summary). `/exports/transcript/docx` takes the
+same request and gives a Word document. With `only_lines`, the file has nothing but the
+transcript's lines: no call data, date, revision note, audio SHA-256 or Word template.
 
 **Request (optional):**
 ```json
 {
-  "generated_on": "2026-01-17 14:30:00"
+  "generated_on": "2026-01-17 14:30:00",
+  "only_lines": false
 }
 ```
 

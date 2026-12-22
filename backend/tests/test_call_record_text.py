@@ -95,6 +95,19 @@ def test_the_word_export_has_a_table_of_the_call():
         "call.wav", TRANSCRIPT, "hoje", SETTINGS)).tables
 
 
+def test_an_export_of_only_the_lines_has_nothing_else():
+    extra = {"call_record": SUMMARY, "revision": "Revista", "audio_hash": "a" * 64}
+    markdown = generate_transcript_markdown(
+        "call.wav", TRANSCRIPT, "hoje", SETTINGS, only_lines=True, **extra)
+    assert markdown.getvalue().decode() == (
+        "## Transcrição\n\n**Interlocutor 1** *(0:00 - 0:01)*: Estou?\n\n")
+    # Not even the administrator's template, whose markers bring the rest in.
+    document = Document(generate_transcript_docx(
+        "call.wav", TRANSCRIPT, "hoje", SETTINGS, template=b"unused", only_lines=True, **extra))
+    assert [p.text for p in document.paragraphs] == ["Transcrição", "Interlocutor 1: Estou?"]
+    assert not document.tables
+
+
 def test_the_summary_is_told_only_who_called_whom_when_and_how_long():
     prompt = call_record_prompt(SUMMARY)
     assert prompt == ("Dados da chamada — De: 912052349; Para: 915592482; "

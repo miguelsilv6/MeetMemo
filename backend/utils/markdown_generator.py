@@ -91,6 +91,7 @@ def generate_transcript_markdown(
     call_record: Optional[dict] = None,
     revision: Optional[str] = None,
     audio_hash: Optional[str] = None,
+    only_lines: bool = False,
 ) -> BytesIO:
     """
     Generate a transcript-only Markdown document (no AI summary), with the
@@ -103,6 +104,7 @@ def generate_transcript_markdown(
         settings: Optional Settings instance for timezone
         revision: Optional note on manual changes to the transcript
         audio_hash: Optional SHA-256 of the audio file as uploaded
+        only_lines: Leave out all but the transcript's lines
 
     Returns:
         BytesIO buffer containing the Markdown content
@@ -121,12 +123,14 @@ def generate_transcript_markdown(
         generated_on = export_date(settings.timezone)
 
     # Build markdown content
-    markdown_content = f"# {meeting_title}\n\n"
-    markdown_content += f"*Gerado em {generated_on}*\n\n"
-    for note in (revision, audio_hash_note(audio_hash)):
-        if note:
-            markdown_content += f"*{note}*\n\n"
-    markdown_content += call_record_markdown(call_record)
+    markdown_content = ""
+    if not only_lines:
+        markdown_content += f"# {meeting_title}\n\n"
+        markdown_content += f"*Gerado em {generated_on}*\n\n"
+        for note in (revision, audio_hash_note(audio_hash)):
+            if note:
+                markdown_content += f"*{note}*\n\n"
+        markdown_content += call_record_markdown(call_record)
     markdown_content += "## Transcrição\n\n"
 
     # Transcript section

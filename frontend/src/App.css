@@ -2016,6 +2016,15 @@ body.cut-key .segment-cut-text {
 }
 
 /* Find and replace in the transcript. */
+/* Below the lines, it stays at the bottom of the window as the page moves to
+   what was found (the top is taken by the header and the pinned player). */
+.find-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  background-color: var(--surface);
+}
+
 .find-bar .find-bar-field {
   width: 12rem;
 }

@@ -79,7 +79,9 @@ describe('TranscriptView', () => {
   it('enters select mode and shows checkboxes for every segment', () => {
     renderView();
     fireEvent.click(screen.getByTitle('Selecionar vários segmentos'));
-    expect(screen.getAllByRole('checkbox')).toHaveLength(segments.length);
+    expect(screen.getAllByRole('checkbox', { name: 'Selecionar este segmento' })).toHaveLength(
+      segments.length
+    );
     expect(screen.getByText('0 segmentos selecionados')).toBeInTheDocument();
   });
 
@@ -88,7 +90,7 @@ describe('TranscriptView', () => {
     renderView({ handleBulkMoveSegments });
 
     fireEvent.click(screen.getByTitle('Selecionar vários segmentos'));
-    const checkboxes = screen.getAllByRole('checkbox');
+    const checkboxes = screen.getAllByRole('checkbox', { name: 'Selecionar este segmento' });
     fireEvent.click(checkboxes[0]);
     fireEvent.click(checkboxes[2]);
     expect(screen.getByText('2 segmentos selecionados')).toBeInTheDocument();
@@ -100,7 +102,7 @@ describe('TranscriptView', () => {
 
     expect(handleBulkMoveSegments).toHaveBeenCalledWith([0, 2], 'SPEAKER_01');
     // Select mode is exited afterwards.
-    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+    expect(screen.queryAllByRole('checkbox', { name: 'Selecionar este segmento' })).toHaveLength(0);
   });
 
   it('asks for confirmation before bulk-deleting, then deletes on confirm', () => {
@@ -108,7 +110,7 @@ describe('TranscriptView', () => {
     renderView({ handleDeleteSegments });
 
     fireEvent.click(screen.getByTitle('Selecionar vários segmentos'));
-    fireEvent.click(screen.getAllByRole('checkbox')[1]);
+    fireEvent.click(screen.getAllByRole('checkbox', { name: 'Selecionar este segmento' })[1]);
     fireEvent.click(screen.getByRole('button', { name: /eliminar/i }));
 
     const dialog = screen.getByRole('dialog');
@@ -126,10 +128,10 @@ describe('TranscriptView', () => {
     renderView({ handleDeleteSegments, handleBulkMoveSegments });
 
     fireEvent.click(screen.getByTitle('Selecionar vários segmentos'));
-    fireEvent.click(screen.getAllByRole('checkbox')[0]);
+    fireEvent.click(screen.getAllByRole('checkbox', { name: 'Selecionar este segmento' })[0]);
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
 
-    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+    expect(screen.queryAllByRole('checkbox', { name: 'Selecionar este segmento' })).toHaveLength(0);
     expect(handleDeleteSegments).not.toHaveBeenCalled();
     expect(handleBulkMoveSegments).not.toHaveBeenCalled();
   });

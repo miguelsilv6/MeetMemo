@@ -105,6 +105,7 @@ class ExportService:
         call_record: Optional[dict] = None,
         revision: Optional[str] = None,
         audio_hash: Optional[str] = None,
+        only_lines: bool = False,
     ) -> BytesIO:
         """
         Generate Markdown export with transcript only (no summary).
@@ -113,6 +114,7 @@ class ExportService:
             meeting_title: Meeting title/filename
             transcript_json: JSON string of transcript data
             generated_on: Optional formatted timestamp
+            only_lines: Leave out all but the transcript's lines
 
         Returns:
             BytesIO buffer containing the Markdown
@@ -127,6 +129,7 @@ class ExportService:
             call_record=call_record,
             revision=revision,
             audio_hash=audio_hash,
+            only_lines=only_lines,
         )
 
     def generate_transcript_docx_export(
@@ -138,6 +141,7 @@ class ExportService:
         template: Optional[bytes] = None,
         revision: Optional[str] = None,
         audio_hash: Optional[str] = None,
+        only_lines: bool = False,
     ) -> BytesIO:
         """
         Generate DOCX export with transcript only (no summary), in the
@@ -147,6 +151,7 @@ class ExportService:
             meeting_title: Meeting title/filename
             transcript_json: JSON string of transcript data
             generated_on: Optional formatted timestamp
+            only_lines: Leave out all but the transcript's lines
 
         Returns:
             BytesIO buffer containing the DOCX file
@@ -162,6 +167,7 @@ class ExportService:
             template=template,
             revision=revision,
             audio_hash=audio_hash,
+            only_lines=only_lines,
         )
 
     async def process_export_job(

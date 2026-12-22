@@ -3,11 +3,11 @@ import CallRecordSection from './CallRecordSection';
 import EditableFileName from './EditableFileName';
 import JobNotes from './JobNotes';
 import EtaText from '../Common/EtaText';
+import TranscriptExport from '../Common/TranscriptExport';
 import { useState } from 'react';
 import { Alert, Card, Button, Badge } from '@govtechsg/sgds-react';
 import {
   Sparkles,
-  Download,
   AlertCircle,
   Languages,
   FileText,
@@ -24,7 +24,6 @@ import RetranscribeModal from './RetranscribeModal';
 import ReprocessModal from './ReprocessModal';
 import ProcessingInfoModal from './ProcessingInfoModal';
 import EditHistoryModal from './EditHistoryModal';
-import * as api from '../../services/api';
 import type { LlmTask, SelectedFile, Summary, Transcript } from '../../types/api';
 
 interface MeetingInfoSidebarProps {
@@ -290,22 +289,7 @@ export default function MeetingInfoSidebar({
               {t('editHistory.open')}
             </Button>
           )}
-          <Button
-            variant="outline-secondary"
-            className="w-100 mb-2"
-            onClick={() => jobId && api.downloadTranscriptMarkdown(jobId, selectedFile?.name)}
-          >
-            <Download size={18} className="me-2" />
-            {t('meetingInfo.exportMarkdown')}
-          </Button>
-          <Button
-            variant="outline-secondary"
-            className="w-100 mb-2"
-            onClick={() => jobId && api.downloadTranscriptDocx(jobId, selectedFile?.name)}
-          >
-            <Download size={18} className="me-2" />
-            {t('meetingInfo.exportWord')}
-          </Button>
+          <TranscriptExport jobId={jobId} fileName={selectedFile?.name} />
           {onReprocess && (
             <Button
               variant="outline-danger"
