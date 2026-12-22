@@ -195,7 +195,7 @@ async def export_transcript_docx(  # pylint: disable=too-many-arguments,too-many
 
     Args:
         uuid: Job UUID
-        request: Optional export parameters (generated_on timestamp)
+        request: Optional export parameters (generated_on timestamp, only_lines)
 
     Returns:
         DOCX file as streaming response
@@ -220,6 +220,7 @@ async def export_transcript_docx(  # pylint: disable=too-many-arguments,too-many
             call_record=await _call_summary(records, uuid),
             revision=await revision_of(settings, uuid),
             audio_hash=job.get('file_hash'),
+            only_lines=bool(request and request.only_lines),
             template=await templates.content(),
         )
 
@@ -265,7 +266,7 @@ async def export_transcript_markdown(  # pylint: disable=too-many-arguments,too-
 
     Args:
         uuid: Job UUID
-        request: Optional export parameters (generated_on timestamp)
+        request: Optional export parameters (generated_on timestamp, only_lines)
 
     Returns:
         Markdown file as streaming response
@@ -290,6 +291,7 @@ async def export_transcript_markdown(  # pylint: disable=too-many-arguments,too-
             call_record=await _call_summary(records, uuid),
             revision=await revision_of(settings, uuid),
             audio_hash=job.get('file_hash'),
+            only_lines=bool(request and request.only_lines),
         )
 
         # Generate filename

@@ -118,6 +118,8 @@ class RenameJobRequest(BaseModel):
 class ExportRequest(BaseModel):
     """Model for export requests with optional timestamp."""
     generated_on: Optional[str] = None
+    # Transcript exports: nothing but the lines (no call data, date, notes or Word template).
+    only_lines: bool = False
 
 
 class CreateExportRequest(BaseModel):

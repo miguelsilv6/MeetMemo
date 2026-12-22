@@ -629,6 +629,8 @@ function App() {
                 generatingSummary={generatingSummary}
                 summaryTask={summaryTask}
                 summaryError={summaryError}
+                privileged={privileged}
+                onFileRenamed={(name) => setSelectedFile({ name })}
               />
             )}
           </>

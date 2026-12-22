@@ -45,12 +45,7 @@ export function nationalNumber(value: string | null | undefined) {
 }
 
 /** The file's attributes that hold phone numbers (an IMEI never looks like one). */
-export const PHONE_ATTRIBUTES = new Set([
-  'De',
-  'Para',
-  'Número_do_alvo',
-  'Identificador_do_participante',
-]);
+export const PHONE_ATTRIBUTES = new Set(['De', 'Para', 'Alvo', 'Identificador_do_participante']);
 
 /** A cell the call went through, with the events that name it. */
 export interface CellSite {

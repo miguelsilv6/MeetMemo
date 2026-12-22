@@ -578,16 +578,6 @@ export default function TranscriptView({
                 {t('transcript.readOnly')}
               </div>
             )}
-            {finding && (
-              <FindBar
-                texts={texts}
-                onGoTo={(index) => {
-                  if (segments?.[index]) goToLine(index, Number(segments[index].start));
-                }}
-                onReplace={readOnly || displayTextByIndex ? undefined : handleReplaceText}
-                onClose={() => setFinding(false)}
-              />
-            )}
             {showTranslation && translationEngine && (
               <div
                 className="translation-engine-note small text-muted px-3 py-2 border-bottom"
@@ -721,6 +711,16 @@ export default function TranscriptView({
                 </div>
               )}
             </Card.Body>
+            {finding && (
+              <FindBar
+                texts={texts}
+                onGoTo={(index) => {
+                  if (segments?.[index]) goToLine(index, Number(segments[index].start));
+                }}
+                onReplace={readOnly || displayTextByIndex ? undefined : handleReplaceText}
+                onClose={() => setFinding(false)}
+              />
+            )}
           </Card>
         </Col>
 

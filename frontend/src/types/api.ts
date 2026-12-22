@@ -312,8 +312,7 @@ export interface CallRecordSummary {
   case: string | null;
   subcase: string | null;
   target: string | null;
-  target_number: string | null;
-  /** The inquiry's name for the target number (set in the inquiry's targets), if any. */
+  /** The inquiry's name for the target (set in the inquiry's targets), if any. */
   target_name?: string | null;
   /** The inquiry's names for "De" and "Para" (a contact, else a target), if any. */
   caller_name?: string | null;

@@ -99,7 +99,7 @@ export default function FindBar({ texts, onGoTo, onReplace, onClose }: FindBarPr
 
   return (
     <div
-      className="find-bar d-flex flex-wrap gap-2 align-items-center px-3 py-2 border-bottom"
+      className="find-bar d-flex flex-wrap gap-2 align-items-center px-3 py-2 border-top"
       role="search"
       onKeyDown={(e) => {
         if (e.key === 'Escape') onClose();

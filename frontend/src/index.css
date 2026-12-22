@@ -37,7 +37,8 @@ button {
   max-width: 1200px;
 }
 
-/* Transcript and summary steps: room for the transcript's toolbar. */
+/* Transcript, summary and inquiry: room for the transcript's toolbar and the
+   list's columns, and more of a large screen for the information column. */
 .container.app-wide {
-  max-width: 1400px;
+  max-width: clamp(1400px, 92vw, 2000px);
 }

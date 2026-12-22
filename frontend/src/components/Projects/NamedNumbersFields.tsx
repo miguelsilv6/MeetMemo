@@ -7,7 +7,7 @@ import { draftProblem, splitNumbers } from '../../utils/projectTargets';
 import type { TargetDraft, UnnamedNumber } from '../../utils/projectTargets';
 
 interface NamedNumbersFieldsProps {
-  /** Which list: the targets (named "Número do alvo") or the contacts (named "De" / "Para"). */
+  /** Which list: the targets (named "Alvo") or the contacts (named "De" / "Para"). */
   kind?: 'targets' | 'contacts';
   value: TargetDraft[];
   onChange: (value: TargetDraft[]) => void;

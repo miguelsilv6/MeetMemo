@@ -308,8 +308,8 @@ A project's controls are listed in the order they were created, until the user
 moves one (dragging its title, or with its arrows); the new order is kept with
 the project. Clicking a control's title closes it, hiding its audios (remembered
 in the browser). Within a control, the audios are grouped by their call's target
-number, then by the day of the call. Each target number can be given a title there:
-it is the project's target name, so it shows wherever that number does. Editing the
+("Alvo" in its data). Each target can be given a title
+there: it is the project's target name, so it shows wherever that target does. Editing the
 project manages its targets and contacts, and suggests the calls' numbers that have
 no name yet.
 

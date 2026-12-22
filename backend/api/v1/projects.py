@@ -161,7 +161,7 @@ async def get_project(
 
 # What the list of a project's audios shows of each call record.
 CALL_LIST_FIELDS = ("caller", "callee", "start", "duration_seconds", "target_product_number",
-                    "target_number")
+                    "target")
 
 
 async def add_estimates(
@@ -279,7 +279,7 @@ async def set_project_targets(
     body: TargetsRequest,
     repo: ProjectRepository = Depends(get_project_repository),
 ) -> list[dict]:
-    """Set the project's targets: the name each target number belongs to."""
+    """Set the project's targets: the name each target of the calls belongs to."""
     return await _set_named_numbers(repo, project_uuid, "targets", body.targets)
 
 

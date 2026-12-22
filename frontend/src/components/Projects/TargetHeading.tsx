@@ -5,15 +5,15 @@ import { Pencil } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 interface TargetHeadingProps {
-  number: string;
+  target: string;
   title: string | null;
   count: number;
-  /** Saves the number's title ('' removes it). Without it the title cannot be edited. */
-  onSave?: (number: string, title: string) => Promise<void>;
+  /** Saves the target's title ('' removes it). Without it the title cannot be edited. */
+  onSave?: (target: string, title: string) => Promise<void>;
 }
 
-/** The separator of a target number's audios, with the title the user gives that number. */
-export default function TargetHeading({ number, title, count, onSave }: TargetHeadingProps) {
+/** The separator of a target's audios, with the title the user gives it. */
+export default function TargetHeading({ target, title, count, onSave }: TargetHeadingProps) {
   const { t } = useTranslation();
   // The title being typed; null when not editing.
   const [draft, setDraft] = useState<string | null>(null);
@@ -22,7 +22,7 @@ export default function TargetHeading({ number, title, count, onSave }: TargetHe
   const save = async (e: FormEvent) => {
     e.preventDefault();
     setSaving(true);
-    await onSave?.(number, (draft ?? '').trim());
+    await onSave?.(target, (draft ?? '').trim());
     setSaving(false);
     setDraft(null);
   };
@@ -30,7 +30,7 @@ export default function TargetHeading({ number, title, count, onSave }: TargetHe
   return (
     <div className="d-flex flex-wrap align-items-center gap-2 small fw-semibold px-3 pt-2 pb-1">
       <span>
-        {t('projects.controls.targetNumber', { number })}
+        {t('projects.controls.target', { target })}
         {title && draft === null && ` · ${title}`}{' '}
         <span className="text-muted fw-normal">({count})</span>
       </span>
@@ -40,7 +40,7 @@ export default function TargetHeading({ number, title, count, onSave }: TargetHe
           size="sm"
           className="p-0"
           onClick={() => setDraft(title ?? '')}
-          aria-label={t('projects.controls.titleOf', { number })}
+          aria-label={t('projects.controls.titleOf', { target })}
         >
           <Pencil size={12} className="me-1" />
           {title ? t('common.edit') : t('projects.controls.addTitle')}
@@ -53,7 +53,7 @@ export default function TargetHeading({ number, title, count, onSave }: TargetHe
             autoFocus
             maxLength={200}
             value={draft}
-            aria-label={t('projects.controls.titleOf', { number })}
+            aria-label={t('projects.controls.titleOf', { target })}
             placeholder={t('projects.controls.titlePlaceholder')}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => e.key === 'Escape' && setDraft(null)}

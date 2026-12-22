@@ -27,6 +27,7 @@ def generate_transcript_docx(
     template: Optional[bytes] = None,
     revision: Optional[str] = None,
     audio_hash: Optional[str] = None,
+    only_lines: bool = False,
 ) -> BytesIO:
     """
     Generate a Word (.docx) transcript-only document (no AI summary), with a
@@ -47,6 +48,7 @@ def generate_transcript_docx(
             instead of the built-in layout
         revision: Optional note on manual changes to the transcript
         audio_hash: Optional SHA-256 of the audio file as uploaded
+        only_lines: Leave out all but the transcript's lines (and the template)
 
     Returns:
         BytesIO buffer containing the DOCX file
@@ -63,32 +65,35 @@ def generate_transcript_docx(
     if not generated_on:
         generated_on = export_date(settings.timezone)
 
-    if template:
+    if template and not only_lines:
         return fill_template(template, meeting_title, generated_on, transcript_data, call_record,
                              revision=revision, audio_hash=audio_hash)
 
     document = Document()
 
-    document.add_heading(xml_safe(meeting_title or 'Transcrição'), level=1)
+    if only_lines:
+        document.add_heading('Transcrição', level=1)
+    else:
+        document.add_heading(xml_safe(meeting_title or 'Transcrição'), level=1)
 
-    subtitle = document.add_paragraph()
-    subtitle_run = subtitle.add_run(f"Gerado em {generated_on}")
-    subtitle_run.italic = True
-    subtitle_run.font.color.rgb = RGBColor(0x7F, 0x8C, 0x8D)
-    for note in (revision, audio_hash_note(audio_hash)):
-        if note:
-            subtitle.add_run(f"\n{note}").italic = True
+        subtitle = document.add_paragraph()
+        subtitle_run = subtitle.add_run(f"Gerado em {generated_on}")
+        subtitle_run.italic = True
+        subtitle_run.font.color.rgb = RGBColor(0x7F, 0x8C, 0x8D)
+        for note in (revision, audio_hash_note(audio_hash)):
+            if note:
+                subtitle.add_run(f"\n{note}").italic = True
 
-    lines = call_record_lines(call_record)
-    if lines:
-        document.add_heading(CALL_RECORD_TITLE, level=2)
-        table = document.add_table(rows=0, cols=2)
-        table.style = "Table Grid"
-        for label, value in lines:
-            label_cell, value_cell = table.add_row().cells
-            label_cell.paragraphs[0].add_run(label).bold = True
-            value_cell.text = xml_safe(value)
-        document.add_paragraph()
+        lines = call_record_lines(call_record)
+        if lines:
+            document.add_heading(CALL_RECORD_TITLE, level=2)
+            table = document.add_table(rows=0, cols=2)
+            table.style = "Table Grid"
+            for label, value in lines:
+                label_cell, value_cell = table.add_row().cells
+                label_cell.paragraphs[0].add_run(label).bold = True
+                value_cell.text = xml_safe(value)
+            document.add_paragraph()
 
     for entry in transcript_data:
         text = xml_safe(entry.get('text') or '').strip()

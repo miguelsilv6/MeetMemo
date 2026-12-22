@@ -381,7 +381,7 @@ describe('ProjectView', () => {
     );
   });
 
-  it('gives a target number a title from its separator', async () => {
+  it('gives a target a title from its separator', async () => {
     vi.mocked(projectsApi.getProject).mockResolvedValue({
       ...project([
         audio('one', 'completed', {
@@ -391,7 +391,7 @@ describe('ProjectView', () => {
             callee: null,
             start: null,
             duration_seconds: null,
-            target_number: '351913000000',
+            target: '351913000000',
           },
         }),
       ]),

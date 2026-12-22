@@ -449,7 +449,9 @@ export async function downloadMarkdown(
 // Download Transcript Markdown (transcript only, no AI summary)
 export async function downloadTranscriptMarkdown(
   uuid: string,
-  originalFilename: string | null | undefined
+  originalFilename: string | null | undefined,
+  /** Nothing but the lines: no call data, date, notes or Word template. */
+  onlyLines = false
 ): Promise<DownloadResult> {
   try {
     const url = `${API_BASE_URL}/jobs/${uuid}/exports/transcript/markdown`;
@@ -459,7 +461,7 @@ export async function downloadTranscriptMarkdown(
         ...REQUEST_HEADER,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({}),
+      body: JSON.stringify({ only_lines: onlyLines }),
     });
 
     if (!response.ok) {
@@ -479,7 +481,9 @@ export async function downloadTranscriptMarkdown(
 // Download Transcript Word document (transcript only, no AI summary)
 export async function downloadTranscriptDocx(
   uuid: string,
-  originalFilename: string | null | undefined
+  originalFilename: string | null | undefined,
+  /** Nothing but the lines: no call data, date, notes or Word template. */
+  onlyLines = false
 ): Promise<DownloadResult> {
   try {
     const url = `${API_BASE_URL}/jobs/${uuid}/exports/transcript/docx`;
@@ -489,7 +493,7 @@ export async function downloadTranscriptDocx(
         ...REQUEST_HEADER,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({}),
+      body: JSON.stringify({ only_lines: onlyLines }),
     });
 
     if (!response.ok) {

@@ -62,8 +62,8 @@ export interface ProjectAudio {
     start: string | null;
     duration_seconds: number | null;
     target_product_number?: string | null;
-    target_number?: string | null;
-    /** The inquiry's name for the call's target number, if any. */
+    target?: string | null;
+    /** The inquiry's name for the call's target, if any. */
     target_name?: string | null;
     /** The inquiry's names for "De" and "Para" (a contact, else a target), if any. */
     caller_name?: string | null;

@@ -114,8 +114,10 @@
   outline-color: var(--mm-primary);
 }
 
+/* Solid in both themes: the subtle accent is the background of the active line. */
 ::selection {
-  background: var(--mm-primary-subtle);
+  background: #2f5bd3;
+  color: #fff;
 }
 
 /* Plain buttons are neutral, as in Auditus; the accent is kept for the main action. */

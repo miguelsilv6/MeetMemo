@@ -216,11 +216,11 @@ export default function ProjectView({
     await load();
   };
 
-  const nameTarget = async (number: string, name: string) => {
+  const nameTarget = async (target: string, name: string) => {
     try {
       // The targets as they are now, not as when the page was loaded: all are saved.
       const { targets = [] } = await getProject(projectUuid);
-      await setProjectTargets(projectUuid, withTargetName(targets, number, name));
+      await setProjectTargets(projectUuid, withTargetName(targets, target, name));
     } catch (err) {
       setError((err as Error).message);
     }
