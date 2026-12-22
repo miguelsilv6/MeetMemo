@@ -1049,6 +1049,9 @@
       "none": "Sem controlo",
       "uploadLabel": "Controlo",
       "targetNumber": "Alvo {{number}}",
+      "addTitle": "Adicionar título",
+      "titleOf": "Título do alvo {{number}}",
+      "titlePlaceholder": "Ex.: nome do alvo",
       "noTarget": "Sem número de alvo",
       "interceptedOn": "Intercetado em {{date}}",
       "noDate": "Sem data de interceção"

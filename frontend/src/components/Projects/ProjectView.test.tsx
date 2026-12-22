@@ -381,6 +381,38 @@ describe('ProjectView', () => {
     );
   });
 
+  it('gives a target number a title from its separator', async () => {
+    vi.mocked(projectsApi.getProject).mockResolvedValue({
+      ...project([
+        audio('one', 'completed', {
+          control_uuid: 'c1',
+          call: {
+            caller: null,
+            callee: null,
+            start: null,
+            duration_seconds: null,
+            target_number: '351913000000',
+          },
+        }),
+      ]),
+      controls: [{ uuid: 'c1', name: 'Controlo', created_at: '2026-09-27T10:00:00Z' }],
+      targets: [{ name: 'Arlindo', numbers: ['912000000'] }],
+    });
+    vi.mocked(projectsApi.setProjectTargets).mockResolvedValue([]);
+    renderView();
+    fireEvent.click(await screen.findByRole('button', { name: 'Título do alvo 913000000' }));
+    const input = screen.getByRole('textbox', { name: 'Título do alvo 913000000' });
+    fireEvent.change(input, { target: { value: ' Bruno ' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
+    await waitFor(() =>
+      expect(projectsApi.setProjectTargets).toHaveBeenCalledWith('p1', [
+        { name: 'Arlindo', numbers: ['912000000'] },
+        { name: 'Bruno', numbers: ['913000000'] },
+      ])
+    );
+    await waitFor(() => expect(input).not.toBeInTheDocument());
+  });
+
   it('names the De and Para numbers with the inquiry’s contacts', async () => {
     vi.mocked(projectsApi.getProject).mockResolvedValue({
       ...project([]),

@@ -22,7 +22,7 @@ import ControlModal from './ControlModal';
 import ProjectSummaries from './ProjectSummaries';
 import ProjectUploadCard from './ProjectUploadCard';
 import NamedNumbersFields from './NamedNumbersFields';
-import { fromDrafts, toDrafts } from '../../utils/projectTargets';
+import { fromDrafts, toDrafts, withTargetName } from '../../utils/projectTargets';
 import type { TargetDraft } from '../../utils/projectTargets';
 import {
   deleteProject,
@@ -193,6 +193,17 @@ export default function ProjectView({
   const reorderControls = async (controlUuids: string[]) => {
     try {
       await orderProjectControls(projectUuid, controlUuids);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+    await load();
+  };
+
+  const nameTarget = async (number: string, name: string) => {
+    try {
+      // The targets as they are now, not as when the page was loaded: all are saved.
+      const { targets = [] } = await getProject(projectUuid);
+      await setProjectTargets(projectUuid, withTargetName(targets, number, name));
     } catch (err) {
       setError((err as Error).message);
     }
@@ -477,6 +488,7 @@ export default function ProjectView({
               onMove={moveAudio}
               onEditControl={setControlDialog}
               onReorderControls={reorderControls}
+              onNameTarget={nameTarget}
             />
           </Card.Body>
         </Card>

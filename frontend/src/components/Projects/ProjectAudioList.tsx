@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ProjectAudio, ProjectControl } from '../../types/projects';
+import TargetHeading from './TargetHeading';
 import DetectedLanguage from '../Common/DetectedLanguage';
 import { formatDateTime } from '../../utils/projectDates';
 import { AUDIO_SORTS, matchesSearch, sortAudios, useAudioSort } from '../../utils/audioSort';
@@ -39,6 +40,8 @@ interface ProjectAudioListProps {
   onEditControl?: (control: ProjectControl) => void;
   /** Called with every control, in the order the user moved them to. */
   onReorderControls?: (controlUuids: string[]) => void;
+  /** Gives a target number a title, wherever it appears ('' removes it). */
+  onNameTarget?: (number: string, name: string) => Promise<void>;
 }
 
 interface AudioGroup {
@@ -94,6 +97,7 @@ export default function ProjectAudioList({
   onMove,
   onEditControl,
   onReorderControls,
+  onNameTarget,
 }: ProjectAudioListProps) {
   const { t, i18n } = useTranslation();
   // Import order (the queue's) unless the user chose otherwise.
@@ -379,12 +383,19 @@ export default function ProjectAudioList({
           className="project-audio-target"
           data-testid="audio-target-group"
         >
-          <div className="small fw-semibold px-3 pt-2 pb-1">
-            {number
-              ? t('projects.controls.targetNumber', { number })
-              : t('projects.controls.noTarget')}
-            {name && ` · ${name}`} <span className="text-muted fw-normal">({items.length})</span>
-          </div>
+          {number ? (
+            <TargetHeading
+              number={number}
+              title={name || null}
+              count={items.length}
+              onSave={onNameTarget}
+            />
+          ) : (
+            <div className="small fw-semibold px-3 pt-2 pb-1">
+              {t('projects.controls.noTarget')}{' '}
+              <span className="text-muted fw-normal">({items.length})</span>
+            </div>
+          )}
           {renderDays(`${group.key}-${number ?? 'none'}`, items)}
         </div>
       );
