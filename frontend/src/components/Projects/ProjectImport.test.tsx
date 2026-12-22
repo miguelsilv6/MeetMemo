@@ -51,4 +51,21 @@ describe('ProjectImport', () => {
     );
     expect(props.onImported).not.toHaveBeenCalled();
   });
+
+  it('takes a dropped package, and only a .zip', () => {
+    const onError = vi.fn();
+    render(<ProjectImport onImported={vi.fn()} onOpenProject={vi.fn()} onError={onError} />);
+    const zone = screen.getByRole('button', { name: /Clica para escolher ou arrasta e larga/ });
+    const submit = screen.getByRole('button', { name: 'Verificar e importar' });
+
+    fireEvent.drop(zone, { dataTransfer: { files: [new File(['x'], 'nota.txt')] } });
+    expect(onError).toHaveBeenCalledWith(
+      '«nota.txt» não é um inquérito exportado: o ficheiro tem de ser .zip.'
+    );
+    expect(submit).toBeDisabled();
+
+    fireEvent.drop(zone, { dataTransfer: { files: [file] } });
+    expect(zone).toHaveTextContent('caso.zip');
+    expect(submit).toBeEnabled();
+  });
 });

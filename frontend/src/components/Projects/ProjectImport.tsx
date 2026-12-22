@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Alert, Button, Card, Form } from '@govtechsg/sgds-react';
-import { PackageOpen, ShieldCheck } from 'lucide-react';
+import { PackageOpen, ShieldCheck, Upload as UploadIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { importProject } from '../../services/projectsApi';
 import type { ApiError } from '../../types/api';
@@ -19,6 +19,15 @@ export default function ProjectImport({ onImported, onOpenProject, onError }: Pr
   const [file, setFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
   const [imported, setImported] = useState<ImportedProject | null>(null);
+
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const choose = (chosen: File | undefined) => {
+    if (!chosen) return;
+    // A dropped file is not filtered by the input's "accept".
+    if (chosen.name.toLowerCase().endsWith('.zip')) setFile(chosen);
+    else onError(t('projects.import.notZip', { name: chosen.name }));
+  };
 
   const handleImport = async (e: FormEvent) => {
     e.preventDefault();
@@ -50,16 +59,50 @@ export default function ProjectImport({ onImported, onOpenProject, onError }: Pr
       </Card.Header>
       <Card.Body>
         <Form onSubmit={handleImport}>
-          <Form.Group controlId="project-import-file" className="mb-3">
-            <Form.Label>{t('projects.import.file')}</Form.Label>
-            <Form.Control
-              type="file"
-              accept=".zip"
-              disabled={importing}
-              onChange={(e) => setFile((e.target as HTMLInputElement).files?.[0] ?? null)}
-            />
-            <Form.Text className="text-muted">{t('projects.import.hint')}</Form.Text>
-          </Form.Group>
+          <div
+            className="upload-dropzone text-center mb-2"
+            role="button"
+            tabIndex={0}
+            aria-disabled={importing}
+            onClick={() => !importing && inputRef.current?.click()}
+            onKeyDown={(e) => {
+              if ((e.key === 'Enter' || e.key === ' ') && !importing) {
+                e.preventDefault();
+                inputRef.current?.click();
+              }
+            }}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              if (!importing) choose(e.dataTransfer.files[0]);
+            }}
+            style={{ cursor: importing ? 'default' : 'pointer' }}
+          >
+            <UploadIcon size={32} strokeWidth={1.5} className="text-primary mb-2" />
+            <p className="mb-1 text-break">
+              {file ? (
+                <strong>{file.name}</strong>
+              ) : (
+                <>
+                  <strong>{t('fileUpload.clickToBrowse')}</strong> {t('fileUpload.orDragDrop')}
+                </>
+              )}
+            </p>
+            <small className="text-muted">{t('projects.import.file')}</small>
+          </div>
+          <input
+            ref={inputRef}
+            type="file"
+            accept=".zip"
+            aria-label={t('projects.import.file')}
+            style={{ display: 'none' }}
+            onChange={(e) => {
+              choose(e.target.files?.[0]);
+              // So that the same file can be chosen again.
+              e.target.value = '';
+            }}
+          />
+          <p className="small text-muted">{t('projects.import.hint')}</p>
           <Button type="submit" variant="outline-primary" disabled={importing || !file}>
             {importing ? t('projects.import.importing') : t('projects.import.submit')}
           </Button>
