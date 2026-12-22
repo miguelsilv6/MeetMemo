@@ -10,7 +10,14 @@ const MAX_NOTES = 20000;
  * The user's own notes ("Observações") on the audio: shown only when there
  * are some, written in a window opened from a button.
  */
-export default function JobNotes({ jobId }: { jobId: string }) {
+export default function JobNotes({
+  jobId,
+  hideEmpty = false,
+}: {
+  jobId: string;
+  /** Show nothing while there are no notes (nor a problem reading them). */
+  hideEmpty?: boolean;
+}) {
   const { t } = useTranslation();
   // null until loaded.
   const [saved, setSaved] = useState<string | null>(null);
@@ -54,6 +61,8 @@ export default function JobNotes({ jobId }: { jobId: string }) {
   };
 
   const changed = saved !== null && draft !== saved;
+
+  if (hideEmpty && !saved && !error && !editing) return null;
 
   return (
     <div className="info-item mb-3">

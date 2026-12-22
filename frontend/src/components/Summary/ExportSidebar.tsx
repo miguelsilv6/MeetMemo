@@ -37,6 +37,26 @@ export default function ExportSidebar({
         <h6 className="mb-2 small text-muted">{t('summary.transcriptOnly')}</h6>
         <TranscriptExport jobId={jobId} fileName={selectedFile?.name} />
 
+        <h6 className="mt-2 mb-2 small text-muted">{t('summary.onlyLines')}</h6>
+        <Button
+          variant="outline-secondary"
+          className="w-100 mb-2"
+          title={t('summary.onlyLinesHint')}
+          onClick={() => jobId && api.downloadTranscriptMarkdown(jobId, selectedFile?.name, true)}
+        >
+          <Download size={18} className="me-2" />
+          {t('summary.onlyLinesMarkdown')}
+        </Button>
+        <Button
+          variant="outline-secondary"
+          className="w-100 mb-2"
+          title={t('summary.onlyLinesHint')}
+          onClick={() => jobId && api.downloadTranscriptDocx(jobId, selectedFile?.name, true)}
+        >
+          <Download size={18} className="me-2" />
+          {t('summary.onlyLinesWord')}
+        </Button>
+
         <hr />
 
         <Button variant="outline-secondary" className="w-100" onClick={handleStartNewMeeting}>

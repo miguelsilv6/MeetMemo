@@ -48,14 +48,7 @@ export default function LoginView({ onSignedIn, notice = null }: LoginViewProps)
           <span className="brand-mark" aria-hidden="true" />
           {t('app.name')}
         </div>
-        <div>
-          <p className="login-lead">{t('auth.login.lead')}</p>
-          <ul>
-            <li>{t('auth.login.point1')}</li>
-            <li>{t('auth.login.point2')}</li>
-            <li>{t('auth.login.point3')}</li>
-          </ul>
-        </div>
+        <p className="login-lead">{t('auth.login.lead')}</p>
         <p className="small login-restricted">{t('auth.login.restricted')}</p>
       </GlyphBackground>
       <section className="login-form">

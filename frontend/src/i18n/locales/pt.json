@@ -303,11 +303,13 @@
     "summaryPlusTranscript": "Resumo IA + Transcrição",
     "exportMarkdown": "Exportar Markdown",
     "transcriptOnly": "Apenas Transcrição",
+    "onlyLines": "Só as falas (sem dados da chamada)",
+    "onlyLinesHint": "Exporta apenas a transcrição, sem os dados da chamada, a data, a nota de revisão, o SHA-256 do áudio nem o modelo Word",
+    "onlyLinesMarkdown": "Exportar falas em Markdown",
+    "onlyLinesWord": "Exportar falas em Word",
     "startNewMeeting": "Iniciar Nova Comunicação"
   },
   "transcriptExport": {
-    "onlyLines": "Só as falas (sem dados da chamada)",
-    "onlyLinesHint": "Exporta apenas a transcrição, sem os dados da chamada, a data, a nota de revisão, o SHA-256 do áudio nem o modelo Word",
     "markdown": "Exportar Markdown",
     "word": "Exportar Word"
   },
@@ -1126,9 +1128,6 @@
       "tooMany": "Demasiadas tentativas falhadas. Tenta novamente daqui a alguns minutos.",
       "heading": "Entrar",
       "lead": "Transcrição e resumo de comunicações intercetadas, com o processamento no próprio servidor.",
-      "point1": "A transcrição e a identificação de interlocutores correm neste servidor.",
-      "point2": "Os inquéritos juntam os áudios e os registos de chamada (TranslatedPRI.xml) de cada processo.",
-      "point3": "As ações de administração ficam no registo de auditoria.",
       "restricted": "Uso restrito a pessoal autorizado."
     },
     "forcedChange": {

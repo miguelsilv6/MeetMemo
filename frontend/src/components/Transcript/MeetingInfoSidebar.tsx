@@ -29,7 +29,8 @@ import type { LlmTask, SelectedFile, Summary, Transcript } from '../../types/api
 interface MeetingInfoSidebarProps {
   selectedFile: SelectedFile;
   transcript: Transcript | null;
-  /** Without it the card only informs: no next steps (the summary's page). */
+  /** Without it the card only informs (the summary's page): the speakers first, no
+   *  next steps, the file name as it is, and notes only if there are any. */
   handleGenerateSummary?: () => void;
   generatingSummary?: boolean;
   summaryTask?: LlmTask | null;
@@ -81,6 +82,39 @@ export default function MeetingInfoSidebar({
       isLowConfidence(transcript.language_probability)) ||
     flags.length > 0;
 
+  const informsOnly = !handleGenerateSummary;
+  const speakers = (
+    <div className="info-item mb-3">
+      <small className="text-muted">{t('meetingInfo.speakers')}</small>
+      <div className="mb-2 d-flex flex-wrap gap-1">
+        {transcript?.segments ? (
+          [...new Set(transcript.segments.map((s) => s.speaker))].map((speaker) => (
+            <Badge
+              key={speaker}
+              title={speaker}
+              className="text-truncate"
+              style={{
+                backgroundColor: getSpeakerColor(speaker).bg,
+                color: getSpeakerColor(speaker).text,
+                maxWidth: '160px',
+              }}
+            >
+              {speaker}
+            </Badge>
+          ))
+        ) : (
+          <span className="text-muted">{t('common.notAvailable')}</span>
+        )}
+      </div>
+      {!informsOnly && (
+        <div className="small text-muted" style={{ fontSize: '0.75rem', lineHeight: '1.3' }}>
+          <AlertCircle size={12} className="me-1" />
+          {t('meetingInfo.speakerHint')}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <Card className="sticky-sidebar">
       <Card.Header className="d-flex align-items-center justify-content-between">
@@ -100,16 +134,17 @@ export default function MeetingInfoSidebar({
       </Card.Header>
       <Card.Body>
         <div className="meeting-info mb-4">
+          {informsOnly && speakers}
           <div className="info-item mb-3">
             <small className="text-muted">{t('meetingInfo.fileName')}</small>
             <EditableFileName
               key={jobId ?? 'none'}
-              jobId={jobId}
+              jobId={informsOnly ? null : jobId}
               name={selectedFile?.name || t('common.unknown')}
               onRenamed={onFileRenamed}
             />
           </div>
-          {jobId && <JobNotes key={`notes-${jobId}`} jobId={jobId} />}
+          {jobId && <JobNotes key={`notes-${jobId}`} jobId={jobId} hideEmpty={informsOnly} />}
           {jobId && (
             <AudioExpiry
               key={jobId}
@@ -202,38 +237,10 @@ export default function MeetingInfoSidebar({
               )}
             </div>
           )}
-          <div className="info-item mb-3">
-            <small className="text-muted">{t('meetingInfo.speakers')}</small>
-            <div className="mb-2 d-flex flex-wrap gap-1">
-              {transcript?.segments ? (
-                [...new Set(transcript.segments.map((s) => s.speaker))].map((speaker) => (
-                  <Badge
-                    key={speaker}
-                    title={speaker}
-                    className="text-truncate"
-                    style={{
-                      backgroundColor: getSpeakerColor(speaker).bg,
-                      color: getSpeakerColor(speaker).text,
-                      maxWidth: '160px',
-                    }}
-                  >
-                    {speaker}
-                  </Badge>
-                ))
-              ) : (
-                <span className="text-muted">{t('common.notAvailable')}</span>
-              )}
-            </div>
-            {handleGenerateSummary && (
-              <div className="small text-muted" style={{ fontSize: '0.75rem', lineHeight: '1.3' }}>
-                <AlertCircle size={12} className="me-1" />
-                {t('meetingInfo.speakerHint')}
-              </div>
-            )}
-          </div>
+          {!informsOnly && speakers}
         </div>
 
-        {handleGenerateSummary && (
+        {!informsOnly && (
           <>
             <hr />
 

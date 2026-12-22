@@ -31,12 +31,11 @@ describe('ExportSidebar', () => {
       />
     );
     fireEvent.click(screen.getByText('Exportar Word'));
-    expect(api.downloadTranscriptDocx).toHaveBeenCalledWith('job1', 'meeting.mp3', false);
+    expect(api.downloadTranscriptDocx).toHaveBeenCalledWith('job1', 'meeting.mp3');
 
-    fireEvent.click(screen.getByLabelText('Só as falas (sem dados da chamada)'));
-    fireEvent.click(screen.getByText('Exportar Word'));
+    fireEvent.click(screen.getByText('Exportar falas em Word'));
     expect(api.downloadTranscriptDocx).toHaveBeenLastCalledWith('job1', 'meeting.mp3', true);
-    fireEvent.click(screen.getAllByText('Exportar Markdown')[1]);
+    fireEvent.click(screen.getByText('Exportar falas em Markdown'));
     expect(api.downloadTranscriptMarkdown).toHaveBeenCalledWith('job1', 'meeting.mp3', true);
   });
 

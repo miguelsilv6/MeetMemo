@@ -24,7 +24,6 @@ interface SummaryViewProps {
   summaryTask?: LlmTask | null;
   summaryError?: string | null;
   privileged?: boolean;
-  onFileRenamed?: (name: string) => void;
 }
 
 export default function SummaryView({
@@ -40,7 +39,6 @@ export default function SummaryView({
   summaryTask = null,
   summaryError = null,
   privileged = false,
-  onFileRenamed,
 }: SummaryViewProps) {
   const { t } = useTranslation();
   const [showFullTranscript, setShowFullTranscript] = useState(false);
@@ -134,7 +132,6 @@ export default function SummaryView({
           transcript={transcript}
           jobId={jobId}
           privileged={privileged}
-          onFileRenamed={onFileRenamed}
         />
       </Col>
 
