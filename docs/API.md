@@ -275,6 +275,21 @@ Update cached summary.
 
 Delete cached summary (will be regenerated on next GET).
 
+### GET /projects/{project_uuid}/summaries
+
+How many of the project's transcribed audios have a summary:
+`{"total": 10, "summarized": 7, "pending": 2, "failed": 1}`.
+
+### POST /projects/{project_uuid}/summaries
+
+Queue a summary of every transcribed audio without one (202,
+`{"queued": 3}`). Saved summaries are kept.
+
+### GET /projects/{project_uuid}/summaries/docx
+
+A Word document with each audio's product number, from, to, date and time and
+summary, in the order of the calls, without transcripts.
+
 ## Speakers
 
 ### PATCH /jobs/{uuid}/speakers

@@ -101,6 +101,9 @@ CUT_OFF_NOTICE = (
 )
 
 
+# Starts the line of a brief recording's summary that quotes its transcript.
+QUOTED_TRANSCRIPT = "**Conteúdo transcrito:**"
+
 # Longest answer asked for, less when the model's context is small.
 MAX_ANSWER_TOKENS = 5000
 # Portuguese speech takes some 3.5 to 4 characters a token; fewer, to be safe.
@@ -266,7 +269,7 @@ class SummaryService:
 ## Conteúdo
 Esta gravação parece ser muito curta e ter pouco conteúdo.
 
-**Conteúdo transcrito:** "{spoken_content}"
+{QUOTED_TRANSCRIPT} "{spoken_content}"
 
 ## Nota
 A gravação é demasiado curta para gerar um resumo detalhado da reunião."""

@@ -4,6 +4,7 @@ DOCX generation utilities for MeetMemo exports.
 This module provides functions for generating Word (.docx) transcript
 documents in a plain dialogue format, using python-docx.
 """
+import re
 from io import BytesIO
 from typing import Optional
 
@@ -99,6 +100,79 @@ def generate_transcript_docx(
         speaker_run = paragraph.add_run(f"{speaker}: ")
         speaker_run.bold = True
         paragraph.add_run(text)
+
+    buffer = BytesIO()
+    document.save(buffer)
+    buffer.seek(0)
+    return buffer
+
+
+# Bold is the only inline Markdown kept.
+_BOLD = re.compile(r"\*\*(.+?)\*\*")
+_HEADING = re.compile(r"#{1,6}\s+(.*)")
+_BULLET = re.compile(r"\s*[-*+]\s+(.*)")
+_RULE = re.compile(r"\s*([-*_])(\s*\1){2,}\s*")
+
+
+def _add_markdown(document, text: str) -> None:
+    """
+    Add a summary's Markdown: headings, bullets, quotes, bold and plain lines.
+
+    shortcut: tables, links and italics stay as typed; parse them if summaries start using them.
+    """
+    for line in xml_safe(text).splitlines():
+        if not line.strip() or _RULE.fullmatch(line):
+            continue
+        if heading := _HEADING.fullmatch(line.strip()):
+            document.add_heading(heading.group(1).replace("**", ""), level=3)
+            continue
+        bullet = _BULLET.fullmatch(line)
+        paragraph = document.add_paragraph(style="List Bullet" if bullet else None)
+        content = bullet.group(1) if bullet else line.strip().removeprefix(">").strip()
+        # Split on a group: the odd parts are the bold ones.
+        for index, part in enumerate(_BOLD.split(content)):
+            if part:
+                paragraph.add_run(part).bold = index % 2 == 1
+
+
+def generate_project_summaries_docx(
+    title: str, reference: Optional[str], generated_on: str, calls: list[dict],
+) -> BytesIO:
+    """
+    Generate a Word (.docx) document with the summary of each of a project's
+    audios, without any transcript.
+
+    Args:
+        title: The project's name
+        reference: The project's reference, if any
+        generated_on: Formatted timestamp string
+        calls: One per audio, in order: "file_name", "product", "caller",
+            "callee", "start" and "summary" (Markdown), None when unknown
+
+    Returns:
+        BytesIO buffer containing the DOCX file
+    """
+    document = Document()
+    document.add_heading(xml_safe(f"Resumos: {title}"), level=1)
+    if reference:
+        document.add_paragraph(xml_safe(f"Referência: {reference}"))
+    document.add_paragraph().add_run(f"Gerado em {generated_on}").italic = True
+
+    for call in calls:
+        # Without call data only the file name tells which audio it is.
+        document.add_heading(xml_safe(
+            f"Produto n.º {call['product']}" if call["product"] else call["file_name"]
+        ), level=2)
+        details = document.add_paragraph()
+        for label, key in (("De", "caller"), ("Para", "callee"), ("Data e hora", "start")):
+            if key != "caller":
+                details.add_run("\n")
+            details.add_run(f"{label}: ").bold = True
+            details.add_run(xml_safe(call[key] or "—"))
+        if call["summary"]:
+            _add_markdown(document, call["summary"])
+        else:
+            document.add_paragraph().add_run("Sem resumo disponível.").italic = True
 
     buffer = BytesIO()
     document.save(buffer)
