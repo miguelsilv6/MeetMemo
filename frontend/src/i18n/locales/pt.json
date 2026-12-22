@@ -311,7 +311,22 @@
   },
   "transcriptExport": {
     "markdown": "Exportar Markdown",
-    "word": "Exportar Word"
+    "word": "Exportar Word",
+    "package": "Exportar transcrição (.zip)",
+    "packageHint": "Um ficheiro ZIP com o áudio, a transcrição, a informação da comunicação e o resumo, para importar noutra conta ou instalação. O nome do ficheiro termina com o seu SHA-256."
+  },
+  "transcriptions": {
+    "import": {
+      "title": "Importar transcrição",
+      "file": "Ficheiro da transcrição exportada (.zip)",
+      "hint": "O SHA-256 de cada ficheiro é verificado antes de importar: se algum não corresponder, nada é importado.",
+      "submit": "Verificar e importar",
+      "notZip": "«{{name}}» não é uma transcrição exportada: o ficheiro tem de ser .zip.",
+      "importing": "A verificar e importar…",
+      "done": "Transcrição «{{name}}» verificada e importada. Confirma que o SHA-256 é o do nome do ficheiro exportado:",
+      "open": "Abrir transcrição",
+      "refused": "A transcrição não foi importada, porque o ficheiro falhou a verificação: {{reason}}"
+    }
   },
   "audioPlayer": {
     "loadFailed": "Falha ao carregar o ficheiro de áudio",

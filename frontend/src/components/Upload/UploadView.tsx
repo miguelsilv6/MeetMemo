@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
-import type { ChangeEvent, DragEvent, RefObject } from 'react';
+import type { ChangeEvent, ComponentProps, DragEvent, RefObject } from 'react';
 import { Alert, Row, Col, Button } from '@govtechsg/sgds-react';
 import { FolderOpen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import FileUploadCard from './FileUploadCard';
+import ProjectImport from '../Projects/ProjectImport';
 import RecentJobsList from './RecentJobsList';
 import TranscriptSearch from './TranscriptSearch';
 import * as api from '../../services/api';
@@ -37,6 +38,8 @@ interface UploadViewProps {
   onUploadLimit?: (maxUploadMb: number) => void;
   /** Open the projects page, for several audios of the same case. */
   onOpenProjects?: () => void;
+  /** Import an exported transcription (users with unlimited tokens only). */
+  importActions?: Pick<ComponentProps<typeof ProjectImport>, 'onImported' | 'onOpen' | 'onError'>;
   /** False for the administrator, who browses users' audios but uploads none. */
   canUpload?: boolean;
   /** Tokens left (1 token = 1 transcription); null when unknown. */
@@ -65,6 +68,7 @@ export default function UploadView({
   maxUploadMb = null,
   onUploadLimit,
   onOpenProjects,
+  importActions,
   canUpload = true,
   tokenBalance = null,
 }: UploadViewProps) {
@@ -137,6 +141,12 @@ export default function UploadView({
               {t('projects.uploadHintButton')}
             </Button>
           </p>
+        )}
+
+        {importActions && (
+          <div className="mt-4">
+            <ProjectImport kind="transcriptions" {...importActions} />
+          </div>
         )}
 
         {onOpenFound && <TranscriptSearch onOpen={onOpenFound} />}

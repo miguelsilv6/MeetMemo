@@ -14,6 +14,7 @@ import uuid as uuid_lib
 import wave
 import zipfile
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from io import BytesIO
 from pathlib import Path
 
@@ -46,6 +47,11 @@ def _repack(package, changes, fix_manifest=False, extra=None):
     return output.getvalue()
 
 
+def _audio_job(package):
+    with zipfile.ZipFile(BytesIO(package)) as archive:
+        return archive.read("audio/job.json")
+
+
 def test_project_packages_against_real_postgres(monkeypatch, tmp_path):
     # pylint: disable=import-outside-toplevel,too-many-locals,too-many-statements
     from fastapi import FastAPI
@@ -59,6 +65,7 @@ def test_project_packages_against_real_postgres(monkeypatch, tmp_path):
     from access import Principal
     from repositories.call_record_repository import CallRecordRepository
     from repositories.cue_point_repository import CuePointRepository
+    from repositories.job_repository import JobRepository
     from repositories.project_repository import ProjectRepository
     from repositories.transcript_edit_repository import TranscriptEditRepository
     from repositories.user_repository import UserRepository
@@ -267,6 +274,57 @@ def test_project_packages_against_real_postgres(monkeypatch, tmp_path):
             assert response.status_code == 422, (reason, response.text)
             assert reason in response.json()["detail"], (reason, response.text)
             assert stored() == there, reason
+
+        # --- One audio alone, by users with unlimited tokens ----------------------------
+        def send_audio(content):
+            return client.post("/api/v1/jobs/import", files={"file": ("a.zip", content)})
+
+        export = f"/api/v1/jobs/{done}/export"
+        sign_in(app, ana)
+        assert client.get(export).status_code == 403
+        sign_in(app, replace(ana, unlimited_tokens=True))
+        assert client.get(f"/api/v1/jobs/{failed}/export").status_code == 409
+        response = client.get(export)
+        assert response.status_code == 200, response.text
+        audio_package = response.content
+        digest = hashlib.sha256(audio_package).hexdigest()
+        assert response.headers["content-disposition"].endswith(f"chamada_{digest}.zip")
+        assert b"Alvo A" not in _audio_job(audio_package)
+
+        assert send_audio(package).status_code == 422  # a whole project
+        assert send(audio_package).status_code == 422
+        sign_in(app, bruno)
+        assert client.get(export).status_code == 404
+        assert send_audio(audio_package).status_code == 403
+        sign_in(app, Principal(username="admin", is_admin=True))
+        assert client.get(export).status_code == 200
+        assert send_audio(audio_package).status_code == 403
+        sign_in(app, replace(bruno, unlimited_tokens=True))
+        assert "transcribed" in send_audio(_repack(audio_package, {"audio/job.json": json.dumps(
+            {**completed, "control": None, "job": {**completed["job"], "workflow_state": "error"}}
+        ).encode()}, True)).json()["detail"]
+        assert send_audio(_repack(audio_package, {"audio/summary.txt": b"x"})).status_code == 422
+        assert stored() == there
+
+        sql("UPDATE jobs SET created_at = NOW() - INTERVAL '30 days' WHERE uuid = $1", done)
+        sign_in(app, replace(ana, unlimited_tokens=True))
+        old_package = client.get(export).content
+        sign_in(app, replace(bruno, unlimited_tokens=True))
+        response = send_audio(old_package)
+        assert response.status_code == 201, response.text
+        alone = response.json()["uuid"]
+        assert response.json()["name"] == "chamada.wav"
+        assert sql("""SELECT user_uuid::text, project_uuid, control_uuid, notes,
+                             expires_at > NOW() FROM jobs WHERE uuid = $1""",
+                   alone) == [(users[1], None, None, "nota", True)]
+        for table in ("cue_points", "transcript_edits", "call_records"):
+            assert sql(f"SELECT COUNT(*) FROM {table} WHERE job_uuid = $1", alone) == [(1,)]
+        for (folder, suffix), text in texts.items():
+            assert Path(folder, alone + suffix).read_text(encoding="utf-8") == text
+        assert (Path(settings.upload_dir, f"{alone}.wav").read_bytes()
+                == Path(settings.upload_dir, f"{done}.wav").read_bytes())
+        # Its own date is old, but it is kept from the import on.
+        assert alone not in {str(job["uuid"]) for job in run(JobRepository().cleanup_old(1))}
 
         # An audio said to be waiting never gets into the queue without a token.
         response = send(_repack(package, with_job(

@@ -3,12 +3,15 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import ProjectImport from './ProjectImport';
 import * as projectsApi from '../../services/projectsApi';
 
-vi.mock('../../services/projectsApi', () => ({ importProject: vi.fn() }));
+vi.mock('../../services/projectsApi', () => ({
+  importProject: vi.fn(),
+  importTranscription: vi.fn(),
+}));
 
 const file = new File(['zip'], 'caso.zip', { type: 'application/zip' });
 
 function renderAndImport() {
-  const props = { onImported: vi.fn(), onOpenProject: vi.fn(), onError: vi.fn() };
+  const props = { onImported: vi.fn(), onOpen: vi.fn(), onError: vi.fn() };
   render(<ProjectImport {...props} />);
   const submit = screen.getByRole('button', { name: 'Verificar e importar' });
   expect(submit).toBeDisabled();
@@ -36,7 +39,7 @@ describe('ProjectImport', () => {
     expect(projectsApi.importProject).toHaveBeenCalledWith(file);
     expect(props.onImported).toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Abrir inquérito' }));
-    expect(props.onOpenProject).toHaveBeenCalledWith('new');
+    expect(props.onOpen).toHaveBeenCalledWith('new', 'Caso 1');
   });
 
   it('says why a package was refused', async () => {
@@ -54,7 +57,7 @@ describe('ProjectImport', () => {
 
   it('takes a dropped package, and only a .zip', () => {
     const onError = vi.fn();
-    render(<ProjectImport onImported={vi.fn()} onOpenProject={vi.fn()} onError={onError} />);
+    render(<ProjectImport onImported={vi.fn()} onOpen={vi.fn()} onError={onError} />);
     const zone = screen.getByRole('button', { name: /Clica para escolher ou arrasta e larga/ });
     const submit = screen.getByRole('button', { name: 'Verificar e importar' });
 
@@ -67,5 +70,24 @@ describe('ProjectImport', () => {
     fireEvent.drop(zone, { dataTransfer: { files: [file] } });
     expect(zone).toHaveTextContent('caso.zip');
     expect(submit).toBeEnabled();
+  });
+
+  it('imports one transcription', async () => {
+    vi.mocked(projectsApi.importTranscription).mockResolvedValue({
+      uuid: 'audio',
+      name: 'chamada.wav',
+      sha256: 'def456',
+    });
+    const onOpen = vi.fn();
+    render(
+      <ProjectImport kind="transcriptions" onImported={vi.fn()} onOpen={onOpen} onError={vi.fn()} />
+    );
+    fireEvent.change(screen.getByLabelText('Ficheiro da transcrição exportada (.zip)'), {
+      target: { files: [file] },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Verificar e importar' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Abrir transcrição' }));
+    expect(onOpen).toHaveBeenCalledWith('audio', 'chamada.wav');
+    expect(projectsApi.importProject).not.toHaveBeenCalled();
   });
 });

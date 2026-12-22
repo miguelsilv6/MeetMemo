@@ -126,6 +126,7 @@ export default function SummaryView({
           jobId={jobId}
           selectedFile={selectedFile}
           handleStartNewMeeting={handleStartNewMeeting}
+          privileged={privileged}
         />
         <MeetingInfoSidebar
           selectedFile={selectedFile}

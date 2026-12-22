@@ -355,6 +355,21 @@ someone who changes a package on purpose can also rewrite its manifest. To rule
 that out, note the ZIP's SHA-256 at export and send it by another channel, then
 compare it with the one the import returns.
 
+### GET /jobs/{uuid}/export
+
+One transcribed audio as a ZIP file (users with unlimited tokens, and the
+administrator; 403 otherwise): the same as an audio in a project's package, in the
+folder `audio/`. If it is in a project, the control and the names of targets and
+contacts are not included. 409 if it is not transcribed, or a file is missing or damaged.
+
+### POST /jobs/import
+
+Import an exported transcription (multipart, field `file`) as a new audio of the
+caller, a user with unlimited tokens, outside any project. It is deleted once the
+audio retention of the admin panel, counted from the import, has passed. Checked and
+refused (422) like a project; a project's package is refused here, and the other way
+round. Response (201): `{"uuid": "...", "name": "...", "sha256": "..."}`.
+
 ## Speakers
 
 ### PATCH /jobs/{uuid}/speakers

@@ -173,9 +173,23 @@ export function projectExportUrl(uuid: string): string {
   return `${API_BASE_URL}/projects/${uuid}/export`;
 }
 
-/** Import an exported project as a new one; refused (422) if any file was changed. */
-export async function importProject(file: File): Promise<ImportedProject> {
+/** Where one transcribed audio can be downloaded as one verifiable file. */
+export function transcriptionExportUrl(uuid: string): string {
+  return `${API_BASE_URL}/jobs/${uuid}/export`;
+}
+
+function importPackage(endpoint: string, file: File): Promise<ImportedProject> {
   const formData = new FormData();
   formData.append('file', file);
-  return apiCall<ImportedProject>('/projects/import', { method: 'POST', body: formData });
+  return apiCall<ImportedProject>(endpoint, { method: 'POST', body: formData });
+}
+
+/** Import an exported project as a new one; refused (422) if any file was changed. */
+export async function importProject(file: File): Promise<ImportedProject> {
+  return importPackage('/projects/import', file);
+}
+
+/** Import an exported transcription as a new audio, outside any project. */
+export async function importTranscription(file: File): Promise<ImportedProject> {
+  return importPackage('/jobs/import', file);
 }

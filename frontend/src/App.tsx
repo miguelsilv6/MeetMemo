@@ -554,6 +554,16 @@ function App() {
                 maxUploadMb={maxUploadMb}
                 onUploadLimit={applyUploadLimit}
                 onOpenProjects={openProjects}
+                importActions={
+                  me?.unlimited_tokens
+                    ? {
+                        onImported: fetchRecentJobs,
+                        onOpen: (uuid, filename) =>
+                          handleLoadJob({ uuid, filename, status_code: 200 }),
+                        onError: setError,
+                      }
+                    : undefined
+                }
                 canUpload={!me?.is_admin}
                 tokenBalance={me ? availableTokens(me) : null}
               />

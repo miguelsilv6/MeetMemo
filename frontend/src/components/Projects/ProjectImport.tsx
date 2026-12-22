@@ -3,18 +3,25 @@ import type { FormEvent } from 'react';
 import { Alert, Button, Card, Form } from '@govtechsg/sgds-react';
 import { PackageOpen, ShieldCheck, Upload as UploadIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { importProject } from '../../services/projectsApi';
+import { importProject, importTranscription } from '../../services/projectsApi';
 import type { ApiError } from '../../types/api';
 import type { ImportedProject } from '../../types/projects';
 
 interface ProjectImportProps {
+  /** What the package holds: a whole project, or one transcribed audio. */
+  kind?: 'projects' | 'transcriptions';
   onImported: () => void;
-  onOpenProject: (uuid: string) => void;
+  onOpen: (uuid: string, name: string) => void;
   onError: (message: string) => void;
 }
 
-/** Imports a project exported here or in another installation, once the server has verified it. */
-export default function ProjectImport({ onImported, onOpenProject, onError }: ProjectImportProps) {
+/** Imports a project or a transcription exported here or in another installation, once the server has verified it. */
+export default function ProjectImport({
+  kind = 'projects',
+  onImported,
+  onOpen,
+  onError,
+}: ProjectImportProps) {
   const { t } = useTranslation();
   const [file, setFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
@@ -26,7 +33,7 @@ export default function ProjectImport({ onImported, onOpenProject, onError }: Pr
     if (!chosen) return;
     // A dropped file is not filtered by the input's "accept".
     if (chosen.name.toLowerCase().endsWith('.zip')) setFile(chosen);
-    else onError(t('projects.import.notZip', { name: chosen.name }));
+    else onError(t(`${kind}.import.notZip`, { name: chosen.name }));
   };
 
   const handleImport = async (e: FormEvent) => {
@@ -35,13 +42,13 @@ export default function ProjectImport({ onImported, onOpenProject, onError }: Pr
     setImporting(true);
     setImported(null);
     try {
-      setImported(await importProject(file));
+      setImported(await (kind === 'projects' ? importProject : importTranscription)(file));
       onImported();
     } catch (err) {
       const error = err as ApiError;
       onError(
         error.status === 422
-          ? t('projects.import.refused', { reason: error.message })
+          ? t(`${kind}.import.refused`, { reason: error.message })
           : error.message
       );
     } finally {
@@ -54,7 +61,7 @@ export default function ProjectImport({ onImported, onOpenProject, onError }: Pr
       <Card.Header>
         <h5 className="mb-0">
           <PackageOpen size={20} className="me-2" />
-          {t('projects.import.title')}
+          {t(`${kind}.import.title`)}
         </h5>
       </Card.Header>
       <Card.Body>
@@ -88,13 +95,13 @@ export default function ProjectImport({ onImported, onOpenProject, onError }: Pr
                 </>
               )}
             </p>
-            <small className="text-muted">{t('projects.import.file')}</small>
+            <small className="text-muted">{t(`${kind}.import.file`)}</small>
           </div>
           <input
             ref={inputRef}
             type="file"
             accept=".zip"
-            aria-label={t('projects.import.file')}
+            aria-label={t(`${kind}.import.file`)}
             style={{ display: 'none' }}
             onChange={(e) => {
               choose(e.target.files?.[0]);
@@ -102,18 +109,22 @@ export default function ProjectImport({ onImported, onOpenProject, onError }: Pr
               e.target.value = '';
             }}
           />
-          <p className="small text-muted">{t('projects.import.hint')}</p>
+          <p className="small text-muted">{t(`${kind}.import.hint`)}</p>
           <Button type="submit" variant="outline-primary" disabled={importing || !file}>
-            {importing ? t('projects.import.importing') : t('projects.import.submit')}
+            {importing ? t(`${kind}.import.importing`) : t(`${kind}.import.submit`)}
           </Button>
         </Form>
         {imported && (
           <Alert show variant="success" className="mt-3 mb-0">
             <ShieldCheck size={18} className="me-2" aria-hidden />
-            {t('projects.import.done', { name: imported.name, count: imported.audio_count })}
+            {t(`${kind}.import.done`, { name: imported.name, count: imported.audio_count })}
             <div className="small text-break">SHA-256: {imported.sha256}</div>
-            <Button variant="link" className="px-0" onClick={() => onOpenProject(imported.uuid)}>
-              {t('projects.import.open')}
+            <Button
+              variant="link"
+              className="px-0"
+              onClick={() => onOpen(imported.uuid, imported.name)}
+            >
+              {t(`${kind}.import.open`)}
             </Button>
           </Alert>
         )}
