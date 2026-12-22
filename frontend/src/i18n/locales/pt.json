@@ -1048,6 +1048,8 @@
       "dropHere": "Arrasta para aqui os áudios deste controlo.",
       "none": "Sem controlo",
       "uploadLabel": "Controlo",
+      "targetNumber": "Alvo {{number}}",
+      "noTarget": "Sem número de alvo",
       "interceptedOn": "Intercetado em {{date}}",
       "noDate": "Sem data de interceção"
     },

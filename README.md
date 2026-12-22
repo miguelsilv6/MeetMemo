@@ -305,7 +305,8 @@ are deleted.
 A project's controls are listed in the order they were created, until the user
 moves one (dragging its title, or with its arrows); the new order is kept with
 the project. Clicking a control's title closes it, hiding its audios (remembered
-in the browser).
+in the browser). Within a control, the audios are grouped by their call's target
+number, then by the day of the call.
 
 **Export project** downloads everything in a project as one ZIP file, and
 **Import project** (on the projects page) brings it back as a new project, here

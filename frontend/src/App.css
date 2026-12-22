@@ -1360,6 +1360,10 @@ button.kanban-add-column:hover {
   border-top: 1px solid var(--bs-border-color, #dee2e6);
 }
 
+.project-audio-target + .project-audio-target {
+  border-top: 1px dashed var(--bs-border-color, #dee2e6);
+}
+
 /* The control an audio is being dragged over. */
 .project-audio-section.drop-target {
   background: var(--bs-primary-bg-subtle, #e7f1ff);

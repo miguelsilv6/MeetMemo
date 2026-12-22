@@ -198,6 +198,42 @@ describe('ProjectAudioList control order and closing', () => {
     expect(onReorderControls).toHaveBeenCalledTimes(3);
   });
 
+  it('groups the audios of a control by target number', () => {
+    const call = (target_number: string | null, target_name: string | null = null) => ({
+      caller: null,
+      callee: null,
+      start: '17-11-2026 20:31:50',
+      duration_seconds: null,
+      target_number,
+      target_name,
+    });
+    const props = { onOpen: vi.fn(), onRetry: vi.fn(), onDelete: vi.fn() };
+    const inControl = { control_uuid: 'a' };
+    render(
+      <ProjectAudioList
+        {...props}
+        audios={[
+          audio({ uuid: '1', file_name: '1.wav', ...inControl, call: null }),
+          audio({ uuid: '2', file_name: '2.wav', ...inControl, call: call('351915000000') }),
+          audio({ uuid: '3', file_name: '3.wav', ...inControl, call: call('912000000', 'Rui') }),
+          audio({ uuid: '4', file_name: '4.wav', ...inControl, call: call('915000000') }),
+          audio({ uuid: '5', file_name: '5.wav', control_uuid: 'b', call: null }),
+        ]}
+        controls={controls}
+      />
+    );
+    const groups = screen.getAllByTestId('audio-target-group');
+    expect(groups.map((g) => g.firstElementChild?.textContent)).toEqual([
+      'Alvo 912000000 · Rui (1)',
+      'Alvo 915000000 (2)',
+      'Sem número de alvo (1)',
+    ]);
+    // With and without 351, the same target; by day within it.
+    expect(groups[1]).toHaveTextContent(/Intercetado em 17-11-2026.*2\.wav.*4\.wav/);
+    // A control without any target number has no such separator.
+    expect(screen.getByText('5.wav')).toBeInTheDocument();
+  });
+
   it('closes a control, hiding its audios, and remembers it', () => {
     localStorage.clear();
     const { unmount } = renderList();

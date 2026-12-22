@@ -56,6 +56,11 @@ function interceptionDay(audio: ProjectAudio): string | null {
   return audio.call?.start?.trim().split(/\s+/)[0] || null;
 }
 
+/** The call's target number, the same with or without 351; null without one. */
+function targetNumber(audio: ProjectAudio): string | null {
+  return nationalNumber(audio.call?.target_number ?? null) || null;
+}
+
 /** "dd-mm-yyyy" as "yyyy-mm-dd", so days sort as text. */
 function dayKey(day: string): string {
   return day.split(/[-/.]/).reverse().join('-');
@@ -345,6 +350,47 @@ export default function ProjectAudioList({
     </ul>
   );
 
+  const renderDays = (key: string, items: ProjectAudio[]) =>
+    byDay
+      ? days(items).map(({ day, audios: dayAudios }) => (
+          <div key={day ?? 'none'}>
+            <div className="project-audio-day small text-muted px-3 pt-2 pb-1">
+              {day
+                ? t('projects.controls.interceptedOn', { date: day })
+                : t('projects.controls.noDate')}
+            </div>
+            {list(`${key}-${day ?? 'none'}`, dayAudios)}
+          </div>
+        ))
+      : list(key, items);
+
+  /** A control's audios under each target number (those without one last), then by day. */
+  const byTarget = (group: AudioGroup) => {
+    const numbers = [...new Set(group.audios.map(targetNumber))].sort((a, b) =>
+      a && b ? a.localeCompare(b, undefined, { numeric: true }) : (a ? 0 : 1) - (b ? 0 : 1)
+    );
+    if (!numbers.some(Boolean)) return renderDays(group.key, group.audios);
+    return numbers.map((number) => {
+      const items = group.audios.filter((a) => targetNumber(a) === number);
+      const name = number && items.find((a) => a.call?.target_name)?.call?.target_name;
+      return (
+        <div
+          key={number ?? 'none'}
+          className="project-audio-target"
+          data-testid="audio-target-group"
+        >
+          <div className="small fw-semibold px-3 pt-2 pb-1">
+            {number
+              ? t('projects.controls.targetNumber', { number })
+              : t('projects.controls.noTarget')}
+            {name && ` · ${name}`} <span className="text-muted fw-normal">({items.length})</span>
+          </div>
+          {renderDays(`${group.key}-${number ?? 'none'}`, items)}
+        </div>
+      );
+    });
+  };
+
   return (
     <>
       {audios.length > 1 && (
@@ -495,18 +541,7 @@ export default function ProjectAudioList({
                   {!filtering ? t('projects.controls.dropHere') : t('projects.audios.filter.none')}
                 </p>
               )}
-              {byDay
-                ? days(group.audios).map(({ day, audios: dayAudios }) => (
-                    <div key={day ?? 'none'}>
-                      <div className="project-audio-day small text-muted px-3 pt-2 pb-1">
-                        {day
-                          ? t('projects.controls.interceptedOn', { date: day })
-                          : t('projects.controls.noDate')}
-                      </div>
-                      {list(`${group.key}-${day ?? 'none'}`, dayAudios)}
-                    </div>
-                  ))
-                : list(group.key, group.audios)}
+              {group.control ? byTarget(group) : renderDays(group.key, group.audios)}
             </>
           )}
         </section>
