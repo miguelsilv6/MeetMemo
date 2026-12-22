@@ -1,9 +1,17 @@
 import type { ComponentProps } from 'react';
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import SummaryView from './SummaryView';
+import * as api from '../../services/api';
 
 vi.mock('../../services/api');
+
+beforeEach(() => {
+  vi.stubGlobal('scrollTo', vi.fn());
+  vi.mocked(api.getCallRecord).mockResolvedValue(null);
+  vi.mocked(api.getJobNotes).mockResolvedValue('');
+  vi.mocked(api.getJobStatus).mockRejectedValue(new Error('none'));
+});
 
 function renderView(overrides: Partial<ComponentProps<typeof SummaryView>> = {}) {
   const props = {
@@ -27,6 +35,13 @@ describe('SummaryView', () => {
     fireEvent.click(screen.getByText('Voltar à Transcrição'));
 
     expect(setCurrentStep).toHaveBeenCalledWith('transcript');
+  });
+
+  it('shows the call’s information, without the transcript’s next steps', () => {
+    renderView();
+    expect(screen.getByText('Informação da Comunicação')).toBeInTheDocument();
+    expect(screen.getByText('SPEAKER_00')).toBeInTheDocument();
+    expect(screen.queryByText('Próximos Passos')).not.toBeInTheDocument();
   });
 
   it('opens the edit modal via the handler', () => {

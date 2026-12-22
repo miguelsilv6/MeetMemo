@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Row, Col, Card, Button, Alert } from '@govtechsg/sgds-react';
 import { Sparkles, Edit2, ArrowLeft, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import SummaryContent from './SummaryContent';
 import CollapsibleTranscript from './CollapsibleTranscript';
 import ExportSidebar from './ExportSidebar';
+import MeetingInfoSidebar from '../Transcript/MeetingInfoSidebar';
 import RegenerateSummaryModal from './RegenerateSummaryModal';
 import type { LlmTask, SelectedFile, Summary, Transcript } from '../../types/api';
 import type { SetCurrentStep } from '../../types/ui';
@@ -22,6 +23,8 @@ interface SummaryViewProps {
   generatingSummary?: boolean;
   summaryTask?: LlmTask | null;
   summaryError?: string | null;
+  privileged?: boolean;
+  onFileRenamed?: (name: string) => void;
 }
 
 export default function SummaryView({
@@ -36,10 +39,17 @@ export default function SummaryView({
   generatingSummary = false,
   summaryTask = null,
   summaryError = null,
+  privileged = false,
+  onFileRenamed,
 }: SummaryViewProps) {
   const { t } = useTranslation();
   const [showFullTranscript, setShowFullTranscript] = useState(false);
   const [confirmRegenerate, setConfirmRegenerate] = useState(false);
+
+  // It opens at its top, not where the transcript was scrolled to.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   return (
     <Row>
@@ -118,6 +128,13 @@ export default function SummaryView({
           jobId={jobId}
           selectedFile={selectedFile}
           handleStartNewMeeting={handleStartNewMeeting}
+        />
+        <MeetingInfoSidebar
+          selectedFile={selectedFile}
+          transcript={transcript}
+          jobId={jobId}
+          privileged={privileged}
+          onFileRenamed={onFileRenamed}
         />
       </Col>
 

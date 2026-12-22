@@ -29,12 +29,13 @@ import type { LlmTask, SelectedFile, Summary, Transcript } from '../../types/api
 interface MeetingInfoSidebarProps {
   selectedFile: SelectedFile;
   transcript: Transcript | null;
-  handleGenerateSummary: () => void;
-  generatingSummary: boolean;
+  /** Without it the card only informs: no next steps (the summary's page). */
+  handleGenerateSummary?: () => void;
+  generatingSummary?: boolean;
   summaryTask?: LlmTask | null;
   /** Why the last summary could not be made, shown under its button. */
   summaryError?: string | null;
-  summary: Summary | null;
+  summary?: Summary | null;
   jobId: string | null;
   /** Transcribe the audio again in another language (offered on low confidence). */
   onRetranscribe?: (language: string) => Promise<void>;
@@ -52,10 +53,10 @@ export default function MeetingInfoSidebar({
   selectedFile,
   transcript,
   handleGenerateSummary,
-  generatingSummary,
+  generatingSummary = false,
   summaryTask = null,
   summaryError = null,
-  summary,
+  summary = null,
   jobId,
   onRetranscribe,
   retranscribeLanguage = null,
@@ -223,84 +224,90 @@ export default function MeetingInfoSidebar({
                 <span className="text-muted">{t('common.notAvailable')}</span>
               )}
             </div>
-            <div className="small text-muted" style={{ fontSize: '0.75rem', lineHeight: '1.3' }}>
-              <AlertCircle size={12} className="me-1" />
-              {t('meetingInfo.speakerHint')}
-            </div>
+            {handleGenerateSummary && (
+              <div className="small text-muted" style={{ fontSize: '0.75rem', lineHeight: '1.3' }}>
+                <AlertCircle size={12} className="me-1" />
+                {t('meetingInfo.speakerHint')}
+              </div>
+            )}
           </div>
         </div>
 
-        <hr />
+        {handleGenerateSummary && (
+          <>
+            <hr />
 
-        <div className="actions">
-          <h6 className="mb-3">{t('meetingInfo.nextSteps')}</h6>
-          <Button
-            variant="primary"
-            className="w-100 mb-2"
-            onClick={handleGenerateSummary}
-            disabled={generatingSummary}
-          >
-            {generatingSummary ? (
-              <>
-                <span
-                  className="spinner-border spinner-border-sm me-2"
-                  role="status"
-                  aria-hidden="true"
-                ></span>
-                {summaryTask?.status === 'queued'
-                  ? t('llmTask.queued', { count: summaryTask.queue_position ?? 0 })
-                  : t('meetingInfo.generatingSummary')}
-              </>
-            ) : summary?.summary ? (
-              <>
-                <FileText size={18} className="me-2" />
-                {t('meetingInfo.viewSummary')}
-              </>
-            ) : (
-              <>
-                <Sparkles size={18} className="me-2" />
-                {t('meetingInfo.generateSummary')}
-              </>
-            )}
-          </Button>
-          {generatingSummary && summaryTask && (
-            <div className="text-center mb-2">
-              <EtaText seconds={summaryTask.eta_seconds} at={summaryTask.eta_at} />
+            <div className="actions">
+              <h6 className="mb-3">{t('meetingInfo.nextSteps')}</h6>
+              <Button
+                variant="primary"
+                className="w-100 mb-2"
+                onClick={handleGenerateSummary}
+                disabled={generatingSummary}
+              >
+                {generatingSummary ? (
+                  <>
+                    <span
+                      className="spinner-border spinner-border-sm me-2"
+                      role="status"
+                      aria-hidden="true"
+                    ></span>
+                    {summaryTask?.status === 'queued'
+                      ? t('llmTask.queued', { count: summaryTask.queue_position ?? 0 })
+                      : t('meetingInfo.generatingSummary')}
+                  </>
+                ) : summary?.summary ? (
+                  <>
+                    <FileText size={18} className="me-2" />
+                    {t('meetingInfo.viewSummary')}
+                  </>
+                ) : (
+                  <>
+                    <Sparkles size={18} className="me-2" />
+                    {t('meetingInfo.generateSummary')}
+                  </>
+                )}
+              </Button>
+              {generatingSummary && summaryTask && (
+                <div className="text-center mb-2">
+                  <EtaText seconds={summaryTask.eta_seconds} at={summaryTask.eta_at} />
+                </div>
+              )}
+              {summaryError && !generatingSummary && (
+                <Alert
+                  show
+                  variant="danger"
+                  className="py-2 px-3 mb-2 small"
+                  data-testid="summary-error"
+                  role="alert"
+                >
+                  {summaryError}
+                </Alert>
+              )}
+              {jobId && (
+                <Button
+                  variant="outline-secondary"
+                  className="w-100 mb-2"
+                  onClick={() => setShowEditHistory(true)}
+                >
+                  <History size={18} className="me-2" />
+                  {t('editHistory.open')}
+                </Button>
+              )}
+              <TranscriptExport jobId={jobId} fileName={selectedFile?.name} />
+              {onReprocess && (
+                <Button
+                  variant="outline-danger"
+                  className="w-100 mb-2"
+                  onClick={() => setShowReprocess(true)}
+                >
+                  <RefreshCw size={18} className="me-2" />
+                  {t('reprocess.open')}
+                </Button>
+              )}
             </div>
-          )}
-          {summaryError && !generatingSummary && (
-            <Alert
-              show
-              variant="danger"
-              className="py-2 px-3 mb-2 small"
-              data-testid="summary-error"
-              role="alert"
-            >
-              {summaryError}
-            </Alert>
-          )}
-          {jobId && (
-            <Button
-              variant="outline-secondary"
-              className="w-100 mb-2"
-              onClick={() => setShowEditHistory(true)}
-            >
-              <History size={18} className="me-2" />
-              {t('editHistory.open')}
-            </Button>
-          )}
-          <TranscriptExport jobId={jobId} fileName={selectedFile?.name} />
-          {onReprocess && (
-            <Button
-              variant="outline-danger"
-              className="w-100 mb-2"
-              onClick={() => setShowReprocess(true)}
-            >
-              <RefreshCw size={18} className="me-2" />
-              {t('reprocess.open')}
-            </Button>
-          )}
-        </div>
+          </>
+        )}
       </Card.Body>
       {jobId && (
         <EditHistoryModal

@@ -19,7 +19,7 @@ export default function ExportSidebar({
   const { t } = useTranslation();
 
   return (
-    <Card className="sticky-sidebar">
+    <Card className="mb-4">
       <Card.Header>
         <h5 className="mb-0">{t('summary.exportOptions')}</h5>
       </Card.Header>
