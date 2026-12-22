@@ -1,27 +1,35 @@
 // The inquiry's targets as its edit form holds them.
 
-import type { ProjectTarget } from '../types/projects';
+import type { ProjectAudio, ProjectTarget } from '../types/projects';
 import { nationalNumber } from './callRecord';
 
-/** A target as edited: its numbers as typed, one per line or separated by commas. */
+/** A name as edited: one number per line (what follows the last line break is being typed). */
 export interface TargetDraft {
   name: string;
   numbers: string;
 }
 
 export function toDrafts(targets: ProjectTarget[] = []): TargetDraft[] {
-  return targets.map((target) => ({ name: target.name, numbers: target.numbers.join('\n') }));
+  return targets.map((target) => ({
+    name: target.name,
+    numbers: target.numbers.map((n) => `${n}\n`).join(''),
+  }));
 }
 
-/** The targets to save: rows without a name or a number are left out. */
+/** The numbers in a text: one per line, or separated by commas or semicolons. */
+export function splitNumbers(text: string): string[] {
+  return text
+    .split(/[\n,;]+/)
+    .map((n) => n.trim())
+    .filter(Boolean);
+}
+
+/** The targets to save, once no row has a problem: empty rows are left out. */
 export function fromDrafts(drafts: TargetDraft[]): ProjectTarget[] {
   return drafts
     .map((draft) => ({
       name: draft.name.trim(),
-      numbers: draft.numbers
-        .split(/[\n,;]+/)
-        .map((n) => n.trim())
-        .filter(Boolean),
+      numbers: splitNumbers(draft.numbers),
     }))
     .filter((target) => target.name && target.numbers.length > 0);
 }
@@ -49,4 +57,50 @@ export function withTargetName(
   return rest.map((target) =>
     target === same ? { ...target, numbers: [...target.numbers, number] } : target
   );
+}
+
+/** Why a row cannot be saved: a text key, and the number it is about. */
+export interface DraftProblem {
+  key: 'noName' | 'noNumbers' | 'duplicateName' | 'duplicateNumber';
+  number?: string;
+  /** Something is still to be filled in, rather than wrong. */
+  missing: boolean;
+}
+
+/** What is wrong with a row, as the server would see it; null if nothing (or it is empty). */
+export function draftProblem(drafts: TargetDraft[], index: number): DraftProblem | null {
+  const name = drafts[index].name.trim();
+  const numbers = splitNumbers(drafts[index].numbers);
+  if (!name && numbers.length === 0) return null;
+  const others = drafts.filter((_, i) => i !== index);
+  if (name && others.some((d) => d.name.trim().toLowerCase() === name.toLowerCase())) {
+    return { key: 'duplicateName', missing: false };
+  }
+  const taken = new Set(others.flatMap((d) => splitNumbers(d.numbers).map(nationalNumber)));
+  const number = numbers.find((n) => taken.has(nationalNumber(n)));
+  if (number) return { key: 'duplicateNumber', number, missing: false };
+  if (!name) return { key: 'noName', missing: true };
+  return numbers.length === 0 ? { key: 'noNumbers', missing: true } : null;
+}
+
+/** A number of the calls without a name, and in how many calls it is. */
+export interface UnnamedNumber {
+  number: string;
+  count: number;
+}
+
+/** The "De" and "Para" numbers of the calls that no row has, the most frequent first. */
+export function unnamedNumbers(audios: ProjectAudio[], drafts: TargetDraft[]): UnnamedNumber[] {
+  const named = new Set(drafts.flatMap((d) => splitNumbers(d.numbers).map(nationalNumber)));
+  const counts = new Map<string, number>();
+  for (const { call } of audios) {
+    for (const value of new Set([call?.caller, call?.callee].map(nationalNumber))) {
+      if (value && /^\+?\d+$/.test(value) && !named.has(value)) {
+        counts.set(value, (counts.get(value) ?? 0) + 1);
+      }
+    }
+  }
+  return [...counts]
+    .map(([number, count]) => ({ number, count }))
+    .sort((a, b) => b.count - a.count || a.number.localeCompare(b.number));
 }

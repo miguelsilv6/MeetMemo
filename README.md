@@ -307,7 +307,9 @@ moves one (dragging its title, or with its arrows); the new order is kept with
 the project. Clicking a control's title closes it, hiding its audios (remembered
 in the browser). Within a control, the audios are grouped by their call's target
 number, then by the day of the call. Each target number can be given a title there:
-it is the project's target name, so it shows wherever that number does.
+it is the project's target name, so it shows wherever that number does. Editing the
+project manages its targets and contacts, and suggests the calls' numbers that have
+no name yet.
 
 **Export project** downloads everything in a project as one ZIP file, and
 **Import project** (on the projects page) brings it back as a new project, here

@@ -1011,23 +1011,39 @@
     },
     "targets": {
       "title": "Alvos",
-      "help": "Associa a cada nome os seus números de alvo (um por linha ou separados por vírgulas). Nos dados da chamada, o \"Número do alvo\" passa a mostrar o nome.",
+      "help": "Associa a cada nome os seus números de alvo (Enter ou vírgula depois de cada um; também podes colar vários). Nos dados da chamada, o \"Número do alvo\" passa a mostrar o nome.",
       "name": "Nome do alvo {{index}}",
       "namePlaceholder": "Nome",
       "numbers": "Números do alvo {{index}}",
       "numbersPlaceholder": "Ex.: 912345678",
       "remove": "Remover o alvo {{index}}",
-      "add": "Adicionar alvo"
+      "add": "Adicionar alvo",
+      "search": "Pesquisar alvos"
     },
     "contacts": {
       "title": "Interlocutores",
-      "help": "Associa a cada nome os seus números (um por linha ou separados por vírgulas). Nos dados da chamada, o \"De\" e o \"Para\" passam a mostrar o nome.",
+      "help": "Associa a cada nome os seus números (Enter ou vírgula depois de cada um; também podes colar vários). Nos dados da chamada, o \"De\" e o \"Para\" passam a mostrar o nome.",
       "name": "Nome do interlocutor {{index}}",
       "namePlaceholder": "Nome",
       "numbers": "Números do interlocutor {{index}}",
       "numbersPlaceholder": "Ex.: 912345678",
       "remove": "Remover o interlocutor {{index}}",
-      "add": "Adicionar interlocutor"
+      "add": "Adicionar interlocutor",
+      "search": "Pesquisar interlocutores"
+    },
+    "namedNumbers": {
+      "another": "Outro número",
+      "removeNumber": "Remover o número {{number}}",
+      "suggestions": "Números das chamadas ainda sem nome (clica para adicionar):",
+      "nameNumber": "Dar um nome ao número {{number}}",
+      "calls_zero": "{{count}} chamadas",
+      "calls_one": "{{count}} chamada",
+      "calls_other": "{{count}} chamadas",
+      "noName": "Falta o nome.",
+      "noNumbers": "Falta pelo menos um número.",
+      "duplicateName": "Este nome está repetido: junta os números num só.",
+      "duplicateNumber": "O número {{number}} já está noutro nome.",
+      "fix": "Não foi guardado: corrige os alvos ou interlocutores assinalados a vermelho."
     },
     "controls": {
       "create": "Criar controlo",

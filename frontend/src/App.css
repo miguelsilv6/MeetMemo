@@ -1371,6 +1371,55 @@ button.kanban-add-column:hover {
   outline-offset: -2px;
 }
 
+.named-numbers-search {
+  max-width: 20rem;
+}
+
+.named-numbers-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  padding: 0.375rem 0;
+  border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+}
+
+.named-numbers-name {
+  flex: 0 1 16rem;
+  width: 16rem;
+}
+
+.named-numbers-list {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.named-numbers-new {
+  flex: 1 1 9rem;
+  max-width: 12rem;
+}
+
+.named-numbers-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--bs-border-color, #dee2e6);
+  border-radius: 1rem;
+  font-size: 0.875rem;
+}
+
+.named-numbers-chip button {
+  display: inline-flex;
+  padding: 0.125rem;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
 .project-control-toggle {
   padding: 0;
   border: 0;
