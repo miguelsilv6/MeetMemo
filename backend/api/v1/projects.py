@@ -160,7 +160,8 @@ async def get_project(
 
 
 # What the list of a project's audios shows of each call record.
-CALL_LIST_FIELDS = ("caller", "callee", "start", "duration_seconds", "target_product_number")
+CALL_LIST_FIELDS = ("caller", "callee", "start", "duration_seconds", "target_product_number",
+                    "target_number")
 
 
 async def _add_estimates(
@@ -425,6 +426,12 @@ class ControlRequest(BaseModel):
         return value.strip() if isinstance(value, str) else value
 
 
+class ControlOrderRequest(BaseModel):
+    """All the project's controls, in the order the user wants them."""
+
+    control_uuids: list[UUID] = Field(max_length=10000)
+
+
 class AudioControlRequest(BaseModel):
     """The control an audio goes to (None: none)."""
 
@@ -446,6 +453,18 @@ async def create_control(
     if not control:
         raise HTTPException(status_code=409, detail=_DUPLICATE_CONTROL)
     return control
+
+
+@router.put("/projects/{project_uuid}/controls/order", status_code=204)
+async def order_controls(
+    project_uuid: UUID,
+    body: ControlOrderRequest,
+    repo: ProjectRepository = Depends(get_project_repository),
+) -> Response:
+    """Put the project's controls in the order given."""
+    if not await repo.order_controls(project_uuid, body.control_uuids):
+        raise HTTPException(status_code=409, detail="The project's controls have changed")
+    return Response(status_code=204)
 
 
 @router.patch("/projects/{project_uuid}/controls/{control_uuid}")

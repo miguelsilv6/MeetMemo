@@ -145,6 +145,7 @@
     "lowConfidenceHint": "Baixa confiança: confirma esta frase com o áudio",
     "lowConfidenceWords_one": "{{count}} palavra com baixa confiança: confirma com o áudio",
     "lowConfidenceWords_other": "{{count}} palavras com baixa confiança: confirma com o áudio",
+    "misspelt": "Possível erro ortográfico",
     "wordConfidence": "Confiança do modelo nesta palavra: {{percent}}%. Confirma com o áudio."
   },
   "kanban": {
@@ -993,31 +994,67 @@
       "body_one": "Eliminar o inquérito «{{name}}» e o seu áudio, com todas as transcrições, resumos e traduções? Esta ação não pode ser desfeita.",
       "body_other": "Eliminar o inquérito «{{name}}» e os seus {{count}} áudios, com todas as transcrições, resumos e traduções? Esta ação não pode ser desfeita."
     },
+    "export": {
+      "button": "Exportar inquérito",
+      "hint": "Um ficheiro ZIP com os áudios, as transcrições, os resumos e todos os dados do inquérito. O nome do ficheiro termina com o seu SHA-256; pode demorar em inquéritos grandes."
+    },
+    "import": {
+      "title": "Importar inquérito",
+      "file": "Ficheiro do inquérito exportado (.zip)",
+      "hint": "O SHA-256 de cada ficheiro é verificado antes de importar: se algum não corresponder, nada é importado.",
+      "submit": "Verificar e importar",
+      "importing": "A verificar e importar…",
+      "done_zero": "Inquérito «{{name}}» verificado e importado ({{count}} áudios). Confirma que o SHA-256 é o do nome do ficheiro exportado:",
+      "done_one": "Inquérito «{{name}}» verificado e importado ({{count}} áudio). Confirma que o SHA-256 é o do nome do ficheiro exportado:",
+      "done_other": "Inquérito «{{name}}» verificado e importado ({{count}} áudios). Confirma que o SHA-256 é o do nome do ficheiro exportado:",
+      "open": "Abrir inquérito",
+      "refused": "O inquérito não foi importado, porque o ficheiro falhou a verificação: {{reason}}"
+    },
     "targets": {
       "title": "Alvos",
-      "help": "Associa a cada nome os seus números de alvo (um por linha ou separados por vírgulas). Nos dados da chamada, o \"Número do alvo\" passa a mostrar o nome.",
+      "help": "Associa a cada nome os seus números de alvo (Enter ou vírgula depois de cada um; também podes colar vários). Nos dados da chamada, o \"Número do alvo\" passa a mostrar o nome.",
       "name": "Nome do alvo {{index}}",
       "namePlaceholder": "Nome",
       "numbers": "Números do alvo {{index}}",
       "numbersPlaceholder": "Ex.: 912345678",
       "remove": "Remover o alvo {{index}}",
-      "add": "Adicionar alvo"
+      "add": "Adicionar alvo",
+      "search": "Pesquisar alvos"
     },
     "contacts": {
       "title": "Interlocutores",
-      "help": "Associa a cada nome os seus números (um por linha ou separados por vírgulas). Nos dados da chamada, o \"De\" e o \"Para\" passam a mostrar o nome.",
+      "help": "Associa a cada nome os seus números (Enter ou vírgula depois de cada um; também podes colar vários). Nos dados da chamada, o \"De\" e o \"Para\" passam a mostrar o nome.",
       "name": "Nome do interlocutor {{index}}",
       "namePlaceholder": "Nome",
       "numbers": "Números do interlocutor {{index}}",
       "numbersPlaceholder": "Ex.: 912345678",
       "remove": "Remover o interlocutor {{index}}",
-      "add": "Adicionar interlocutor"
+      "add": "Adicionar interlocutor",
+      "search": "Pesquisar interlocutores"
+    },
+    "namedNumbers": {
+      "another": "Outro número",
+      "removeNumber": "Remover o número {{number}}",
+      "suggestions": "Números das chamadas ainda sem nome (clica para adicionar):",
+      "nameNumber": "Dar um nome ao número {{number}}",
+      "calls_zero": "{{count}} chamadas",
+      "calls_one": "{{count}} chamada",
+      "calls_other": "{{count}} chamadas",
+      "noName": "Falta o nome.",
+      "noNumbers": "Falta pelo menos um número.",
+      "duplicateName": "Este nome está repetido: junta os números num só.",
+      "duplicateNumber": "O número {{number}} já está noutro nome.",
+      "fix": "Não foi guardado: corrige os alvos ou interlocutores assinalados a vermelho."
     },
     "controls": {
       "create": "Criar controlo",
       "createTitle": "Criar controlo",
       "editTitle": "Editar controlo",
       "editNamed": "Editar o controlo {{name}}",
+      "toggle": "Abrir ou fechar o controlo",
+      "drag": "Arrasta para mudar a ordem dos controlos",
+      "moveUp": "Mover o controlo {{name}} para cima",
+      "moveDown": "Mover o controlo {{name}} para baixo",
       "name": "Nome do controlo",
       "placeholder": "Ex.: alvo, número de telefone",
       "audiosLabel": "Áudios deste controlo ({{count}})",
@@ -1028,6 +1065,11 @@
       "dropHere": "Arrasta para aqui os áudios deste controlo.",
       "none": "Sem controlo",
       "uploadLabel": "Controlo",
+      "targetNumber": "Alvo {{number}}",
+      "addTitle": "Adicionar título",
+      "titleOf": "Título do alvo {{number}}",
+      "titlePlaceholder": "Ex.: nome do alvo",
+      "noTarget": "Sem número de alvo",
       "interceptedOn": "Intercetado em {{date}}",
       "noDate": "Sem data de interceção"
     },

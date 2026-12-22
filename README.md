@@ -44,6 +44,7 @@ A meeting transcription application that runs entirely offline. It converts spee
 | **Speaker Management** | Edit speaker names with persistent storage across sessions |
 | **Edit History** | Every save of the transcript (edits, speaker renames, a re-transcription) is recorded with the user, date and time and the lines before and after, in an append-only table that goes only with the audio; "Histórico de edições" shows it and the changes from the automatic transcript, and exports note "Transcrição revista manualmente: N falas alteradas" (also the `{{revisao}}` marker of the Word template) |
 | **Export Options** | Professional PDF and Markdown exports for transcripts and summaries |
+| **Spelling** | Misspelt words of a Portuguese transcript stay underlined in red, also after an edit, until they are right (European Portuguese dictionary, checked in the browser) |
 | **Multi-language** | Automatic language detection or specify target language, with detected-language confidence shown in the UI; below 80% confidence the audio can be transcribed again in a chosen language (free of tokens; the old transcript, its edits, summary, translations and exports are replaced) |
 | **Kanban Transcript View** | View the transcript as one column per speaker, ordered by timestamp; drag a line to another speaker to correct misattributed segments |
 | **Portuguese Translation** | Translate the transcript to Portuguese on demand (cached per job), in the background like summaries, block by block with progress; a failed or interrupted translation resumes where it stopped. Engine chosen in the admin panel: the LLM, or NLLB-200 offline |
@@ -301,6 +302,23 @@ date and time and summary, without the transcripts (an audio still without a
 summary is listed as such). The project's expiry date is fixed when it is created; at expiry the
 project and all its audios, transcripts, summaries, translations and exports
 are deleted.
+
+A project's controls are listed in the order they were created, until the user
+moves one (dragging its title, or with its arrows); the new order is kept with
+the project. Clicking a control's title closes it, hiding its audios (remembered
+in the browser). Within a control, the audios are grouped by their call's target
+number, then by the day of the call. Each target number can be given a title there:
+it is the project's target name, so it shows wherever that number does. Editing the
+project manages its targets and contacts, and suggests the calls' numbers that have
+no name yet.
+
+**Export project** downloads everything in a project as one ZIP file, and
+**Import project** (on the projects page) brings it back as a new project, here
+or in another installation. The SHA-256 of every file is checked before anything
+is stored: a package with a file changed, missing or added is refused whole. The
+name of the exported file ends with the SHA-256 of the package, which the import
+shows again; keep it apart from the file to rule out deliberate changes (see
+[docs/API.md](docs/API.md)). The package is not encrypted.
 
 Translations into Portuguese are made by the engine selected in the admin panel
 (**Language & retention** → **Translation**):

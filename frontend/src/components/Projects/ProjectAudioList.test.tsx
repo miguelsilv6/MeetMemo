@@ -143,6 +143,113 @@ describe('ProjectAudioList controls', () => {
   });
 });
 
+describe('ProjectAudioList control order and closing', () => {
+  const controls = ['A', 'B', 'C'].map((name) => ({
+    uuid: name.toLowerCase(),
+    name,
+    created_at: '2026-11-01T00:00:00Z',
+  }));
+  const renderList = (onReorderControls = vi.fn()) => {
+    const view = render(
+      <ProjectAudioList
+        audios={[
+          audio({ uuid: 'a1', file_name: 'one.wav', control_uuid: 'a' }),
+          audio({ uuid: 'a2', file_name: 'two.wav', control_uuid: 'b' }),
+        ]}
+        controls={controls}
+        onOpen={vi.fn()}
+        onRetry={vi.fn()}
+        onDelete={vi.fn()}
+        onMove={vi.fn()}
+        onReorderControls={onReorderControls}
+      />
+    );
+    return { ...view, onReorderControls };
+  };
+
+  it('moves a control with its arrows or by dragging its title', () => {
+    const { onReorderControls } = renderList();
+    expect(screen.getByLabelText('Mover o controlo A para cima')).toBeDisabled();
+    expect(screen.getByLabelText('Mover o controlo C para baixo')).toBeDisabled();
+    fireEvent.click(screen.getByLabelText('Mover o controlo A para baixo'));
+    expect(onReorderControls).toHaveBeenLastCalledWith(['b', 'a', 'c']);
+
+    const drag = (from: number, to: number) => {
+      const store: Record<string, string> = {};
+      const dataTransfer = {
+        setData: (k: string, v: string) => (store[k] = v),
+        getData: (k: string) => store[k] ?? '',
+        get types() {
+          return Object.keys(store);
+        },
+      };
+      const groups = screen.getAllByTestId('audio-group');
+      fireEvent.dragStart(groups[from].querySelector('.project-audio-group') as Element, {
+        dataTransfer,
+      });
+      fireEvent.dragOver(groups[to], { dataTransfer });
+      fireEvent.drop(groups[to], { dataTransfer });
+    };
+    drag(2, 0);
+    expect(onReorderControls).toHaveBeenLastCalledWith(['c', 'a', 'b']);
+    drag(0, 3); // onto "no control": the last
+    expect(onReorderControls).toHaveBeenLastCalledWith(['b', 'c', 'a']);
+    drag(1, 1);
+    expect(onReorderControls).toHaveBeenCalledTimes(3);
+  });
+
+  it('groups the audios of a control by target number', () => {
+    const call = (target_number: string | null, target_name: string | null = null) => ({
+      caller: null,
+      callee: null,
+      start: '17-11-2026 20:31:50',
+      duration_seconds: null,
+      target_number,
+      target_name,
+    });
+    const props = { onOpen: vi.fn(), onRetry: vi.fn(), onDelete: vi.fn() };
+    const inControl = { control_uuid: 'a' };
+    render(
+      <ProjectAudioList
+        {...props}
+        audios={[
+          audio({ uuid: '1', file_name: '1.wav', ...inControl, call: null }),
+          audio({ uuid: '2', file_name: '2.wav', ...inControl, call: call('351915000000') }),
+          audio({ uuid: '3', file_name: '3.wav', ...inControl, call: call('912000000', 'Rui') }),
+          audio({ uuid: '4', file_name: '4.wav', ...inControl, call: call('915000000') }),
+          audio({ uuid: '5', file_name: '5.wav', control_uuid: 'b', call: null }),
+        ]}
+        controls={controls}
+      />
+    );
+    const groups = screen.getAllByTestId('audio-target-group');
+    expect(groups.map((g) => g.firstElementChild?.textContent)).toEqual([
+      'Alvo 912000000 · Rui (1)',
+      'Alvo 915000000 (2)',
+      'Sem número de alvo (1)',
+    ]);
+    // With and without 351, the same target; by day within it.
+    expect(groups[1]).toHaveTextContent(/Intercetado em 17-11-2026.*2\.wav.*4\.wav/);
+    // A control without any target number has no such separator.
+    expect(screen.getByText('5.wav')).toBeInTheDocument();
+  });
+
+  it('closes a control, hiding its audios, and remembers it', () => {
+    localStorage.clear();
+    const { unmount } = renderList();
+    fireEvent.click(screen.getByRole('button', { name: 'A' }));
+    expect(screen.queryByText('one.wav')).not.toBeInTheDocument();
+    expect(screen.getByText('two.wav')).toBeInTheDocument();
+    unmount();
+
+    renderList();
+    const title = screen.getByRole('button', { name: 'A' });
+    expect(title).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(title);
+    expect(screen.getByText('one.wav')).toBeInTheDocument();
+  });
+});
+
 describe('ProjectAudioList states', () => {
   it('shows one state per audio and filters by it', () => {
     render(

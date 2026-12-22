@@ -2,6 +2,7 @@
 
 import { API_BASE_URL, apiCall } from './api';
 import type {
+  ImportedProject,
   Project,
   ProjectControl,
   ProjectDetail,
@@ -156,4 +157,25 @@ export async function summarizeProject(uuid: string): Promise<void> {
 /** The Word document with each call's data and summary (no transcripts). */
 export function projectSummariesDocxUrl(uuid: string): string {
   return `${API_BASE_URL}/projects/${uuid}/summaries/docx`;
+}
+
+/** Put the project's controls in this order (all of them). */
+export async function orderProjectControls(uuid: string, controlUuids: string[]): Promise<void> {
+  await apiCall<void>(`/projects/${uuid}/controls/order`, {
+    method: 'PUT',
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ control_uuids: controlUuids }),
+  });
+}
+
+/** Where the whole project can be downloaded as one verifiable file. */
+export function projectExportUrl(uuid: string): string {
+  return `${API_BASE_URL}/projects/${uuid}/export`;
+}
+
+/** Import an exported project as a new one; refused (422) if any file was changed. */
+export async function importProject(file: File): Promise<ImportedProject> {
+  const formData = new FormData();
+  formData.append('file', file);
+  return apiCall<ImportedProject>('/projects/import', { method: 'POST', body: formData });
 }

@@ -290,6 +290,35 @@ Queue a summary of every transcribed audio without one (202,
 A Word document with each audio's product number, from, to, date and time and
 summary, in the order of the calls, without transcripts.
 
+### PUT /projects/{project_uuid}/controls/order
+
+Put the project's controls in the order given: `{"control_uuids": ["...", "..."]}`
+with every control of the project once (204), or 409 if they are not exactly those.
+
+### GET /projects/{project_uuid}/export
+
+The whole project as a ZIP file: audios (as stored, WAV), transcripts (original
+and edited), edit history, summaries, translations, call records, cue points,
+notes, controls, targets and contacts. `manifest.json` has the SHA-256 of every
+other file; the file's name ends with the SHA-256 of the ZIP itself. 409 while
+an audio is queued or being processed, or if a file is missing or damaged.
+
+### POST /projects/import
+
+Import an exported project (multipart, field `file`) as a new project of the
+caller, with new UUIDs and the retention of the admin panel, counted from now.
+Every file is checked against the manifest first; if one was changed, is missing
+or was added, the answer is 422 and nothing is stored. Audios that had failed
+stay failed (they can be retried). No token is charged.
+
+Response (201): `{"uuid": "...", "name": "...", "audio_count": 12, "sha256": "..."}`,
+where `sha256` is that of the ZIP received.
+
+The manifest detects damage and careless changes, but is not a signature:
+someone who changes a package on purpose can also rewrite its manifest. To rule
+that out, note the ZIP's SHA-256 at export and send it by another channel, then
+compare it with the one the import returns.
+
 ## Speakers
 
 ### PATCH /jobs/{uuid}/speakers

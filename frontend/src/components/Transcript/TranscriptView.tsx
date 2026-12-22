@@ -34,6 +34,7 @@ import type { DropPlacement } from '../../utils/moveSegment';
 import type { TranslationProgress } from '../../hooks/useTranslation';
 import { etaText } from '../../utils/eta';
 import ConcludedToggle from './ConcludedToggle';
+import { SpellCheckerContext, useSpellChecker } from '../../hooks/useSpellChecker';
 import FindBar from './FindBar';
 import type { SearchOptions } from '../../utils/textSearch';
 import type {
@@ -186,6 +187,7 @@ export default function TranscriptView({
   handleReprocess,
 }: TranscriptViewProps) {
   const { t, i18n } = useTranslation();
+  const spellChecker = useSpellChecker(transcript?.language);
   const [activeSegmentIndex, setActiveSegmentIndex] = useState(-1);
   const [displayMode, setDisplayMode] = useState<TranscriptDisplayMode>('kanban');
   const [selecting, setSelectMode] = useState(false);
@@ -395,7 +397,7 @@ export default function TranscriptView({
   }, []);
 
   return (
-    <>
+    <SpellCheckerContext value={spellChecker}>
       {/* The player spans the page, so the waveform is wide enough to find moments in. */}
       <AudioPlayer
         jobId={jobId}
@@ -783,6 +785,6 @@ export default function TranscriptView({
           </Modal.Footer>
         </Modal>
       </Row>
-    </>
+    </SpellCheckerContext>
   );
 }

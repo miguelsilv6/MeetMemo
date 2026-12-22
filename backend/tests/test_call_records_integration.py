@@ -191,7 +191,8 @@ def test_call_records_against_real_postgres(monkeypatch, tmp_path):
                               headers=ana).json()["audios"]
         assert listed["call"] == {"caller": "351912052349", "callee": "+351915592482",
                                   "start": "17-11-2026 20:31:50", "duration_seconds": 58,
-                                  "target_product_number": "2414", "target_name": None,
+                                  "target_product_number": "2414", "target_number": "911111",
+                                  "target_name": None,
                                   "caller_name": None, "callee_name": None}
 
         # --- The project's targets name its target numbers ------------------------------

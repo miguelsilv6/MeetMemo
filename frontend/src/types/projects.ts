@@ -62,6 +62,7 @@ export interface ProjectAudio {
     start: string | null;
     duration_seconds: number | null;
     target_product_number?: string | null;
+    target_number?: string | null;
     /** The inquiry's name for the call's target number, if any. */
     target_name?: string | null;
     /** The inquiry's names for "De" and "Para" (a contact, else a target), if any. */
@@ -98,6 +99,15 @@ export interface ProjectSummariesState {
   /** Queued or being made. */
   pending: number;
   failed: number;
+}
+
+/** A project just imported from a package. */
+export interface ImportedProject {
+  uuid: string;
+  name: string;
+  audio_count: number;
+  /** Of the whole package, to compare with the one in the exported file's name. */
+  sha256: string;
 }
 
 export interface ProjectDetails {

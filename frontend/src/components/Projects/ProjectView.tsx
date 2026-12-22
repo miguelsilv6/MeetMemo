@@ -7,6 +7,7 @@ import {
   Clock,
   Crosshair,
   FolderPlus,
+  PackageOpen,
   Pencil,
   Server,
   Trash2,
@@ -21,12 +22,20 @@ import ControlModal from './ControlModal';
 import ProjectSummaries from './ProjectSummaries';
 import ProjectUploadCard from './ProjectUploadCard';
 import NamedNumbersFields from './NamedNumbersFields';
-import { fromDrafts, toDrafts } from '../../utils/projectTargets';
+import {
+  draftProblem,
+  fromDrafts,
+  toDrafts,
+  unnamedNumbers,
+  withTargetName,
+} from '../../utils/projectTargets';
 import type { TargetDraft } from '../../utils/projectTargets';
 import {
   deleteProject,
   deleteProjectAudio,
   getProject,
+  orderProjectControls,
+  projectExportUrl,
   retryProjectAudio,
   setProjectAudioControl,
   setProjectNeverExpires,
@@ -83,6 +92,8 @@ export default function ProjectView({
   });
   const [targetDrafts, setTargetDrafts] = useState<TargetDraft[]>([]);
   const [contactDrafts, setContactDrafts] = useState<TargetDraft[]>([]);
+  // Saving was tried with names or numbers to correct.
+  const [saveRefused, setSaveRefused] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   const [busy, setBusy] = useState(false);
   const [extending, setExtending] = useState(false);
@@ -138,12 +149,21 @@ export default function ProjectView({
     });
     setTargetDrafts(toDrafts(project.targets));
     setContactDrafts(toDrafts(project.contacts));
+    setSaveRefused(false);
     setEditing(true);
   };
+
+  const draftsWrong = [targetDrafts, contactDrafts].some((drafts) =>
+    drafts.some((_, index) => draftProblem(drafts, index))
+  );
 
   const saveDetails = async (e: FormEvent) => {
     e.preventDefault();
     if (!draft.name.trim()) return;
+    if (draftsWrong) {
+      setSaveRefused(true);
+      return;
+    }
     try {
       await updateProject(projectUuid, {
         name: draft.name.trim(),
@@ -185,6 +205,26 @@ export default function ProjectView({
     } catch (err) {
       setError((err as Error).message);
     }
+  };
+
+  const reorderControls = async (controlUuids: string[]) => {
+    try {
+      await orderProjectControls(projectUuid, controlUuids);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+    await load();
+  };
+
+  const nameTarget = async (number: string, name: string) => {
+    try {
+      // The targets as they are now, not as when the page was loaded: all are saved.
+      const { targets = [] } = await getProject(projectUuid);
+      await setProjectTargets(projectUuid, withTargetName(targets, number, name));
+    } catch (err) {
+      setError((err as Error).message);
+    }
+    await load();
   };
 
   const confirmDelete = async () => {
@@ -285,11 +325,17 @@ export default function ProjectView({
                     onChange={(e) => setDraft({ ...draft, description: e.target.value })}
                   />
                 </Form.Group>
-                <NamedNumbersFields value={targetDrafts} onChange={setTargetDrafts} />
+                <NamedNumbersFields
+                  value={targetDrafts}
+                  onChange={setTargetDrafts}
+                  showMissing={saveRefused}
+                />
                 <NamedNumbersFields
                   kind="contacts"
                   value={contactDrafts}
                   onChange={setContactDrafts}
+                  suggestions={unnamedNumbers(project.audios, [...targetDrafts, ...contactDrafts])}
+                  showMissing={saveRefused}
                 />
                 {canSkipExpiry && (
                   <Form.Check
@@ -300,6 +346,11 @@ export default function ProjectView({
                     onChange={(e) => setDraft({ ...draft, neverExpires: e.target.checked })}
                     label={t('projects.create.neverExpires')}
                   />
+                )}
+                {saveRefused && draftsWrong && (
+                  <p className="text-danger small" role="alert">
+                    {t('projects.namedNumbers.fix')}
+                  </p>
                 )}
                 <div className="d-flex gap-2">
                   <Button type="submit" variant="primary" disabled={!draft.name.trim()}>
@@ -353,6 +404,18 @@ export default function ProjectView({
                     <Pencil size={14} className="me-1" />
                     {t('common.edit')}
                   </Button>
+                  {/* While an audio is being processed the server refuses to export. */}
+                  {!active && (
+                    <a
+                      className="btn btn-outline-primary btn-sm"
+                      href={projectExportUrl(projectUuid)}
+                      title={t('projects.export.hint')}
+                      download
+                    >
+                      <PackageOpen size={14} className="me-1" />
+                      {t('projects.export.button')}
+                    </a>
+                  )}
                   <Button
                     variant="outline-danger"
                     size="sm"
@@ -452,6 +515,8 @@ export default function ProjectView({
               controls={project.controls}
               onMove={moveAudio}
               onEditControl={setControlDialog}
+              onReorderControls={reorderControls}
+              onNameTarget={nameTarget}
             />
           </Card.Body>
         </Card>

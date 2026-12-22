@@ -297,6 +297,17 @@ def test_projects_against_real_postgres(monkeypatch, tmp_path):
         detail = client.get(f"/api/v1/projects/{pid}").json()
         assert [c["name"] for c in detail["controls"]] == ["Alvo A", "Alvo C"]
         assert [a["control_uuid"] for a in detail["audios"]] == [control, None]
+        # Moved by the user; one created afterwards comes last.
+        order = f"/api/v1/projects/{pid}/controls/order"
+        for wrong in ([control], [control, control], [control, str(uuid4())]):
+            assert client.put(order, json={"control_uuids": wrong}).status_code == 409
+        moved = [other["uuid"], control]
+        assert client.put(order, json={"control_uuids": moved}).status_code == 204
+        last = client.post(f"/api/v1/projects/{pid}/controls", json={"name": "Alvo 0"}).json()
+        detail = client.get(f"/api/v1/projects/{pid}").json()
+        assert [c["uuid"] for c in detail["controls"]] == [*moved, last["uuid"]]
+        assert client.delete(
+            f"/api/v1/projects/{pid}/controls/{last['uuid']}").status_code == 204
         # A control of another project, or none that exists, is refused.
         stranger = "99999999-9999-9999-9999-999999999999"
         assert client.put(

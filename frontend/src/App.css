@@ -1360,6 +1360,10 @@ button.kanban-add-column:hover {
   border-top: 1px solid var(--bs-border-color, #dee2e6);
 }
 
+.project-audio-target + .project-audio-target {
+  border-top: 1px dashed var(--bs-border-color, #dee2e6);
+}
+
 /* The control an audio is being dragged over. */
 .project-audio-section.drop-target {
   background: var(--bs-primary-bg-subtle, #e7f1ff);
@@ -1367,6 +1371,65 @@ button.kanban-add-column:hover {
   outline-offset: -2px;
 }
 
+.named-numbers-search {
+  max-width: 20rem;
+}
+
+.named-numbers-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  padding: 0.375rem 0;
+  border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+}
+
+.named-numbers-name {
+  flex: 0 1 16rem;
+  width: 16rem;
+}
+
+.named-numbers-list {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.named-numbers-new {
+  flex: 1 1 9rem;
+  max-width: 12rem;
+}
+
+.named-numbers-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--bs-border-color, #dee2e6);
+  border-radius: 1rem;
+  font-size: 0.875rem;
+}
+
+.named-numbers-chip button {
+  display: inline-flex;
+  padding: 0.125rem;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.project-control-toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+.project-audio-group[draggable='true'],
 .project-audio-item[draggable='true'] {
   cursor: grab;
 }
@@ -1857,6 +1920,18 @@ button.kanban-add-column:hover {
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
   cursor: help;
+}
+
+/* A misspelt word, marked as browsers and word processors do. */
+.misspelt-word {
+  text-decoration: underline wavy var(--mm-danger, #dc3545);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* Below the dots of a word the model was also unsure of. */
+.low-confidence-word .misspelt-word {
+  text-underline-offset: 6px;
 }
 
 /* A word a click moves the audio to. */

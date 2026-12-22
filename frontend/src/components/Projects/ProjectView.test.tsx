@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within, act, cleanup } from '@testing-library/react';
 import ProjectView, { PROJECT_POLL_MS } from './ProjectView';
 import * as projectsApi from '../../services/projectsApi';
 import * as adminApi from '../../services/adminApi';
@@ -14,6 +14,7 @@ vi.mock('../../services/adminApi', () => ({ extendProjectExpiry: vi.fn() }));
 
 vi.mock('../../services/projectsApi', () => ({
   getProject: vi.fn(),
+  projectExportUrl: (uuid: string) => `/export/${uuid}`,
   updateProject: vi.fn(),
   deleteProject: vi.fn(),
   uploadProjectAudios: vi.fn(),
@@ -69,6 +70,21 @@ afterEach(() => {
 });
 
 describe('ProjectView', () => {
+  it('offers the export only when no audio is being processed', async () => {
+    vi.mocked(projectsApi.getProject).mockResolvedValue(project([audio('done', 'completed')]));
+    renderView();
+    expect(await screen.findByRole('link', { name: 'Exportar inquérito' })).toHaveAttribute(
+      'href',
+      '/export/p1'
+    );
+    cleanup();
+
+    vi.mocked(projectsApi.getProject).mockResolvedValue(project([audio('waiting', 'queued')]));
+    renderView();
+    await screen.findByText('Inquiry 12');
+    expect(screen.queryByRole('link', { name: 'Exportar inquérito' })).not.toBeInTheDocument();
+  });
+
   it('shows the details, the automatic deletion date and each audio status', async () => {
     vi.mocked(projectsApi.getProject).mockResolvedValue(
       project([
@@ -343,9 +359,9 @@ describe('ProjectView', () => {
     expect(await screen.findByTestId('project-targets')).toHaveTextContent('Arlindo: 912000000');
 
     fireEvent.click(screen.getByRole('button', { name: /Edit/ }));
-    expect(screen.getByRole('textbox', { name: 'Números do alvo 1' })).toHaveValue('912000000');
+    expect(screen.getByRole('button', { name: 'Remover o número 912000000' })).toBeInTheDocument();
     fireEvent.change(screen.getByRole('textbox', { name: 'Números do alvo 1' }), {
-      target: { value: '912000000\n913000000' },
+      target: { value: '913000000' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar alvo' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Nome do alvo 2' }), {
@@ -363,6 +379,38 @@ describe('ProjectView', () => {
         { name: 'Bruno', numbers: ['914000000', '915000000'] },
       ])
     );
+  });
+
+  it('gives a target number a title from its separator', async () => {
+    vi.mocked(projectsApi.getProject).mockResolvedValue({
+      ...project([
+        audio('one', 'completed', {
+          control_uuid: 'c1',
+          call: {
+            caller: null,
+            callee: null,
+            start: null,
+            duration_seconds: null,
+            target_number: '351913000000',
+          },
+        }),
+      ]),
+      controls: [{ uuid: 'c1', name: 'Controlo', created_at: '2026-09-27T10:00:00Z' }],
+      targets: [{ name: 'Arlindo', numbers: ['912000000'] }],
+    });
+    vi.mocked(projectsApi.setProjectTargets).mockResolvedValue([]);
+    renderView();
+    fireEvent.click(await screen.findByRole('button', { name: 'Título do alvo 913000000' }));
+    const input = screen.getByRole('textbox', { name: 'Título do alvo 913000000' });
+    fireEvent.change(input, { target: { value: ' Bruno ' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
+    await waitFor(() =>
+      expect(projectsApi.setProjectTargets).toHaveBeenCalledWith('p1', [
+        { name: 'Arlindo', numbers: ['912000000'] },
+        { name: 'Bruno', numbers: ['913000000'] },
+      ])
+    );
+    await waitFor(() => expect(input).not.toBeInTheDocument());
   });
 
   it('names the De and Para numbers with the inquiry’s contacts', async () => {
@@ -392,6 +440,57 @@ describe('ProjectView', () => {
       ])
     );
     expect(projectsApi.setProjectTargets).not.toHaveBeenCalled();
+  });
+
+  it('manages the contacts: suggests, checks and removes', async () => {
+    const call = (caller: string, callee: string) => ({
+      call: { caller, callee, start: null, duration_seconds: null },
+    });
+    vi.mocked(projectsApi.getProject).mockResolvedValue({
+      ...project([
+        audio('one', 'completed', call('351912052349', '913000000')),
+        audio('two', 'completed', call('914000000', '351913000000')),
+      ]),
+      contacts: [{ name: 'Carla', numbers: ['912052349', '910000000'] }],
+    });
+    vi.mocked(projectsApi.updateProject).mockResolvedValue(undefined as never);
+    vi.mocked(projectsApi.setProjectContacts).mockResolvedValue([]);
+    renderView();
+    fireEvent.click(await screen.findByRole('button', { name: /Edit/ }));
+
+    // The numbers without a name, the most frequent first; one click starts an entry.
+    expect(
+      screen.getAllByRole('button', { name: /Dar um nome/ }).map((b) => b.textContent)
+    ).toEqual(['913000000 · 2 chamadas', '914000000 · 1 chamada']);
+    fireEvent.click(screen.getByRole('button', { name: 'Dar um nome ao número 913000000' }));
+    const name = screen.getByRole('textbox', { name: 'Nome do interlocutor 2' });
+    expect(name).toHaveFocus();
+    expect(screen.queryByText('Falta o nome.')).not.toBeInTheDocument();
+
+    // Incomplete or repeated: pointed out, and nothing is saved or dropped.
+    const save = () => fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
+    save();
+    expect(screen.getByText('Falta o nome.')).toBeInTheDocument();
+    fireEvent.change(name, { target: { value: 'carla' } });
+    expect(screen.getAllByText(/Este nome está repetido/)).toHaveLength(2);
+    save();
+    expect(screen.getByText(/Não foi guardado/)).toBeInTheDocument();
+    expect(projectsApi.updateProject).not.toHaveBeenCalled();
+    fireEvent.change(name, { target: { value: 'Rui' } });
+
+    // A pasted column is several numbers; one is another's (with 351), so it is removed.
+    fireEvent.paste(screen.getByRole('textbox', { name: 'Números do interlocutor 2' }), {
+      clipboardData: { getData: () => '915000000\n351910000000' },
+    });
+    expect(screen.getByText('O número 351910000000 já está noutro nome.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Remover o número 351910000000' }));
+    save();
+    await waitFor(() =>
+      expect(projectsApi.setProjectContacts).toHaveBeenCalledWith('p1', [
+        { name: 'Carla', numbers: ['912052349', '910000000'] },
+        { name: 'Rui', numbers: ['913000000', '915000000'] },
+      ])
+    );
   });
 
   it('explains that an expired project is gone', async () => {
