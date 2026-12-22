@@ -1040,6 +1040,7 @@
       "file": "Ficheiro do inquérito exportado (.zip)",
       "hint": "O SHA-256 de cada ficheiro é verificado antes de importar: se algum não corresponder, nada é importado.",
       "submit": "Verificar e importar",
+      "notZip": "«{{name}}» não é um inquérito exportado: o ficheiro tem de ser .zip.",
       "importing": "A verificar e importar…",
       "done_zero": "Inquérito «{{name}}» verificado e importado ({{count}} áudios). Confirma que o SHA-256 é o do nome do ficheiro exportado:",
       "done_one": "Inquérito «{{name}}» verificado e importado ({{count}} áudio). Confirma que o SHA-256 é o do nome do ficheiro exportado:",
