@@ -12,7 +12,6 @@ interface ProjectImportProps {
   kind?: 'projects' | 'transcriptions';
   onImported: () => void;
   onOpen: (uuid: string, name: string) => void;
-  onError: (message: string) => void;
 }
 
 /** Imports a project or a transcription exported here or in another installation, once the server has verified it. */
@@ -20,37 +19,36 @@ export default function ProjectImport({
   kind = 'projects',
   onImported,
   onOpen,
-  onError,
 }: ProjectImportProps) {
   const { t } = useTranslation();
   const [file, setFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
+  // Shown here, next to the button: the page's own alert is out of sight above.
+  const [error, setError] = useState<string | null>(null);
   const [imported, setImported] = useState<ImportedProject | null>(null);
 
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const choose = (chosen: File | undefined) => {
     if (!chosen) return;
+    setError(null);
     // A dropped file is not filtered by the input's "accept".
     if (chosen.name.toLowerCase().endsWith('.zip')) setFile(chosen);
-    else onError(t(`${kind}.import.notZip`, { name: chosen.name }));
+    else setError(t(`${kind}.import.notZip`, { name: chosen.name }));
   };
 
   const handleImport = async (e: FormEvent) => {
     e.preventDefault();
     if (!file) return;
     setImporting(true);
+    setError(null);
     setImported(null);
     try {
       setImported(await (kind === 'projects' ? importProject : importTranscription)(file));
       onImported();
     } catch (err) {
-      const error = err as ApiError;
-      onError(
-        error.status === 422
-          ? t(`${kind}.import.refused`, { reason: error.message })
-          : error.message
-      );
+      const { status, message } = err as ApiError;
+      setError(status === 422 ? t(`${kind}.import.refused`, { reason: message }) : message);
     } finally {
       setImporting(false);
     }
@@ -114,6 +112,11 @@ export default function ProjectImport({
             {importing ? t(`${kind}.import.importing`) : t(`${kind}.import.submit`)}
           </Button>
         </Form>
+        {error && (
+          <Alert show variant="danger" className="mt-3 mb-0" role="alert">
+            {error}
+          </Alert>
+        )}
         {imported && (
           <Alert show variant="success" className="mt-3 mb-0">
             <ShieldCheck size={18} className="me-2" aria-hidden />

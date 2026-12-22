@@ -153,7 +153,7 @@ export default function ProjectsView({
           </Card>
         )}
 
-        {canCreate && <ProjectImport onImported={load} onOpen={onOpenProject} onError={setError} />}
+        {canCreate && <ProjectImport onImported={load} onOpen={onOpenProject} />}
 
         <Card>
           <Card.Header>
