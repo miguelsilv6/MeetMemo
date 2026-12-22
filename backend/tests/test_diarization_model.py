@@ -279,6 +279,24 @@ def test_the_video_memory_goes_back_to_the_gpu_after_each_audio(diarization, mon
     assert released == [True, True]
 
 
+@pytest.mark.parametrize("free, reserved, share", [
+    (14, 4, (18 - 2.4) / 24),  # a tenth of the card stays free
+    (1, 2, 1.5 / 24),  # almost full: half of what is left
+])
+def test_diarization_never_fills_the_graphics_card(diarization, monkeypatch, free, reserved, share):
+    gib, limits = 1024**3, []
+    monkeypatch.setattr(diarization.torch, "cuda", SimpleNamespace(
+        is_available=lambda: True, empty_cache=lambda: None,
+        mem_get_info=lambda device: (free * gib, 24 * gib),
+        memory_reserved=lambda device: reserved * gib,
+        set_per_process_memory_fraction=lambda value, device: limits.append((value, device))))
+    service = _make(diarization, _JobRepo())
+    service.settings.device = "cuda:0"
+
+    asyncio.run(service.diarize("job", "call.wav", COMMUNITY))
+    assert limits == [(pytest.approx(share), 0)]
+
+
 def test_a_call_transcribed_per_channel_takes_its_speakers_from_the_channels(diarization):
     repo = _JobRepo({"channel_mode": "split", "segments": [
         {"start": 0.0, "end": 2.0, "text": " Estou?", "speaker": "SPEAKER_00"},

@@ -90,6 +90,25 @@ meetmemo-backend:
 
 3. **Process one file at a time** (close other GPU applications)
 
+### Graphics Card Memory Full, Everything Slow
+
+**Symptom:** "Atividade" shows the card's memory (VRAM) almost full, and the app
+(or the whole desktop) stalls.
+
+MeetMemo keeps 10% of the card free while it separates the speakers, and on a
+GPU machine a local summary or translation takes turns with the audios. Ollama
+decides by itself how much it uses, and keeps its model loaded for 5 minutes
+after each answer. See what it holds with `ollama ps`, and limit it with
+`sudo systemctl edit ollama`:
+```ini
+[Service]
+# Leave 6 GB of the card alone, and free the model after 30 seconds.
+Environment="OLLAMA_GPU_OVERHEAD=6442450944"
+Environment="OLLAMA_KEEP_ALIVE=30s"
+```
+Then `sudo systemctl restart ollama`. If the memory is full without Ollama,
+choose a smaller Whisper model in the admin panel.
+
 ## Model Download Issues
 
 ### Whisper Model Download Fails

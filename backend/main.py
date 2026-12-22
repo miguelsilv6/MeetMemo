@@ -45,7 +45,7 @@ from services.diarization_service import DiarizationService
 from services.error_log import install_error_log_handler
 from services.gpu_turn import gpu_turn
 from services.job_files import rename_legacy_files
-from services.llm_tasks import LlmTaskQueue, LlmTaskRunner
+from services.llm_tasks import LlmTaskQueue, LlmTaskRunner, llm_turn
 from services.pipeline import JobPipeline
 from services.project_queue import ProjectQueue
 from services.project_service import ProjectService
@@ -328,7 +328,9 @@ async def lifespan(fastapi_app: FastAPI):
                 await get_http_client(), app_settings, RuntimeSettingsService(app_settings)
             ),
         )
-        llm_queue = LlmTaskQueue(llm_tasks, llm_runner.run)
+        llm_queue = LlmTaskQueue(
+            llm_tasks, llm_runner.run, turn=lambda: llm_turn(app_settings)
+        )
         fastapi_app.state.llm_queue = llm_queue
         llm_queue.start()
 

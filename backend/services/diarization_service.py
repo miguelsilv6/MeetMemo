@@ -34,6 +34,26 @@ _pipeline_lock = threading.Lock()
 _loaded_pipeline: tuple[str, Pipeline | NemotronDiarizer] | None = None
 
 
+# Share of the graphics card's memory left free: a full card makes every program
+# using it (the desktop and the browser of that machine included) stall or fail.
+FREE_MEMORY_SHARE = 0.1
+
+
+def limit_video_memory(card: int) -> None:
+    """
+    Cap what torch may take of the card, from what is free right now (the rest
+    is other models' and programs'). At the cap torch first reuses the memory
+    it kept, instead of taking more until the card is full.
+    """
+    free, total = torch.cuda.mem_get_info(card)
+    available = free + torch.cuda.memory_reserved(card)
+    # On a card already almost full, half of what is left rather than nothing.
+    limit = max(available - FREE_MEMORY_SHARE * total, available / 2)
+    torch.cuda.set_per_process_memory_fraction(limit / total, card)
+    logger.info("Diarization may use up to %.1f of the card's %.1f GB",
+                limit / 1024**3, total / 1024**3)
+
+
 class DiarizationModelError(Exception):
     """The diarization model could not be loaded."""
 
@@ -166,6 +186,10 @@ class DiarizationService:
 
                     def _load_and_diarize() -> list[tuple[float, float, str]]:
                         try:
+                            if self.settings.device != "cpu":
+                                limit_video_memory(
+                                    int(self.settings.device.partition(":")[2] or 0)
+                                )
                             pipeline = self.get_pipeline(model_name)
                             waveform, sample_rate = torchaudio.load(file_path)
                             if isinstance(pipeline, NemotronDiarizer):

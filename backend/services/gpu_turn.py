@@ -1,7 +1,8 @@
 """
 Turns on the GPU: one audio is transcribed or diarized at a time, whoever
 sent it (the project queue, or the page of a single audio), in the order they
-arrived. Two at once can run out of video memory and fail both.
+arrived. Two at once can run out of video memory and fail both. Summaries and
+translations made on this machine take turns with them (see llm_tasks.llm_turn).
 """
 import asyncio
 from collections.abc import AsyncIterator
