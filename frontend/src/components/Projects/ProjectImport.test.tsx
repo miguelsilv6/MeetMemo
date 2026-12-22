@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import ProjectImport from './ProjectImport';
 import * as projectsApi from '../../services/projectsApi';
 
@@ -11,7 +11,7 @@ vi.mock('../../services/projectsApi', () => ({
 const file = new File(['zip'], 'caso.zip', { type: 'application/zip' });
 
 function renderAndImport() {
-  const props = { onImported: vi.fn(), onOpen: vi.fn(), onError: vi.fn() };
+  const props = { onImported: vi.fn(), onOpen: vi.fn() };
   render(<ProjectImport {...props} />);
   const submit = screen.getByRole('button', { name: 'Verificar e importar' });
   expect(submit).toBeDisabled();
@@ -47,22 +47,19 @@ describe('ProjectImport', () => {
       Object.assign(new Error('audio.wav does not match its SHA-256'), { status: 422 })
     );
     const props = renderAndImport();
-    await waitFor(() =>
-      expect(props.onError).toHaveBeenCalledWith(
-        'O inquérito não foi importado, porque o ficheiro falhou a verificação: audio.wav does not match its SHA-256'
-      )
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'O inquérito não foi importado, porque o ficheiro falhou a verificação: audio.wav does not match its SHA-256'
     );
     expect(props.onImported).not.toHaveBeenCalled();
   });
 
   it('takes a dropped package, and only a .zip', () => {
-    const onError = vi.fn();
-    render(<ProjectImport onImported={vi.fn()} onOpen={vi.fn()} onError={onError} />);
+    render(<ProjectImport onImported={vi.fn()} onOpen={vi.fn()} />);
     const zone = screen.getByRole('button', { name: /Clica para escolher ou arrasta e larga/ });
     const submit = screen.getByRole('button', { name: 'Verificar e importar' });
 
     fireEvent.drop(zone, { dataTransfer: { files: [new File(['x'], 'nota.txt')] } });
-    expect(onError).toHaveBeenCalledWith(
+    expect(screen.getByRole('alert')).toHaveTextContent(
       '«nota.txt» não é um inquérito exportado: o ficheiro tem de ser .zip.'
     );
     expect(submit).toBeDisabled();
@@ -79,9 +76,7 @@ describe('ProjectImport', () => {
       sha256: 'def456',
     });
     const onOpen = vi.fn();
-    render(
-      <ProjectImport kind="transcriptions" onImported={vi.fn()} onOpen={onOpen} onError={vi.fn()} />
-    );
+    render(<ProjectImport kind="transcriptions" onImported={vi.fn()} onOpen={onOpen} />);
     fireEvent.change(screen.getByLabelText('Ficheiro da transcrição exportada (.zip)'), {
       target: { files: [file] },
     });

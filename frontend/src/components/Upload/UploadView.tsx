@@ -39,7 +39,7 @@ interface UploadViewProps {
   /** Open the projects page, for several audios of the same case. */
   onOpenProjects?: () => void;
   /** Import an exported transcription (users with unlimited tokens only). */
-  importActions?: Pick<ComponentProps<typeof ProjectImport>, 'onImported' | 'onOpen' | 'onError'>;
+  importActions?: Pick<ComponentProps<typeof ProjectImport>, 'onImported' | 'onOpen'>;
   /** False for the administrator, who browses users' audios but uploads none. */
   canUpload?: boolean;
   /** Tokens left (1 token = 1 transcription); null when unknown. */

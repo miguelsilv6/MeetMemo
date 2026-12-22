@@ -560,7 +560,6 @@ function App() {
                         onImported: fetchRecentJobs,
                         onOpen: (uuid, filename) =>
                           handleLoadJob({ uuid, filename, status_code: 200 }),
-                        onError: setError,
                       }
                     : undefined
                 }
