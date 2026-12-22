@@ -41,6 +41,7 @@ A meeting transcription application that runs entirely offline. It converts spee
 | **Audio Playback & Sync** | Built-in audio player with transcript synchronization - click any segment to jump to that timestamp |
 | **AI Summarization** | LLM-powered summaries with key points, action items, and insights, made in the background on the server (the page shows the queue and progress; it can be closed meanwhile, and a slow model is never cut off by a proxy timeout) |
 | **Real-time Progress** | Live status updates and job management for long-running tasks |
+| **Server Activity** | "Atividade" in the header shows your tasks under way or waiting (step, progress, place in the queue, time left), how many belong to other users (never whose or what), and the use of the processor, memory, graphics card, its memory and the disk; the administrator sees everyone's tasks |
 | **Speaker Management** | Edit speaker names with persistent storage across sessions |
 | **Edit History** | Every save of the transcript (edits, speaker renames, a re-transcription) is recorded with the user, date and time and the lines before and after, in an append-only table that goes only with the audio; "Histórico de edições" shows it and the changes from the automatic transcript, and exports note "Transcrição revista manualmente: N falas alteradas" (also the `{{revisao}}` marker of the Word template) |
 | **Export Options** | Professional PDF and Markdown exports for transcripts and summaries |

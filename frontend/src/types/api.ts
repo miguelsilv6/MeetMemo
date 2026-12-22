@@ -230,6 +230,35 @@ export type SelectedFile = File | { name: string } | null;
 /** The current workflow step shown in the UI. */
 export type WorkflowStep = 'upload' | 'processing' | 'transcript' | 'summary';
 
+/** A task the server is doing or has waiting. */
+export interface ActivityTask {
+  kind: 'transcription' | 'summary' | 'translation';
+  status: 'running' | 'queued';
+  /** The transcription's step under way. */
+  step: string | null;
+  progress: number | null;
+  /** Its place among those waiting (1: next). */
+  position: number | null;
+  job_uuid: string;
+  project_uuid: string | null;
+  file_name: string;
+  eta_seconds: number | null;
+  eta_at: string | null;
+}
+
+/** What the server is doing now; a reading it could not take is null (sizes in bytes). */
+export interface Activity {
+  tasks: ActivityTask[];
+  /** How many more tasks belong to other users. */
+  others: number;
+  machine: {
+    cpu_percent: number | null;
+    memory: { used: number; total: number } | null;
+    gpu: { percent: number | null; memory_used: number | null; memory_total: number } | null;
+    disk: { used: number; total: number } | null;
+  };
+}
+
 /** Detected hardware + resolved ML configuration from the backend /system endpoint. */
 export interface SystemInfo {
   hardware_profile_requested: string;

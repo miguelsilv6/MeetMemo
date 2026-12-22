@@ -219,6 +219,8 @@ export default function ProjectAudioList({
         {audio.status === 'processing' && (
           <ProgressBar
             now={audio.progress}
+            min={0}
+            max={100}
             className="mt-1 project-audio-progress"
             aria-label={t('projects.audios.progress', { progress: audio.progress })}
           />

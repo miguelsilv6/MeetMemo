@@ -20,6 +20,42 @@ Health check and system status.
 }
 ```
 
+## System
+
+### GET /system/activity
+
+The caller's transcriptions, summaries and translations under way or waiting
+(everyone's for the administrator), and how busy the machine is. Tasks of other
+users are only counted, in `others`. A reading the server cannot take is `null`;
+sizes are in bytes.
+
+**Response:**
+```json
+{
+  "tasks": [
+    {
+      "kind": "transcription",
+      "status": "running",
+      "step": "diarizing",
+      "progress": 60,
+      "position": null,
+      "job_uuid": "uuid",
+      "project_uuid": "uuid",
+      "file_name": "call.wav",
+      "eta_seconds": 95,
+      "eta_at": "2026-01-17T12:01:35Z"
+    }
+  ],
+  "others": 2,
+  "machine": {
+    "cpu_percent": 37,
+    "memory": {"used": 8589934592, "total": 34359738368},
+    "gpu": {"percent": 98, "memory_used": 12884901888, "memory_total": 25753026560},
+    "disk": {"used": 107374182400, "total": 536870912000}
+  }
+}
+```
+
 ## Jobs
 
 ### GET /jobs

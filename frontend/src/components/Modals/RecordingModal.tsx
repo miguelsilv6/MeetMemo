@@ -41,7 +41,7 @@ export default function RecordingModal({
           <h3 className="mb-3">{formatTime(recordingTime)}</h3>
           <p className="text-muted mb-4">{t('modals.recording.subtitle')}</p>
           <div className="mb-3">
-            <ProgressBar animated now={100} variant="danger" />
+            <ProgressBar animated now={100} min={0} max={100} variant="danger" />
           </div>
           <p className="text-muted small">{t('modals.recording.hint')}</p>
         </div>

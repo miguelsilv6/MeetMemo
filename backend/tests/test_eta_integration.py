@@ -58,7 +58,8 @@ def test_estimates_against_real_postgres(monkeypatch, tmp_path):
         stub = types.ModuleType(name)
         setattr(stub, cls, type(cls, (), {}))
         monkeypatch.setitem(sys.modules, name, stub)
-    routers = {name: _load(name) for name in ("auth", "jobs", "projects")}
+    routers = {name: _load(name) for name in ("auth", "jobs", "projects", "system")}
+    system = routers["system"]
 
     @asynccontextmanager
     async def lifespan(app):
@@ -204,3 +205,49 @@ def test_estimates_against_real_postgres(monkeypatch, tmp_path):
         queued = run(tasks.with_eta(run(tasks.latest(second, "summary"))))
         assert queued["eta_seconds"] == 90
         assert queued["eta_at"] is not None
+
+        # --- The server's activity: one's own tasks, and how many are of others -------
+        run(UserService(settings).create("bruno", "Bruno", PASSWORD))
+        bruno_uuid = str(run(sql("SELECT uuid FROM users WHERE username = 'bruno'")))
+        run(UserRepository().set_password(bruno_uuid, hash_password(PASSWORD), must_change=False))
+
+        def activity(username, password=PASSWORD, path="/api/v1/auth/login"):
+            login = client.post(path, headers=HEADERS,
+                                json={"username": username, "password": password})
+            assert login.status_code == 200, login.text
+            response = client.get("/api/v1/system/activity")
+            client.cookies.clear()
+            assert response.status_code == 200, response.text
+            return response.json()
+
+        assert client.get("/api/v1/system/activity").status_code == 401
+
+        run(database.update_workflow_state(ahead, "diarizing", 50, PYANNOTE))
+        app.state.project_queue.current_job = ahead
+        seen = activity("ana")
+        assert [(t["kind"], t["status"], t["position"], t["job_uuid"]) for t in seen["tasks"]] == [
+            ("transcription", "running", None, ahead),
+            ("transcription", "queued", 1, behind),
+            ("summary", "queued", 1, second),
+        ]
+        running, waiting, summary = seen["tasks"]
+        assert (running["step"], running["progress"]) == ("diarizing", 60)
+        assert running["file_name"] == f"{ahead}.wav"
+        assert waiting["eta_seconds"] > running["eta_seconds"] > 0
+        assert summary["eta_seconds"] == 90
+        assert "user_uuid" not in running
+        assert seen["others"] == 0
+        assert seen["machine"]["memory"]["total"] > seen["machine"]["memory"]["used"] > 0
+        assert seen["machine"]["disk"]["total"] > 0
+
+        # Another user learns only that there is work ahead, never whose or what.
+        other = activity("bruno")
+        assert (other["tasks"], other["others"]) == ([], 3)
+        admin = activity("admin", ADMIN_PASSWORD)
+        assert (len(admin["tasks"]), admin["others"]) == (3, 0)
+
+        # An audio whose step started but waits for the graphics card is still waiting.
+        monkeypatch.setattr(system, "waiting_position", lambda uuid: 1 if uuid == ahead else None)
+        held = next(t for t in activity("ana")["tasks"] if t["job_uuid"] == ahead)
+        assert (held["status"], held["position"], held["progress"], held["eta_seconds"]) == (
+            "queued", 1, None, None)
