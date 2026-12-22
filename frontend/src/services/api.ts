@@ -8,6 +8,7 @@ import {
   generateTranscriptDocxFilename,
 } from '../utils/fileNaming';
 import type {
+  Activity,
   ApiError,
   CallRecord,
   CuePoint,
@@ -549,6 +550,11 @@ export async function healthCheck(): Promise<unknown> {
 // Detected hardware + resolved ML configuration
 export async function getSystemInfo(): Promise<SystemInfo> {
   return await apiCall<SystemInfo>('/system');
+}
+
+// The tasks under way or waiting, and how busy the machine is
+export async function getActivity(): Promise<Activity> {
+  return await apiCall<Activity>('/system/activity');
 }
 
 // Non-sensitive runtime settings the upload screens need (set in the admin panel).

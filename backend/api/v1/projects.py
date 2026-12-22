@@ -142,7 +142,7 @@ async def get_project(
     current = queue.current_job if queue else None
     order = [job for job in await repo.queue_order() if job != current]
     audios = [audio_status(job, current, order) for job in await repo.jobs(project_uuid)]
-    await _add_estimates(repo, settings, audios, current, order)
+    await add_estimates(repo, settings, audios, current, order)
     calls = await records.summaries([audio["uuid"] for audio in audios])
     targets = await repo.named_numbers(project_uuid, "targets")
     contacts = await repo.named_numbers(project_uuid, "contacts")
@@ -164,7 +164,7 @@ CALL_LIST_FIELDS = ("caller", "callee", "start", "duration_seconds", "target_pro
                     "target_number")
 
 
-async def _add_estimates(
+async def add_estimates(
     repo: ProjectRepository, settings: Settings, audios: list[dict],
     current: Optional[str], order: list[str],
 ) -> None:

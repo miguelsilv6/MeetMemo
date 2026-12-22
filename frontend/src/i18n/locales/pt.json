@@ -21,6 +21,38 @@
     "transcript": "Rever Transcrição",
     "summary": "Obter Resumo"
   },
+  "activity": {
+    "title": "Atividade",
+    "tasks": "Tarefas em curso e em fila",
+    "empty": "Não tens tarefas em curso nem em fila.",
+    "others_one": "Há mais {{count}} tarefa de outros utilizadores no servidor.",
+    "others_other": "Há mais {{count}} tarefas de outros utilizadores no servidor.",
+    "failed": "Não foi possível obter a atividade do servidor: {{reason}}",
+    "running": "A processar",
+    "runningAt": "A processar · {{progress}}%",
+    "queued": "Em fila",
+    "queuedAt": "Em fila (n.º {{position}})",
+    "kinds": {
+      "transcription": "Transcrição",
+      "uploaded": "A preparar",
+      "transcribing": "A transcrever",
+      "transcribed": "A preparar a separação de interlocutores",
+      "diarizing": "A separar interlocutores",
+      "diarized": "A preparar o alinhamento",
+      "aligning": "A alinhar o texto com os interlocutores",
+      "summary": "Resumo com IA",
+      "translation": "Tradução"
+    },
+    "machine": {
+      "title": "Recursos do servidor",
+      "cpu": "Processador (CPU)",
+      "memory": "Memória (RAM)",
+      "gpu": "Placa gráfica (GPU)",
+      "gpuMemory": "Memória da placa gráfica (VRAM)",
+      "disk": "Disco",
+      "size": "{{used}} de {{total}} GB"
+    }
+  },
   "systemInfoBar": {
     "title": "Hardware detetado e modelos ativos",
     "cpu": "CPU",

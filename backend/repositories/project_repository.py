@@ -459,3 +459,20 @@ class ProjectRepository:
                 list(RESUMABLE_STATES),
             )
         return [str(row["uuid"]) for row in rows]
+
+    async def active_jobs(self) -> list[dict]:
+        """
+        Everyone's audios being processed, and the project ones waiting in the
+        queue, oldest first. (A single audio not being processed waits for its
+        page, not for the server.)
+        """
+        async with get_db() as conn:
+            rows = await conn.fetch(
+                f"""SELECT {_JOB_COLUMNS}, j.project_uuid, j.user_uuid
+                    FROM jobs j LEFT JOIN projects p ON p.uuid = j.project_uuid
+                    WHERE j.workflow_state = ANY($1::text[])
+                       OR (j.workflow_state = ANY($2::text[]) AND p.expires_at > NOW())
+                    ORDER BY j.created_at, j.uuid""",
+                list(INTERRUPTED_STATES), list(RESUMABLE_STATES),
+            )
+        return [dict(row) for row in rows]

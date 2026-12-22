@@ -1,6 +1,7 @@
 import { Badge, Button, Container } from '@govtechsg/sgds-react';
 import { FolderOpen, KeyRound, LogOut, Shield, UserRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import ActivityButton from './ActivityButton';
 import ThemeToggle from '../ThemeToggle';
 import type { Me } from '../../types/auth';
 import { availableTokens, dailyRemaining, hasDailyQuota } from '../../utils/tokens';
@@ -36,7 +37,7 @@ export default function Header({
             {t('app.name')}
             <span className="brand-tagline">{t('app.tagline')}</span>
           </div>
-          <div className="d-flex align-items-center gap-3">
+          <div className="d-flex align-items-center gap-2 gap-sm-3">
             {onOpenProjects && (
               <Button
                 variant={projectsActive ? 'primary' : 'outline-primary'}
@@ -50,6 +51,7 @@ export default function Header({
                 <span>{t('projects.nav')}</span>
               </Button>
             )}
+            {me && <ActivityButton />}
             <ThemeToggle />
             {me && !me.is_admin && (
               <div className="header-account d-flex align-items-center gap-2">

@@ -92,6 +92,20 @@ class LlmTaskRepository:
         now = datetime.now(timezone.utc)
         return {**task, **eta_fields(task_eta(task, active, await load_task_durations(), now), now)}
 
+    async def active(self) -> list[dict]:
+        """Everyone's queued and running tasks in order, with their audio and estimate."""
+        async with get_db() as conn:
+            rows = await conn.fetch(
+                f"""SELECT {_COLUMNS}, j.file_name, j.user_uuid, j.project_uuid
+                    FROM llm_tasks t JOIN jobs j ON j.uuid = t.job_uuid
+                    WHERE t.status IN ('queued', 'running') ORDER BY t.id"""
+            )
+        tasks = [_task(row) for row in rows]
+        durations = await load_task_durations() if tasks else {}
+        now = datetime.now(timezone.utc)
+        return [{**task, **eta_fields(task_eta(task, tasks, durations, now), now)}
+                for task in tasks]
+
     async def get(self, task_id: int) -> Optional[dict]:
         async with get_db() as conn:
             row = await conn.fetchrow(f"SELECT {_COLUMNS} FROM llm_tasks t WHERE t.id = $1", task_id)
