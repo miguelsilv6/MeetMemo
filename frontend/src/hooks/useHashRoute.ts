@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 
 export const ADMIN_ROUTE = '#/admin';
 export const PROJECTS_ROUTE = '#/projects';
+/** The list of every transcription outside the projects. */
+export const TRANSCRIPTIONS_ROUTE = '#/transcriptions';
 
 /** Hash of one project's page. */
 export function projectRoute(uuid: string): string {

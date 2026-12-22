@@ -163,9 +163,16 @@ describe('RecentJobsList', () => {
     expect(names()).toHaveLength(5);
 
     unmount();
-    render(<RecentJobsList {...props} />);
+    const recent = render(<RecentJobsList {...props} />);
     expect(screen.getByLabelText('Ordenar:')).toHaveValue('oldest');
     expect(names()[0]).toBe('call-0.wav');
+
+    // The transcriptions page has them all at once.
+    recent.unmount();
+    render(<RecentJobsList {...props} all />);
+    expect(screen.getByRole('heading', { name: 'Transcrições' })).toBeInTheDocument();
+    expect(names()).toHaveLength(7);
+    expect(screen.queryByRole('button', { name: /Mostrar/ })).toBeNull();
     localStorage.clear();
   });
 });

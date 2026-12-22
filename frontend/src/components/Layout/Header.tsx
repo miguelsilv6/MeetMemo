@@ -1,5 +1,5 @@
 import { Badge, Button, Container } from '@govtechsg/sgds-react';
-import { FolderOpen, KeyRound, LogOut, Shield, UserRound } from 'lucide-react';
+import { FileText, FolderOpen, KeyRound, LogOut, Shield, UserRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import ActivityButton from './ActivityButton';
 import ThemeToggle from '../ThemeToggle';
@@ -12,6 +12,9 @@ interface HeaderProps {
   onOpenProjects?: () => void;
   /** Whether the projects pages are showing (marks the button as current). */
   projectsActive?: boolean;
+  /** Open the list of transcriptions; the button is hidden without it. */
+  onOpenTranscriptions?: () => void;
+  transcriptionsActive?: boolean;
   /** The signed-in user or administrator; no account controls without it. */
   me?: Me | null;
   onChangePassword?: () => void;
@@ -22,6 +25,8 @@ export default function Header({
   onStartNewMeeting,
   onOpenProjects,
   projectsActive,
+  onOpenTranscriptions,
+  transcriptionsActive,
   me = null,
   onChangePassword,
   onLogout,
@@ -38,6 +43,19 @@ export default function Header({
             <span className="brand-tagline">{t('app.tagline')}</span>
           </div>
           <div className="d-flex align-items-center gap-2 gap-sm-3">
+            {onOpenTranscriptions && (
+              <Button
+                variant={transcriptionsActive ? 'primary' : 'outline-primary'}
+                size="sm"
+                onClick={onOpenTranscriptions}
+                aria-current={transcriptionsActive ? 'page' : undefined}
+                aria-label={t('recentJobs.all')}
+                className="header-projects-button"
+              >
+                <FileText size={16} className="me-1" />
+                <span>{t('recentJobs.all')}</span>
+              </Button>
+            )}
             {onOpenProjects && (
               <Button
                 variant={projectsActive ? 'primary' : 'outline-primary'}

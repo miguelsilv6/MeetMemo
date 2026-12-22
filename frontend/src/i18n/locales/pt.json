@@ -88,6 +88,7 @@
   },
   "recentJobs": {
     "title": "Transcrições recentes",
+    "all": "Transcrições",
     "loading": "A carregar transcrições recentes...",
     "untitled": "Gravação Sem Título",
     "dateUnknown": "Data desconhecida",

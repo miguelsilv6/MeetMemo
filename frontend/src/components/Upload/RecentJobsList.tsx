@@ -21,6 +21,8 @@ interface RecentJobsListProps {
   handleLoadJob: (job: RecentJob) => void;
   handleDeleteJob: (uuid: string) => Promise<void> | void;
   handleViewSummary: (job: RecentJob) => void;
+  /** The transcriptions page: every one of them, not the latest few. */
+  all?: boolean;
 }
 
 export default function RecentJobsList({
@@ -29,13 +31,14 @@ export default function RecentJobsList({
   handleLoadJob,
   handleDeleteJob,
   handleViewSummary,
+  all = false,
 }: RecentJobsListProps) {
   const { t, i18n } = useTranslation();
   const [pendingDeleteUuid, setPendingDeleteUuid] = useState<string | null>(null);
   const [order, setOrder] = useSortOrder(SORT_STORAGE_KEY, 'newest');
   const [showAll, setShowAll] = useState(false);
   const sorted = sortByDate(recentJobs, order);
-  const shown = showAll ? sorted : sorted.slice(0, RECENT_JOBS_SHOWN);
+  const shown = all || showAll ? sorted : sorted.slice(0, RECENT_JOBS_SHOWN);
 
   const onDeleteClick = (uuid: string, e: MouseEvent) => {
     e.stopPropagation();
@@ -60,7 +63,7 @@ export default function RecentJobsList({
         <Card.Header className="d-flex flex-wrap justify-content-between align-items-center gap-2">
           <h5 className="mb-0">
             <Clock size={20} className="me-2" />
-            {t('recentJobs.title')}
+            {t(all ? 'recentJobs.all' : 'recentJobs.title')}
           </h5>
           {recentJobs.length > 1 && (
             <SortOrderSelect id="recent-jobs-sort" value={order} onChange={setOrder} />
@@ -153,7 +156,7 @@ export default function RecentJobsList({
                   </div>
                 </div>
               ))}
-              {recentJobs.length > RECENT_JOBS_SHOWN && (
+              {!all && recentJobs.length > RECENT_JOBS_SHOWN && (
                 <div className="list-group-item text-center py-2">
                   <Button variant="link" size="sm" onClick={() => setShowAll(!showAll)}>
                     {showAll

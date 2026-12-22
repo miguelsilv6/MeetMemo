@@ -22,6 +22,7 @@ import { isForbiddenRoute, routeAfterSignIn } from './utils/signInRoute';
 import useHashRoute, {
   ADMIN_ROUTE,
   PROJECTS_ROUTE,
+  TRANSCRIPTIONS_ROUTE,
   isProjectsRoute,
   parseJobRoute,
   parseProjectRoute,
@@ -41,6 +42,7 @@ import LoadingView from './components/Common/LoadingView';
 import ErrorAlert from './components/Common/ErrorAlert';
 
 // View Components
+import RecentJobsList from './components/Upload/RecentJobsList';
 import UploadView from './components/Upload/UploadView';
 import ProcessingView from './components/Processing/ProcessingView';
 import TranscriptView from './components/Transcript/TranscriptView';
@@ -98,6 +100,7 @@ function App() {
     if (next !== null) window.location.hash = next;
   };
   const projectsRoute = isProjectsRoute(route);
+  const transcriptionsRoute = route === TRANSCRIPTIONS_ROUTE;
   const openProjectUuid = parseProjectRoute(route);
 
   // Backend health check
@@ -233,6 +236,12 @@ function App() {
       handleUpload
     );
 
+  // The list is loaded with the page; opening it later shows what changed since.
+  useEffect(() => {
+    if (transcriptionsRoute && backendReady && signedIn) fetchRecentJobs();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the list opens
+  }, [transcriptionsRoute]);
+
   // Summary management
   const {
     summary,
@@ -343,6 +352,13 @@ function App() {
 
   const openProjects = () => {
     window.location.hash = PROJECTS_ROUTE;
+  };
+
+  // Open an audio of the transcriptions page, leaving whatever was open before.
+  const leaveTranscriptions = () => {
+    stopPolling();
+    setOpenedFromProject(null);
+    window.location.hash = '';
   };
 
   // Open a processed project audio in the usual transcript view.
@@ -460,6 +476,7 @@ function App() {
   // fits on one line next to its title; an inquiry, so its audio list's columns fit.
   const wideLayout =
     route !== ADMIN_ROUTE &&
+    !transcriptionsRoute &&
     (!!openProjectUuid ||
       (!projectsRoute && (currentStep === 'transcript' || currentStep === 'summary')));
 
@@ -469,11 +486,21 @@ function App() {
         onStartNewMeeting={handleStartNewMeeting}
         onOpenProjects={route === ADMIN_ROUTE ? undefined : openProjects}
         projectsActive={projectsRoute}
+        onOpenTranscriptions={
+          route === ADMIN_ROUTE
+            ? undefined
+            : () => {
+                window.location.hash = TRANSCRIPTIONS_ROUTE;
+              }
+        }
+        transcriptionsActive={transcriptionsRoute}
         me={route === ADMIN_ROUTE ? null : me}
         onChangePassword={() => setShowPasswordModal(true)}
         onLogout={handleLogout}
       />
-      {route !== ADMIN_ROUTE && !projectsRoute && <WorkflowSteps currentStep={currentStep} />}
+      {route !== ADMIN_ROUTE && !projectsRoute && !transcriptionsRoute && (
+        <WorkflowSteps currentStep={currentStep} />
+      )}
 
       <Container className={wideLayout ? 'py-5 app-wide' : 'py-5'}>
         {me?.is_admin && route !== ADMIN_ROUTE && (
@@ -511,6 +538,24 @@ function App() {
               window.location.hash = projectRoute(uuid);
             }}
           />
+        ) : transcriptionsRoute ? (
+          <>
+            <ErrorAlert error={error} onClose={() => setError(null)} />
+            <RecentJobsList
+              all
+              recentJobs={recentJobs}
+              loadingJobs={loadingJobs}
+              handleLoadJob={(job) => {
+                leaveTranscriptions();
+                handleLoadJob(job);
+              }}
+              handleDeleteJob={handleDeleteJob}
+              handleViewSummary={(job) => {
+                leaveTranscriptions();
+                handleViewRecentSummary(job);
+              }}
+            />
+          </>
         ) : openingJob ? (
           <LoadingView message={t('loading.openingTranscript')} />
         ) : (
