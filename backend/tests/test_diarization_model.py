@@ -256,6 +256,29 @@ def test_a_model_that_cannot_load_fails_the_audio_with_the_reason(diarization, m
     assert "Hugging Face" in errors[0]
 
 
+def test_the_video_memory_goes_back_to_the_gpu_after_each_audio(diarization, monkeypatch):
+    released = []
+    monkeypatch.setattr(diarization.torch, "cuda", SimpleNamespace(
+        is_available=lambda: True, empty_cache=lambda: released.append(True)))
+
+    async def update_error(job_uuid, message):
+        pass
+
+    monkeypatch.setattr(diarization, "update_error", update_error)
+    service = _make(diarization, _JobRepo())
+    asyncio.run(service.diarize("job", "call.wav", COMMUNITY))
+    assert released == [True]
+
+    # Also when it fails: that is when the memory may have run out.
+    def fail(self, audio, **options):
+        raise RuntimeError("out of memory")
+
+    monkeypatch.setattr(_FakePipeline, "__call__", fail)
+    with pytest.raises(RuntimeError):
+        asyncio.run(service.diarize("job", "call.wav", COMMUNITY))
+    assert released == [True, True]
+
+
 def test_a_call_transcribed_per_channel_takes_its_speakers_from_the_channels(diarization):
     repo = _JobRepo({"channel_mode": "split", "segments": [
         {"start": 0.0, "end": 2.0, "text": " Estou?", "speaker": "SPEAKER_00"},
