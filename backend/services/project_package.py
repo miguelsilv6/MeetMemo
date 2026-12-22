@@ -31,7 +31,7 @@ from typing import IO, Optional
 import asyncpg
 from config import Settings
 from database import get_db
-from pydantic import BaseModel, FiniteFloat, TypeAdapter, ValidationError
+from pydantic import BaseModel, Field, FiniteFloat, TypeAdapter, ValidationError
 from repositories.call_record_repository import CallRecordRepository
 from repositories.project_package_repository import ProjectPackageRepository
 from repositories.project_repository import INTERRUPTED_STATES, RESUMABLE_STATES, ProjectRepository
@@ -68,6 +68,30 @@ class _Segment(BaseModel):
 class _NamedNumbers(BaseModel):
     name: str
     numbers: list[str]
+
+
+class _LanguageDetection(BaseModel):
+    channels: Optional[list[dict]] = None
+
+
+class _Transcription(BaseModel):
+    """What the application reads of a completed audio's stored transcription."""
+
+    language: Optional[str] = None
+    # Strict: the database turns it into a number, and would fail on every listing.
+    language_probability: Optional[float] = Field(None, strict=True, allow_inf_nan=False)
+    language_detection: Optional[_LanguageDetection] = None
+    duration: Optional[FiniteFloat] = None
+    model_name: Optional[str] = None
+
+
+class _Diarization(BaseModel):
+    model: Optional[str] = None
+
+
+class _CompletedJob(BaseModel):
+    transcription_data: Optional[_Transcription] = None
+    diarization_data: Optional[_Diarization] = None
 
 
 _SEGMENTS = TypeAdapter(list[_Segment])
@@ -160,6 +184,8 @@ async def _export_job(
         if data["job"]["workflow_state"] in (*RESUMABLE_STATES, *INTERRUPTED_STATES):
             raise PackageError(f"{file_name} is still being processed")
         texts = await asyncio.to_thread(_read_texts, settings, job_uuid)
+    if data["job"]["workflow_state"] == "completed" and "transcript.json" not in texts:
+        raise PackageError(f"The original transcript of {file_name} is missing")
     if data["call_record"]:
         stored = await CallRecordRepository().get_content(job_uuid)
         if not stored or hashlib.sha256(stored[1]).hexdigest() != data["call_record"]["sha256"]:
@@ -295,7 +321,11 @@ async def _import_job(  # pylint: disable=too-many-arguments,too-many-positional
         # Measured, not believed: the estimates of everyone's queue use it.
         "audio_seconds": await asyncio.to_thread(wav_seconds, audio_path(settings, job_uuid)),
     }
-    if job["workflow_state"] != "completed":
+    if job["workflow_state"] == "completed":
+        if f"{folder}/transcript.json" not in files:
+            raise PackageError(f"{folder}/transcript.json is missing")
+        _CompletedJob.model_validate(job)
+    else:
         # Never straight into the queue: a retry is paid with a token, and
         # starts over without what an earlier run left.
         # shortcut: a hand-made package can call an audio completed, and that one is

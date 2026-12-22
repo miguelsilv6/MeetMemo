@@ -165,20 +165,27 @@ class DiarizationService:
                     options = {"num_speakers": num_speakers} if num_speakers else {}
 
                     def _load_and_diarize() -> list[tuple[float, float, str]]:
-                        pipeline = self.get_pipeline(model_name)
-                        waveform, sample_rate = torchaudio.load(file_path)
-                        if isinstance(pipeline, NemotronDiarizer):
-                            # No setting for the number of speakers: it decides.
-                            return pipeline.diarize(waveform, sample_rate)
-                        diarization = pipeline(
-                            {"waveform": waveform, "sample_rate": sample_rate}, **options
-                        )
-                        # pyannote 4.x returns a DiarizeOutput; itertracks is on the inner Annotation
-                        return [
-                            (turn.start, turn.end, speaker)
-                            for turn, _, speaker in
-                            diarization.speaker_diarization.itertracks(yield_label=True)
-                        ]
+                        try:
+                            pipeline = self.get_pipeline(model_name)
+                            waveform, sample_rate = torchaudio.load(file_path)
+                            if isinstance(pipeline, NemotronDiarizer):
+                                # No setting for the number of speakers: it decides.
+                                return pipeline.diarize(waveform, sample_rate)
+                            diarization = pipeline(
+                                {"waveform": waveform, "sample_rate": sample_rate}, **options
+                            )
+                            # pyannote 4.x returns a DiarizeOutput; itertracks is on
+                            # the inner Annotation
+                            return [
+                                (turn.start, turn.end, speaker)
+                                for turn, _, speaker in
+                                diarization.speaker_diarization.itertracks(yield_label=True)
+                            ]
+                        finally:
+                            # torch keeps the video memory it used for itself, and
+                            # the transcription (CTranslate2) would run out of it.
+                            if torch.cuda.is_available():
+                                torch.cuda.empty_cache()
                     turns = await loop.run_in_executor(None, _load_and_diarize)
 
                     await self.job_repo.update_step_progress(job_uuid, 90)
