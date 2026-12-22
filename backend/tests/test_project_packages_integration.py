@@ -219,6 +219,7 @@ def test_project_packages_against_real_postgres(monkeypatch, tmp_path):
         audio, job = "audios/0001/audio.wav", "audios/0002/job.json"
         with zipfile.ZipFile(BytesIO(package)) as archive:
             data = json.loads(archive.read(job))
+            completed = json.loads(archive.read("audios/0001/job.json"))
             project = json.loads(archive.read("project.json"))
             wav = archive.read(audio)
         flipped = bytearray(package)
@@ -226,6 +227,10 @@ def test_project_packages_against_real_postgres(monkeypatch, tmp_path):
 
         def with_job(**values):
             return {job: json.dumps({**data, "job": {**data["job"], **values}}).encode()}
+
+        def with_completed(**values):
+            return {"audios/0001/job.json": json.dumps(
+                {**completed, "job": {**completed["job"], **values}}).encode()}
 
         for bad, reason in (
             (_repack(package, {audio: wav[:-1] + b"!"}), f"{audio} does not match its SHA-256"),
@@ -241,6 +246,15 @@ def test_project_packages_against_real_postgres(monkeypatch, tmp_path):
             (_repack(package, with_job(created_at="0044-03-15 BC"), True), "damaged"),
             (_repack(package, {"audios/0001/transcript.json": b'[{"start": "x"}]'}, True),
              "not valid"),
+            (_repack(package, {"audios/0001/transcript.json": None}, True),
+             "audios/0001/transcript.json is missing"),
+            *((_repack(package, with_completed(**values), True), "damaged") for values in (
+                {"transcription_data": {"language_probability": "x"}},
+                {"transcription_data": {"language_probability": True}},
+                {"transcription_data": {"language_detection": {"channels": ["x"]}}},
+                {"transcription_data": [1]},
+                {"diarization_data": "x"},
+            )),
             (_repack(package, {"audios/0001/call_record.xml": b"<other/>"}, True),
              "does not match its SHA-256"),
             (_repack(package, {"project.json": json.dumps(
@@ -262,8 +276,15 @@ def test_project_packages_against_real_postgres(monkeypatch, tmp_path):
         assert run(repo.next_queued_job()) is None
 
         # --- A project with a file missing is not exported as if it were whole ----------
-        Path(settings.upload_dir, f"{done}.wav").unlink()
         sign_in(app, ana)
+        transcript = Path(settings.transcript_dir, f"{done}.json")
+        transcript.unlink()
+        response = client.get(f"/api/v1/projects/{pid}/export")
+        assert response.status_code == 409
+        assert "transcript of chamada.wav is missing" in response.json()["detail"]
+        transcript.write_text(json.dumps(before), encoding="utf-8")
+        assert client.get(f"/api/v1/projects/{pid}/export").status_code == 200
+        Path(settings.upload_dir, f"{done}.wav").unlink()
         response = client.get(f"/api/v1/projects/{pid}/export")
         assert response.status_code == 409
         assert "chamada.wav is missing" in response.json()["detail"]
