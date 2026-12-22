@@ -33,6 +33,21 @@ describe('Header', () => {
     );
   });
 
+  it('opens the list of transcriptions', () => {
+    const onOpenTranscriptions = vi.fn();
+    render(
+      <Header
+        onStartNewMeeting={vi.fn()}
+        onOpenTranscriptions={onOpenTranscriptions}
+        transcriptionsActive
+      />
+    );
+    const button = screen.getByRole('button', { name: 'Transcrições' });
+    fireEvent.click(button);
+    expect(onOpenTranscriptions).toHaveBeenCalled();
+    expect(button).toHaveAttribute('aria-current', 'page');
+  });
+
   it('shows the signed-in user with password change and sign-out', () => {
     const onChangePassword = vi.fn();
     const onLogout = vi.fn();

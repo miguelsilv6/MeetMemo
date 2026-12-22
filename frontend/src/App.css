@@ -1632,12 +1632,15 @@ button.kanban-add-column:hover {
   height: 0.4rem;
 }
 
-@media (max-width: 575.98px) {
+@media (max-width: 991.98px) {
   .header-projects-button span {
     display: none;
   }
+}
 
-  .header-bar {
+@media (max-width: 767.98px) {
+  .header-bar,
+  .header-bar > div {
     flex-wrap: wrap;
   }
 }
@@ -1708,7 +1711,7 @@ button.kanban-add-column:hover {
   border-left: 1px solid var(--mm-border);
 }
 
-@media (max-width: 767.98px) {
+@media (max-width: 1199.98px) {
   .brand-tagline {
     display: none;
   }

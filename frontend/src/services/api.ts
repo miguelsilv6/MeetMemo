@@ -240,7 +240,7 @@ export async function uploadAudio(
 
 // Get all jobs
 export async function getJobs(): Promise<JobsResponse> {
-  return await apiCall<JobsResponse>('/jobs');
+  return await apiCall<JobsResponse>('/jobs?limit=1000');
 }
 
 // Get job status by UUID

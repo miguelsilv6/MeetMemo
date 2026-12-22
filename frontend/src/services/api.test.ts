@@ -36,7 +36,7 @@ describe('apiCall (via getJobStatus / getJobs)', () => {
   it('returns parsed JSON on success', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ jobs: { a: { file_name: 'x.mp3' } } }));
     await expect(api.getJobs()).resolves.toEqual({ jobs: { a: { file_name: 'x.mp3' } } });
-    expect(fetchMock).toHaveBeenCalledWith('/api/v1/jobs', expect.objectContaining({}));
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/jobs?limit=1000', expect.objectContaining({}));
   });
 
   it('categorizes a 404 as NOT_FOUND and surfaces the detail message', async () => {
