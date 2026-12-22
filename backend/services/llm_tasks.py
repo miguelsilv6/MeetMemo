@@ -20,7 +20,8 @@ import hashlib
 import json
 import logging
 import os
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import AbstractAsyncContextManager, asynccontextmanager, nullcontext
 from typing import Optional
 
 import aiofiles
@@ -31,6 +32,7 @@ from repositories.call_record_repository import summary_context
 from utils.file_utils import get_transcript_path
 from utils.formatters import format_transcript_for_llm
 
+from services.gpu_turn import gpu_turn
 from services.nllb_translator import BLOCK_SIZE as NLLB_BLOCK_SIZE
 from services.nllb_translator import (
     NllbSegmentTranslator,
@@ -39,6 +41,7 @@ from services.nllb_translator import (
     get_nllb_engine,
     nllb_code,
 )
+from services.runtime_settings_service import RuntimeSettingsService
 
 logger = logging.getLogger(__name__)
 
@@ -350,6 +353,23 @@ class LlmTaskRunner:
             await self.tasks.fail(task_id, code, detail)
 
 
+@asynccontextmanager
+async def llm_turn(settings) -> AsyncIterator[None]:
+    """
+    The graphics card's turn for a summary or translation made on this machine,
+    so its model does not fill the card's memory while an audio is processed.
+    No turn when it runs elsewhere, or on the processor (no time limit: it may
+    take hours, and the audios would wait for it).
+    """
+    runtime = await RuntimeSettingsService(settings).get()
+    local = runtime.llm_mode == "local" or runtime.translation_engine == "nllb"
+    if settings.device == "cpu" or not local or not runtime.llm_timeout:
+        yield
+        return
+    async with gpu_turn("llm"):
+        yield
+
+
 class LlmTaskQueue:
     """Runs queued summary/translation tasks one at a time in a background task."""
 
@@ -358,7 +378,10 @@ class LlmTaskQueue:
         tasks,
         run_task: Callable[[dict], Awaitable[None]],
         idle_seconds: float = IDLE_POLL_SECONDS,
+        turn: Callable[[], AbstractAsyncContextManager] = nullcontext,
     ):
+        """``turn``: held while a task runs, and waited for before one is claimed."""
+        self.turn = turn
         self.tasks = tasks
         self.run_task = run_task
         self.idle_seconds = idle_seconds
@@ -372,12 +395,13 @@ class LlmTaskQueue:
 
     async def run_next(self) -> bool:
         """Run the next queued task, if any. Returns whether one ran."""
-        task = await self.tasks.claim_next()
-        if task is None:
-            return False
-        logger.info("LLM task %s: %s for %s", task["id"], task["kind"], task["job_uuid"])
-        await self.run_task(task)
-        return True
+        async with self.turn():
+            task = await self.tasks.claim_next()
+            if task is None:
+                return False
+            logger.info("LLM task %s: %s for %s", task["id"], task["kind"], task["job_uuid"])
+            await self.run_task(task)
+            return True
 
     async def _worker(self) -> None:
         try:
