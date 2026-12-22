@@ -1922,6 +1922,18 @@ button.kanban-add-column:hover {
   cursor: help;
 }
 
+/* A misspelt word, marked as browsers and word processors do. */
+.misspelt-word {
+  text-decoration: underline wavy var(--mm-danger, #dc3545);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* Below the dots of a word the model was also unsure of. */
+.low-confidence-word .misspelt-word {
+  text-underline-offset: 6px;
+}
+
 /* A word a click moves the audio to. */
 .segment-word {
   cursor: pointer;
