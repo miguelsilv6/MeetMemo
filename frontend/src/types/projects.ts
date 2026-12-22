@@ -102,10 +102,11 @@ export interface ProjectSummariesState {
 }
 
 /** A project just imported from a package. */
+/** An imported project, or transcription (which has no audio_count). */
 export interface ImportedProject {
   uuid: string;
   name: string;
-  audio_count: number;
+  audio_count?: number;
   /** Of the whole package, to compare with the one in the exported file's name. */
   sha256: string;
 }

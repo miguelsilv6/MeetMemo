@@ -6,6 +6,7 @@ import * as api from '../../services/api';
 import type { JobProcessingInfo } from '../../types/admin';
 
 vi.mock('../../services/api', () => ({
+  API_BASE_URL: '/api/v1',
   getJobProcessing: vi.fn(),
   extendAudioExpiry: vi.fn(),
   getJobStatus: vi.fn().mockResolvedValue({ expires_at: null }),
@@ -195,6 +196,17 @@ describe('MeetingInfoSidebar processing information', () => {
 
     expect(await screen.findByText('Como este áudio foi processado')).toBeInTheDocument();
     expect(await screen.findByText('large-v3')).toBeInTheDocument();
+  });
+
+  it('offers the whole transcription as a file to privileged users only', () => {
+    const { unmount } = sidebar(true);
+    expect(screen.getByRole('link', { name: 'Exportar transcrição (.zip)' })).toHaveAttribute(
+      'href',
+      '/api/v1/jobs/job1/export'
+    );
+    unmount();
+    sidebar(false);
+    expect(screen.queryByRole('link', { name: 'Exportar transcrição (.zip)' })).toBeNull();
   });
 
   it('is not offered to anyone else', () => {

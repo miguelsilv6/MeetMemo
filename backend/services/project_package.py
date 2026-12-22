@@ -13,6 +13,9 @@ import) is what to compare for that.
     audios/0001/job.json       the audio's data, cue points, edit history
     audios/0001/audio.wav      and transcript.json, transcript_edited.json,
                                summary.txt, call_record.xml, translations/*.json
+
+One audio alone travels the same way: its manifest and a single audio folder,
+without project.json.
 """
 import asyncio
 import hashlib
@@ -43,9 +46,11 @@ from services.job_files import audio_path, remove_job_files, transcript_lock, tr
 logger = logging.getLogger(__name__)
 
 FORMAT = "meetmemo-project"
+TRANSCRIPTION_FORMAT = "meetmemo-transcription"
 VERSION = 1
 MANIFEST = "manifest.json"
 PROJECT = "project.json"
+TRANSCRIPTION_FOLDER = "audio"
 # The most a file read into memory (JSON, summary) may take, unpacked.
 MAX_DOCUMENT_BYTES = 100 * 1024 * 1024
 _CHUNK = 1024 * 1024
@@ -147,9 +152,9 @@ class _Writer:
                 target.write(chunk)
         self.files[name] = digest.hexdigest()
 
-    def add_manifest(self) -> None:
+    def add_manifest(self, package_format: str) -> None:
         self.archive.writestr(MANIFEST, json.dumps({
-            "format": FORMAT,
+            "format": package_format,
             "version": VERSION,
             "exported_at": datetime.now(timezone.utc).isoformat(),
             "files": self.files,
@@ -173,8 +178,9 @@ def _read_texts(settings: Settings, job_uuid: str) -> dict[str, bytes]:
     return texts
 
 
-async def _export_job(
-    settings: Settings, writer: _Writer, folder: str, job_uuid: str, file_name: str
+async def _export_job(  # pylint: disable=too-many-arguments
+    settings: Settings, writer: _Writer, folder: str, job_uuid: str, file_name: str,
+    *, alone: bool = False,
 ) -> None:
     # No transcript is saved between reading its history and its files.
     async with transcript_lock:
@@ -183,6 +189,10 @@ async def _export_job(
             raise PackageError(f"{file_name} was deleted during the export")
         if data["job"]["workflow_state"] in (*RESUMABLE_STATES, *INTERRUPTED_STATES):
             raise PackageError(f"{file_name} is still being processed")
+        if alone:
+            data["control"] = None  # it stays behind, with the project
+            if data["job"]["workflow_state"] != "completed":
+                raise PackageError(f"{file_name} is not transcribed")
         texts = await asyncio.to_thread(_read_texts, settings, job_uuid)
     if data["job"]["workflow_state"] == "completed" and "transcript.json" not in texts:
         raise PackageError(f"The original transcript of {file_name} is missing")
@@ -202,6 +212,13 @@ async def _export_job(
         await asyncio.to_thread(write)
     except FileNotFoundError as e:
         raise PackageError(f"The audio file of {file_name} is missing") from e
+
+
+def _digest(output: IO[bytes]) -> str:
+    output.seek(0)
+    sha256 = hashlib.file_digest(output, "sha256").hexdigest()
+    output.seek(0)
+    return sha256
 
 
 async def export_project(settings: Settings, project_uuid: str) -> tuple[IO[bytes], str]:
@@ -232,15 +249,26 @@ async def export_project(settings: Settings, project_uuid: str) -> tuple[IO[byte
                 "controls": await rows.controls(project_uuid),
                 "audios": folders,
             })
-            writer.add_manifest()
+            writer.add_manifest(FORMAT)
+        return output, await asyncio.to_thread(_digest, output)
+    except BaseException:
+        output.close()
+        raise
 
-        def digest() -> str:
-            output.seek(0)
-            sha256 = hashlib.file_digest(output, "sha256").hexdigest()
-            output.seek(0)
-            return sha256
 
-        return output, await asyncio.to_thread(digest)
+async def export_transcription(
+    settings: Settings, job_uuid: str, file_name: str
+) -> tuple[IO[bytes], str]:
+    """One transcribed audio's package, like export_project's."""
+    output = tempfile.TemporaryFile()  # pylint: disable=consider-using-with
+    try:
+        writer = _Writer(output)
+        with writer.archive:
+            await _export_job(
+                settings, writer, TRANSCRIPTION_FOLDER, job_uuid, file_name, alone=True
+            )
+            writer.add_manifest(TRANSCRIPTION_FORMAT)
+        return output, await asyncio.to_thread(_digest, output)
     except BaseException:
         output.close()
         raise
@@ -257,14 +285,15 @@ def _read(archive: zipfile.ZipFile, name: str, limit: int = MAX_DOCUMENT_BYTES) 
     return archive.read(name)
 
 
-def _verify(settings: Settings, archive: zipfile.ZipFile) -> set[str]:
+def _verify(settings: Settings, archive: zipfile.ZipFile, package_format: str) -> set[str]:
     """Check the package against its manifest; the names of its (other) files."""
+    kind = package_format.removeprefix("meetmemo-")
     names = archive.namelist()
     if MANIFEST not in names:
-        raise PackageError("It is not a MeetMemo project (no manifest)")
+        raise PackageError(f"It is not a MeetMemo {kind} (no manifest)")
     manifest = json.loads(_read(archive, MANIFEST))
-    if manifest["format"] != FORMAT or manifest["version"] != VERSION:
-        raise PackageError("It is not a MeetMemo project, or was made by another version")
+    if manifest["format"] != package_format or manifest["version"] != VERSION:
+        raise PackageError(f"It is not a MeetMemo {kind}, or was made by another version")
     files = manifest["files"]
     differences = set(names) ^ {*files, MANIFEST}
     if differences or len(names) != len(set(names)):
@@ -345,6 +374,57 @@ async def _import_job(  # pylint: disable=too-many-arguments,too-many-positional
         })
 
 
+# What a package that is not what it should be raises while it is read.
+_DAMAGED = (
+    # Not a ZIP, or one that cannot be unpacked (RuntimeError: encrypted).
+    zipfile.BadZipFile, zlib.error, EOFError, RuntimeError,
+    # Valid JSON, but not what a package has.
+    KeyError, TypeError, AttributeError, ValueError, OverflowError, ValidationError,
+    asyncpg.DataError, asyncpg.IntegrityConstraintViolationError,
+)
+
+
+async def import_transcription(
+    settings: Settings, package: IO[bytes], user_uuid: str, retention_hours: int
+) -> dict:
+    """
+    Store the package of one transcribed audio as a new audio of the user,
+    outside any project, deleted ``retention_hours`` from now.
+
+    Returns:
+        {"uuid", "name", "sha256" (of the package)}.
+
+    Raises:
+        PackageError: If the package is damaged or not valid; nothing is kept.
+    """
+    job_uuid = str(uuid_lib.uuid4())
+    try:
+        digest = (await asyncio.to_thread(hashlib.file_digest, package, "sha256")).hexdigest()
+        with zipfile.ZipFile(package) as archive:
+            files = await asyncio.to_thread(_verify, settings, archive, TRANSCRIPTION_FORMAT)
+            job = json.loads(_read(archive, f"{TRANSCRIPTION_FOLDER}/job.json"))["job"]
+            if job["workflow_state"] != "completed":
+                raise PackageError("Its audio is not transcribed")
+            owner = {
+                "project_uuid": None, "user_uuid": user_uuid,
+                # The audio keeps its date, so its age cannot say when to delete it.
+                "expires_at": (
+                    datetime.now(timezone.utc) + timedelta(hours=retention_hours)
+                ).isoformat(),
+            }
+            async with get_db() as conn, conn.transaction():
+                await _import_job(
+                    settings, conn, archive, files, TRANSCRIPTION_FOLDER, job_uuid, owner, {}
+                )
+    except BaseException as e:
+        await remove_job_files(settings, job_uuid)
+        if isinstance(e, _DAMAGED):
+            logger.warning("Transcription package refused: %s: %s", type(e).__name__, e)
+            raise PackageError("The file is damaged or is not a MeetMemo transcription") from e
+        raise
+    return {"uuid": job_uuid, "name": job["file_name"], "sha256": digest}
+
+
 async def import_project(
     settings: Settings, package: IO[bytes], user_uuid: str, retention_days: int
 ) -> dict:
@@ -364,7 +444,7 @@ async def import_project(
     try:
         digest = (await asyncio.to_thread(hashlib.file_digest, package, "sha256")).hexdigest()
         with zipfile.ZipFile(package) as archive:
-            files = await asyncio.to_thread(_verify, settings, archive)
+            files = await asyncio.to_thread(_verify, settings, archive, FORMAT)
             data = json.loads(_read(archive, PROJECT))
             project = data["project"]
             for kind in ("targets", "contacts"):
@@ -383,7 +463,7 @@ async def import_project(
                         **control, "uuid": controls[control["name"]],
                         "project_uuid": project_uuid,
                     })
-                owner = {"project_uuid": project_uuid, "user_uuid": user_uuid}
+                owner = {"project_uuid": project_uuid, "user_uuid": user_uuid, "expires_at": None}
                 for folder in data["audios"]:
                     job_uuids.append(str(uuid_lib.uuid4()))
                     await _import_job(
@@ -392,13 +472,7 @@ async def import_project(
     except BaseException as e:
         for job_uuid in job_uuids:
             await remove_job_files(settings, job_uuid)
-        if isinstance(e, (
-            # Not a ZIP, or one that cannot be unpacked (RuntimeError: encrypted).
-            zipfile.BadZipFile, zlib.error, EOFError, RuntimeError,
-            # Valid JSON, but not what a package has.
-            KeyError, TypeError, AttributeError, ValueError, OverflowError, ValidationError,
-            asyncpg.DataError, asyncpg.IntegrityConstraintViolationError,
-        )):
+        if isinstance(e, _DAMAGED):
             logger.warning("Project package refused: %s: %s", type(e).__name__, e)
             raise PackageError("The file is damaged or is not a MeetMemo project") from e
         raise

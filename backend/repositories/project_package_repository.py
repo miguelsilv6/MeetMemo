@@ -24,7 +24,7 @@ _COLUMNS = {
 _IMPORT_COLUMNS = {
     "projects": "uuid, user_uuid, expires_at",
     "project_controls": "uuid, project_uuid",
-    "jobs": "uuid, user_uuid, project_uuid, control_uuid",
+    "jobs": "uuid, user_uuid, project_uuid, control_uuid, expires_at",
     "cue_points": "job_uuid",
     "transcript_edits": "job_uuid",
     "call_records": "job_uuid, content",

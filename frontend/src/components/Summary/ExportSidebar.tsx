@@ -9,12 +9,14 @@ interface ExportSidebarProps {
   jobId: string | null;
   selectedFile: SelectedFile;
   handleStartNewMeeting: () => void;
+  privileged?: boolean;
 }
 
 export default function ExportSidebar({
   jobId,
   selectedFile,
   handleStartNewMeeting,
+  privileged,
 }: ExportSidebarProps) {
   const { t } = useTranslation();
 
@@ -35,7 +37,7 @@ export default function ExportSidebar({
         </Button>
 
         <h6 className="mb-2 small text-muted">{t('summary.transcriptOnly')}</h6>
-        <TranscriptExport jobId={jobId} fileName={selectedFile?.name} />
+        <TranscriptExport jobId={jobId} fileName={selectedFile?.name} privileged={privileged} />
 
         <h6 className="mt-2 mb-2 small text-muted">{t('summary.onlyLines')}</h6>
         <Button

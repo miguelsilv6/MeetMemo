@@ -321,6 +321,10 @@ name of the exported file ends with the SHA-256 of the package, which the import
 shows again; keep it apart from the file to rule out deliberate changes (see
 [docs/API.md](docs/API.md)). The package is not encrypted.
 
+Users with unlimited tokens can do the same with one transcription: **Exportar
+transcrição (.zip)** on its page or its summary's, and **Importar transcrição**
+where audios are uploaded. The administrator can only export.
+
 Translations into Portuguese are made by the engine selected in the admin panel
 (**Language & retention** → **Translation**):
 
