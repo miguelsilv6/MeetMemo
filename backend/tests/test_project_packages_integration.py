@@ -116,6 +116,9 @@ def test_project_packages_against_real_postgres(monkeypatch, tmp_path):
         targets = [{"name": "Rui", "numbers": ["912345678"]}]
         run(repo.set_named_numbers(pid, "targets", targets))
         run(repo.add_control(control, pid, "Alvo A"))
+        first = str(uuid_lib.uuid4())
+        run(repo.add_control(first, pid, "Alvo B"))
+        assert run(repo.order_controls(pid, [uuid_lib.UUID(u) for u in (first, control)]))
         run(repo.add_job(done, pid, "chamada.wav", "a" * 64, "pt", 2, control))
         run(repo.add_job(failed, pid, "falhou.wav", "b" * 64, None))
         for uuid in (done, failed):
@@ -178,7 +181,8 @@ def test_project_packages_against_real_postgres(monkeypatch, tmp_path):
             return [
                 sql("SELECT name, reference, description, created_at, targets, contacts"
                     " FROM projects WHERE uuid = $1", project),
-                sql("SELECT name, created_at FROM project_controls WHERE project_uuid = $1",
+                sql("SELECT name, created_at, position FROM project_controls"
+                    " WHERE project_uuid = $1 ORDER BY position",
                     project),
                 sql("""SELECT j.file_name, j.file_hash, j.workflow_state, j.error_message,
                               j.transcription_data, j.language, j.num_speakers, j.notes,

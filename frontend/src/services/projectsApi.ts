@@ -159,6 +159,15 @@ export function projectSummariesDocxUrl(uuid: string): string {
   return `${API_BASE_URL}/projects/${uuid}/summaries/docx`;
 }
 
+/** Put the project's controls in this order (all of them). */
+export async function orderProjectControls(uuid: string, controlUuids: string[]): Promise<void> {
+  await apiCall<void>(`/projects/${uuid}/controls/order`, {
+    method: 'PUT',
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ control_uuids: controlUuids }),
+  });
+}
+
 /** Where the whole project can be downloaded as one verifiable file. */
 export function projectExportUrl(uuid: string): string {
   return `${API_BASE_URL}/projects/${uuid}/export`;

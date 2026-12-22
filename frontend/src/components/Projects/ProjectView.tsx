@@ -28,6 +28,7 @@ import {
   deleteProject,
   deleteProjectAudio,
   getProject,
+  orderProjectControls,
   projectExportUrl,
   retryProjectAudio,
   setProjectAudioControl,
@@ -187,6 +188,15 @@ export default function ProjectView({
     } catch (err) {
       setError((err as Error).message);
     }
+  };
+
+  const reorderControls = async (controlUuids: string[]) => {
+    try {
+      await orderProjectControls(projectUuid, controlUuids);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+    await load();
   };
 
   const confirmDelete = async () => {
@@ -466,6 +476,7 @@ export default function ProjectView({
               controls={project.controls}
               onMove={moveAudio}
               onEditControl={setControlDialog}
+              onReorderControls={reorderControls}
             />
           </Card.Body>
         </Card>

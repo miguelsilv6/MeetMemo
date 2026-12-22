@@ -1367,6 +1367,16 @@ button.kanban-add-column:hover {
   outline-offset: -2px;
 }
 
+.project-control-toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+.project-audio-group[draggable='true'],
 .project-audio-item[draggable='true'] {
   cursor: grab;
 }

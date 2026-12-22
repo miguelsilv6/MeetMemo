@@ -290,6 +290,11 @@ Queue a summary of every transcribed audio without one (202,
 A Word document with each audio's product number, from, to, date and time and
 summary, in the order of the calls, without transcripts.
 
+### PUT /projects/{project_uuid}/controls/order
+
+Put the project's controls in the order given: `{"control_uuids": ["...", "..."]}`
+with every control of the project once (204), or 409 if they are not exactly those.
+
 ### GET /projects/{project_uuid}/export
 
 The whole project as a ZIP file: audios (as stored, WAV), transcripts (original

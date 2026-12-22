@@ -230,11 +230,12 @@ class ProjectRepository:
     # ------------------------------------------------------------------
 
     async def controls(self, project_uuid) -> list[dict]:
-        """The project's controls, in creation order."""
+        """The project's controls, as the user ordered them, then in creation order."""
         async with get_db() as conn:
             rows = await conn.fetch(
                 """SELECT uuid, name, created_at FROM project_controls
-                   WHERE project_uuid = $1 ORDER BY created_at, uuid""",
+                   WHERE project_uuid = $1
+                   ORDER BY position NULLS LAST, created_at, uuid""",
                 project_uuid,
             )
         return [{**dict(row), "uuid": str(row["uuid"])} for row in rows]
@@ -275,6 +276,24 @@ class ProjectRepository:
                 project_uuid, control_uuid, name,
             )
         return {**dict(row), "uuid": str(row["uuid"])} if row else None
+
+    async def order_controls(self, project_uuid, control_uuids: list) -> bool:
+        """Put the project's controls in this order; False unless they are exactly its controls."""
+        async with get_db() as conn:
+            async with conn.transaction():
+                rows = await conn.fetch(
+                    "SELECT uuid FROM project_controls WHERE project_uuid = $1 FOR UPDATE",
+                    project_uuid,
+                )
+                if sorted(row["uuid"] for row in rows) != sorted(control_uuids):
+                    return False
+                await conn.execute(
+                    """UPDATE project_controls c SET position = o.place
+                       FROM unnest($1::uuid[]) WITH ORDINALITY AS o(uuid, place)
+                       WHERE c.uuid = o.uuid""",
+                    control_uuids,
+                )
+        return True
 
     async def delete_control(self, project_uuid, control_uuid) -> bool:
         """Delete a control; its audios stay in the project, without a control."""

@@ -2,6 +2,10 @@ import { useState } from 'react';
 import type { DragEvent } from 'react';
 import { Badge, Button, Form, ProgressBar } from '@govtechsg/sgds-react';
 import {
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+  ChevronRight,
   Crosshair,
   FileText,
   GripVertical,
@@ -16,6 +20,7 @@ import DetectedLanguage from '../Common/DetectedLanguage';
 import { formatDateTime } from '../../utils/projectDates';
 import { AUDIO_SORTS, matchesSearch, sortAudios, useAudioSort } from '../../utils/audioSort';
 import type { AudioSort } from '../../utils/audioSort';
+import { useClosedControls } from '../../utils/closedControls';
 import EtaText from '../Common/EtaText';
 import { formatCallDuration, nationalNumber } from '../../utils/callRecord';
 
@@ -32,6 +37,8 @@ interface ProjectAudioListProps {
   controls?: ProjectControl[];
   onMove?: (audio: ProjectAudio, controlUuid: string | null) => void;
   onEditControl?: (control: ProjectControl) => void;
+  /** Called with every control, in the order the user moved them to. */
+  onReorderControls?: (controlUuids: string[]) => void;
 }
 
 interface AudioGroup {
@@ -42,6 +49,7 @@ interface AudioGroup {
 }
 
 const DRAG_TYPE = 'application/x-meetmemo-audio';
+const CONTROL_DRAG_TYPE = 'application/x-meetmemo-control';
 
 /** The day the call was intercepted, from its record ("17-11-2026 20:31:50"); null without one. */
 function interceptionDay(audio: ProjectAudio): string | null {
@@ -80,6 +88,7 @@ export default function ProjectAudioList({
   controls = [],
   onMove,
   onEditControl,
+  onReorderControls,
 }: ProjectAudioListProps) {
   const { t, i18n } = useTranslation();
   // Import order (the queue's) unless the user chose otherwise.
@@ -87,6 +96,7 @@ export default function ProjectAudioList({
   const [search, setSearch] = useState('');
   // The section an audio is being dragged over, highlighted as the drop target.
   const [dropTarget, setDropTarget] = useState<string | null>(null);
+  const [closed, toggleClosed] = useClosedControls();
   const [stateFilter, setStateFilter] = useState<AudioState | 'all'>('all');
 
   if (audios.length === 0) {
@@ -272,11 +282,28 @@ export default function ProjectAudioList({
       ]
     : [{ key: 'all', control: null, title: null, audios: sorted }];
 
+  const canReorder = !!onReorderControls && controls.length > 1;
+  const isClosed = (group: AudioGroup) => !!group.control && closed.includes(group.key);
+
+  /** Moves a control to a place in the list; the others make room for it. */
+  const moveControl = (uuid: string, place: number) => {
+    const order = controls.map((c) => c.uuid);
+    const from = order.indexOf(uuid);
+    if (from === -1 || from === place) return;
+    order.splice(from, 1);
+    order.splice(place, 0, uuid);
+    onReorderControls?.(order);
+  };
+
   const dropProps = (group: AudioGroup) =>
-    draggable
+    draggable || onReorderControls
       ? {
           onDragOver: (e: DragEvent) => {
-            if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
+            if (
+              !e.dataTransfer.types.includes(DRAG_TYPE) &&
+              !e.dataTransfer.types.includes(CONTROL_DRAG_TYPE)
+            )
+              return;
             e.preventDefault();
             e.dataTransfer.dropEffect = 'move';
             setDropTarget(group.key);
@@ -287,6 +314,15 @@ export default function ProjectAudioList({
           onDrop: (e: DragEvent) => {
             e.preventDefault();
             setDropTarget(null);
+            const moved = e.dataTransfer.getData(CONTROL_DRAG_TYPE);
+            if (moved) {
+              // It takes the place of the control it is dropped on; on "no control", the last.
+              moveControl(
+                moved,
+                group.control ? controls.indexOf(group.control) : controls.length - 1
+              );
+              return;
+            }
             const audio = audios.find((a) => a.uuid === e.dataTransfer.getData(DRAG_TYPE));
             const target = group.control?.uuid ?? null;
             if (audio && (audio.control_uuid ?? null) !== target) onMove?.(audio, target);
@@ -377,7 +413,7 @@ export default function ProjectAudioList({
           <div className="project-audio-actions" />
         </li>
       </ul>
-      {groups.map((group) => (
+      {groups.map((group, place) => (
         <section
           key={group.key}
           data-testid="audio-group"
@@ -387,9 +423,38 @@ export default function ProjectAudioList({
           {...dropProps(group)}
         >
           {group.title && (
-            <div className="project-audio-group d-flex align-items-center gap-2 px-3 pt-3 pb-1">
+            <div
+              className="project-audio-group d-flex align-items-center gap-2 px-3 pt-3 pb-1"
+              draggable={!!group.control && canReorder}
+              onDragStart={(e: DragEvent) => {
+                e.dataTransfer.setData(CONTROL_DRAG_TYPE, group.key);
+                e.dataTransfer.effectAllowed = 'move';
+              }}
+            >
+              {group.control && canReorder && (
+                <span title={t('projects.controls.drag')}>
+                  <GripVertical size={14} className="text-muted" aria-hidden="true" />
+                </span>
+              )}
               <h6 className="mb-0">
-                {group.title}{' '}
+                {group.control ? (
+                  <button
+                    type="button"
+                    className="project-control-toggle"
+                    aria-expanded={!isClosed(group)}
+                    title={t('projects.controls.toggle')}
+                    onClick={() => toggleClosed(group.key)}
+                  >
+                    {isClosed(group) ? (
+                      <ChevronRight size={16} className="me-1" aria-hidden />
+                    ) : (
+                      <ChevronDown size={16} className="me-1" aria-hidden />
+                    )}
+                    {group.title}
+                  </button>
+                ) : (
+                  group.title
+                )}{' '}
                 <small className="text-muted fw-normal">({group.audios.length})</small>
               </h6>
               {group.control && onEditControl && (
@@ -404,25 +469,46 @@ export default function ProjectAudioList({
                   {t('common.edit')}
                 </Button>
               )}
+              {group.control &&
+                canReorder &&
+                ([-1, 1] as const).map((step) => (
+                  <Button
+                    key={step}
+                    variant="link"
+                    size="sm"
+                    className="p-0"
+                    disabled={!controls[place + step]}
+                    onClick={() => moveControl(group.key, place + step)}
+                    aria-label={t(`projects.controls.${step < 0 ? 'moveUp' : 'moveDown'}`, {
+                      name: group.title,
+                    })}
+                  >
+                    {step < 0 ? <ArrowUp size={14} /> : <ArrowDown size={14} />}
+                  </Button>
+                ))}
             </div>
           )}
-          {group.audios.length === 0 && (
-            <p className="small text-muted px-3 py-2 mb-0">
-              {!filtering ? t('projects.controls.dropHere') : t('projects.audios.filter.none')}
-            </p>
+          {!isClosed(group) && (
+            <>
+              {group.audios.length === 0 && (
+                <p className="small text-muted px-3 py-2 mb-0">
+                  {!filtering ? t('projects.controls.dropHere') : t('projects.audios.filter.none')}
+                </p>
+              )}
+              {byDay
+                ? days(group.audios).map(({ day, audios: dayAudios }) => (
+                    <div key={day ?? 'none'}>
+                      <div className="project-audio-day small text-muted px-3 pt-2 pb-1">
+                        {day
+                          ? t('projects.controls.interceptedOn', { date: day })
+                          : t('projects.controls.noDate')}
+                      </div>
+                      {list(`${group.key}-${day ?? 'none'}`, dayAudios)}
+                    </div>
+                  ))
+                : list(group.key, group.audios)}
+            </>
           )}
-          {byDay
-            ? days(group.audios).map(({ day, audios: dayAudios }) => (
-                <div key={day ?? 'none'}>
-                  <div className="project-audio-day small text-muted px-3 pt-2 pb-1">
-                    {day
-                      ? t('projects.controls.interceptedOn', { date: day })
-                      : t('projects.controls.noDate')}
-                  </div>
-                  {list(`${group.key}-${day ?? 'none'}`, dayAudios)}
-                </div>
-              ))
-            : list(group.key, group.audios)}
         </section>
       ))}
     </>

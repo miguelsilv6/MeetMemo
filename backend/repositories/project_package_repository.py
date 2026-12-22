@@ -11,7 +11,7 @@ from database import get_db
 
 _COLUMNS = {
     "projects": "name, reference, description, created_at, targets, contacts",
-    "project_controls": "name, created_at",
+    "project_controls": "name, created_at, position",
     "jobs": """file_name, original_file_name, file_hash, workflow_state, status_code,
                current_step_progress, processing_stage, error_message, transcription_data,
                diarization_data, model_name, language, num_speakers, audio_seconds, notes,
@@ -50,9 +50,10 @@ class ProjectPackageRepository:
         return rows[0] if rows else None
 
     async def controls(self, project_uuid: str) -> list[dict]:
-        """The project's controls, in creation order."""
+        """The project's controls, in the order the project shows them."""
         return await self._rows(
-            "project_controls", "project_uuid", "created_at, uuid", project_uuid
+            "project_controls", "project_uuid", "position NULLS LAST, created_at, uuid",
+            project_uuid,
         )
 
     async def job(self, job_uuid: str) -> Optional[dict]:
