@@ -191,23 +191,23 @@ def test_call_records_against_real_postgres(monkeypatch, tmp_path):
                               headers=ana).json()["audios"]
         assert listed["call"] == {"caller": "351912052349", "callee": "+351915592482",
                                   "start": "17-11-2026 20:31:50", "duration_seconds": 58,
-                                  "target_product_number": "2414", "target_number": "911111",
+                                  "target_product_number": "2414", "target": "111222333",
                                   "target_name": None,
                                   "caller_name": None, "callee_name": None}
 
-        # --- The project's targets name its target numbers ------------------------------
+        # --- The project's targets name its calls' targets ------------------------------
         targets_url = f"/api/v1/projects/{project['uuid']}/targets"
         assert client.put(targets_url, headers=ana, json={"targets": [
-            {"name": "Arlindo", "numbers": ["912000000", " 911111 "]},
+            {"name": "Arlindo", "numbers": ["912000000", " 111222333 "]},
             {"name": "Bruno", "numbers": ["351913000000"]},
-        ]}).json() == [{"name": "Arlindo", "numbers": ["912000000", "911111"]},
+        ]}).json() == [{"name": "Arlindo", "numbers": ["912000000", "111222333"]},
                        {"name": "Bruno", "numbers": ["351913000000"]}]
         detail = client.get(f"/api/v1/projects/{project['uuid']}", headers=ana).json()
         assert [t["name"] for t in detail["targets"]] == ["Arlindo", "Bruno"]
         assert detail["audios"][0]["call"]["target_name"] == "Arlindo"
         summary = client.get(f"/api/v1/jobs/{in_project}/call-record",
                              headers=ana).json()["data"]["summary"]
-        assert (summary["target_number"], summary["target_name"]) == ("911111", "Arlindo")
+        assert (summary["target"], summary["target_name"]) == ("111222333", "Arlindo")
 
         # --- Its contacts name who is behind "De" and "Para" ---------------------------
         contacts_url = f"/api/v1/projects/{project['uuid']}/contacts"

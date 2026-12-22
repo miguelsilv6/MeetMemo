@@ -44,7 +44,6 @@ SUMMARY_FIELDS = {
     "case": "Caso",
     "subcase": "Subcaso",
     "target": "Alvo",
-    "target_number": "Número_do_alvo",
     "interception_id": "ID_da_Interceção",
     "interception_criterion": "Critério_de_interceção",
     "guid": "GUID",

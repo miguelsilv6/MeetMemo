@@ -27,7 +27,7 @@ SETTINGS = SimpleNamespace(timezone=None)
 TRANSCRIPT = [{"speaker": "SPEAKER_00", "text": "Estou?", "start": 0.0, "end": 1.0}]
 
 
-def test_a_target_number_names_its_target_with_or_without_351():
+def test_a_target_is_named_with_or_without_351():
     targets = [{"name": "Arlindo", "numbers": ["912000000", "+351 913 000 000"]}]
     assert target_name(targets, "351912000000") == "Arlindo"
     assert target_name(targets, "913000000") == "Arlindo"
@@ -39,7 +39,7 @@ def test_a_target_number_names_its_target_with_or_without_351():
 def test_a_contact_or_else_a_target_names_de_and_para():
     targets = [{"name": "Alvo", "numbers": ["911111", "915000000"]}]
     contacts = [{"name": "Carla", "numbers": ["912000000"]}]
-    names = call_names({"target_number": "911111", "caller": "351912000000",
+    names = call_names({"target": "911111", "target_number": "912000000", "caller": "351912000000",
                         "callee": "+351915000000"}, targets, contacts)
     assert names == {"target_name": "Alvo", "caller_name": "Carla", "callee_name": "Alvo"}
     assert call_names({}, [], []) == {"target_name": None, "caller_name": None,

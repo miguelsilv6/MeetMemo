@@ -29,7 +29,7 @@ FIELDS = (
 
 
 # The phone numbers of the summary.
-PHONE_FIELDS = ("caller", "callee", "target_number")
+PHONE_FIELDS = ("caller", "callee", "target")
 # A Portuguese number with its country code (351, +351 or 00351) and 9 digits.
 _PORTUGUESE = re.compile(r"(?:\+|00)?351(\d{9})")
 
@@ -55,12 +55,12 @@ def target_name(targets: list[dict], number: Optional[str]) -> Optional[str]:
 
 def call_names(summary: dict, targets: list[dict], contacts: list[dict]) -> dict:
     """
-    The names the project gives a call's numbers: its target number's target,
+    The names the project gives a call's numbers: its target's,
     and who is behind "De" and "Para" (a contact, else a target with that number).
     """
     people = contacts + targets
     return {
-        "target_name": target_name(targets, summary.get("target_number")),
+        "target_name": target_name(targets, summary.get("target")),
         "caller_name": target_name(people, summary.get("caller")),
         "callee_name": target_name(people, summary.get("callee")),
     }

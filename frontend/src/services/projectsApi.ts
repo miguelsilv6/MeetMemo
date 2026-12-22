@@ -120,7 +120,7 @@ export async function setProjectAudioControl(
   });
 }
 
-/** Replace the inquiry's targets (name → its target numbers). */
+/** Replace the inquiry's targets (name → the "Alvo" of its calls). */
 export async function setProjectTargets(
   uuid: string,
   targets: ProjectTarget[]

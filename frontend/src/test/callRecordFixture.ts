@@ -61,7 +61,6 @@ export const CALL_RECORD: CallRecord = {
       case: '00000-25.0JGLSB',
       subcase: 'ALVOS',
       target: '111222333',
-      target_number: '911111',
       interception_id: '147277040',
       interception_criterion: 'ID da Interceção Legal',
       guid: 'E153C371F8FC8B168A67E7DA3347B76D',

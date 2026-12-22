@@ -62,19 +62,19 @@ describe('CallRecordSection', () => {
     expect(within(row(section, 'Para')).getByText('915592482')).toBeInTheDocument();
   });
 
-  it('names the target number with the inquiry’s target', async () => {
+  it('names the target with the inquiry’s target', async () => {
     vi.mocked(api.getCallRecord).mockResolvedValue({
       ...CALL_RECORD,
       data: {
         ...CALL_RECORD.data,
-        summary: { ...CALL_RECORD.data.summary, target_number: '911111', target_name: 'Arlindo' },
+        summary: { ...CALL_RECORD.data.summary, target_name: 'Arlindo' },
       },
     });
     render(<CallRecordSection jobId="job1" />);
 
     const section = await screen.findByTestId('call-record');
     expect(within(row(section, 'Nome do alvo')).getByText('Arlindo')).toBeInTheDocument();
-    expect(within(row(section, 'Número do alvo')).getByText('911111')).toBeInTheDocument();
+    expect(within(row(section, 'Alvo')).getByText('111222333')).toBeInTheDocument();
   });
 
   it('opens every detail: fields, participants, cells, events, all fields and origin', async () => {

@@ -40,8 +40,8 @@ interface ProjectAudioListProps {
   onEditControl?: (control: ProjectControl) => void;
   /** Called with every control, in the order the user moved them to. */
   onReorderControls?: (controlUuids: string[]) => void;
-  /** Gives a target number a title, wherever it appears ('' removes it). */
-  onNameTarget?: (number: string, name: string) => Promise<void>;
+  /** Gives a target a title, wherever it appears ('' removes it). */
+  onNameTarget?: (target: string, name: string) => Promise<void>;
 }
 
 interface AudioGroup {
@@ -54,19 +54,9 @@ interface AudioGroup {
 const DRAG_TYPE = 'application/x-meetmemo-audio';
 const CONTROL_DRAG_TYPE = 'application/x-meetmemo-control';
 
-/** The day the call was intercepted, from its record ("17-11-2026 20:31:50"); null without one. */
-function interceptionDay(audio: ProjectAudio): string | null {
-  return audio.call?.start?.trim().split(/\s+/)[0] || null;
-}
-
-/** The call's target number, the same with or without 351; null without one. */
-function targetNumber(audio: ProjectAudio): string | null {
-  return nationalNumber(audio.call?.target_number ?? null) || null;
-}
-
-/** "dd-mm-yyyy" as "yyyy-mm-dd", so days sort as text. */
-function dayKey(day: string): string {
-  return day.split(/[-/.]/).reverse().join('-');
+/** The call's target, the same with or without 351; null without one. */
+function callTarget(audio: ProjectAudio): string | null {
+  return nationalNumber(audio.call?.target ?? null) || null;
 }
 
 /** What the list shows: the job's status, or "concluded" once marked as such. */
@@ -340,54 +330,30 @@ export default function ProjectAudioList({
           },
         }
       : {};
-  const byDay = audios.some((a) => interceptionDay(a));
-  const days = (list: ProjectAudio[]) => {
-    const keys = [...new Set(list.map((a) => interceptionDay(a)))].sort((a, b) => {
-      if (!a || !b) return (a ? 0 : 1) - (b ? 0 : 1);
-      const cmp = dayKey(a).localeCompare(dayKey(b));
-      return sort.endsWith('-desc') ? -cmp : cmp;
-    });
-    return keys.map((day) => ({ day, audios: list.filter((a) => interceptionDay(a) === day) }));
-  };
-
   const list = (key: string, items: ProjectAudio[]) => (
     <ul key={key} className="list-group list-group-flush project-audio-list">
       {items.map(renderAudio)}
     </ul>
   );
 
-  const renderDays = (key: string, items: ProjectAudio[]) =>
-    byDay
-      ? days(items).map(({ day, audios: dayAudios }) => (
-          <div key={day ?? 'none'}>
-            <div className="project-audio-day small text-muted px-3 pt-2 pb-1">
-              {day
-                ? t('projects.controls.interceptedOn', { date: day })
-                : t('projects.controls.noDate')}
-            </div>
-            {list(`${key}-${day ?? 'none'}`, dayAudios)}
-          </div>
-        ))
-      : list(key, items);
-
-  /** A control's audios under each target number (those without one last), then by day. */
+  /** A control's audios under each target (those without one last). */
   const byTarget = (group: AudioGroup) => {
-    const numbers = [...new Set(group.audios.map(targetNumber))].sort((a, b) =>
+    const targets = [...new Set(group.audios.map(callTarget))].sort((a, b) =>
       a && b ? a.localeCompare(b, undefined, { numeric: true }) : (a ? 0 : 1) - (b ? 0 : 1)
     );
-    if (!numbers.some(Boolean)) return renderDays(group.key, group.audios);
-    return numbers.map((number) => {
-      const items = group.audios.filter((a) => targetNumber(a) === number);
-      const name = number && items.find((a) => a.call?.target_name)?.call?.target_name;
+    if (!targets.some(Boolean)) return list(group.key, group.audios);
+    return targets.map((target) => {
+      const items = group.audios.filter((a) => callTarget(a) === target);
+      const name = target && items.find((a) => a.call?.target_name)?.call?.target_name;
       return (
         <div
-          key={number ?? 'none'}
+          key={target ?? 'none'}
           className="project-audio-target"
           data-testid="audio-target-group"
         >
-          {number ? (
+          {target ? (
             <TargetHeading
-              number={number}
+              target={target}
               title={name || null}
               count={items.length}
               onSave={onNameTarget}
@@ -398,7 +364,7 @@ export default function ProjectAudioList({
               <span className="text-muted fw-normal">({items.length})</span>
             </div>
           )}
-          {renderDays(`${group.key}-${number ?? 'none'}`, items)}
+          {list(`${group.key}-${target ?? 'none'}`, items)}
         </div>
       );
     });
@@ -554,7 +520,7 @@ export default function ProjectAudioList({
                   {!filtering ? t('projects.controls.dropHere') : t('projects.audios.filter.none')}
                 </p>
               )}
-              {group.control ? byTarget(group) : renderDays(group.key, group.audios)}
+              {group.control ? byTarget(group) : list(group.key, group.audios)}
             </>
           )}
         </section>

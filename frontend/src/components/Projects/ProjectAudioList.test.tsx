@@ -108,11 +108,10 @@ describe('ProjectAudioList controls', () => {
       'Vazio',
       'Sem controlo',
     ]);
-    expect(groups[0]).toHaveTextContent(
-      /Intercetado em 17-11-2026.*two\.wav.*Intercetado em 18-11-2026.*one\.wav/
-    );
+    // In the order chosen, with no separator by day.
+    expect(groups[0]).toHaveTextContent(/one\.wav.*two\.wav/);
+    expect(screen.queryByText(/Intercetado em|Sem data/)).toBeNull();
     expect(within(groups[2]).getByText(/Arrasta para aqui/)).toBeInTheDocument();
-    expect(within(groups[3]).getByText('Sem data de interceção')).toBeInTheDocument();
 
     // Dragging an audio onto a section moves it there; onto its own section, nothing.
     const store: Record<string, string> = {};
@@ -198,13 +197,13 @@ describe('ProjectAudioList control order and closing', () => {
     expect(onReorderControls).toHaveBeenCalledTimes(3);
   });
 
-  it('groups the audios of a control by target number', () => {
-    const call = (target_number: string | null, target_name: string | null = null) => ({
+  it('groups the audios of a control by target', () => {
+    const call = (target: string | null, target_name: string | null = null) => ({
       caller: null,
       callee: null,
       start: '17-11-2026 20:31:50',
       duration_seconds: null,
-      target_number,
+      target,
       target_name,
     });
     const props = { onOpen: vi.fn(), onRetry: vi.fn(), onDelete: vi.fn() };
@@ -226,11 +225,11 @@ describe('ProjectAudioList control order and closing', () => {
     expect(groups.map((g) => g.firstElementChild?.textContent)).toEqual([
       'Alvo 912000000 · Rui (1)',
       'Alvo 915000000 (2)',
-      'Sem número de alvo (1)',
+      'Sem alvo (1)',
     ]);
-    // With and without 351, the same target; by day within it.
-    expect(groups[1]).toHaveTextContent(/Intercetado em 17-11-2026.*2\.wav.*4\.wav/);
-    // A control without any target number has no such separator.
+    // With and without 351, the same target.
+    expect(groups[1]).toHaveTextContent(/2\.wav.*4\.wav/);
+    // A control without any target has no such separator.
     expect(screen.getByText('5.wav')).toBeInTheDocument();
   });
 

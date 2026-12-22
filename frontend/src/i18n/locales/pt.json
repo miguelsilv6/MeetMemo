@@ -1044,7 +1044,7 @@
     },
     "targets": {
       "title": "Alvos",
-      "help": "Associa a cada nome os seus números de alvo (Enter ou vírgula depois de cada um; também podes colar vários). Nos dados da chamada, o \"Número do alvo\" passa a mostrar o nome.",
+      "help": "Associa a cada nome o que aparece no campo \"Alvo\" dos dados da chamada (Enter ou vírgula depois de cada um; também podes colar vários). Esses áudios passam a mostrar o nome.",
       "name": "Nome do alvo {{index}}",
       "namePlaceholder": "Nome",
       "numbers": "Números do alvo {{index}}",
@@ -1097,13 +1097,11 @@
       "dropHere": "Arrasta para aqui os áudios deste controlo.",
       "none": "Sem controlo",
       "uploadLabel": "Controlo",
-      "targetNumber": "Alvo {{number}}",
+      "target": "Alvo {{target}}",
       "addTitle": "Adicionar título",
-      "titleOf": "Título do alvo {{number}}",
+      "titleOf": "Título do alvo {{target}}",
       "titlePlaceholder": "Ex.: nome do alvo",
-      "noTarget": "Sem número de alvo",
-      "interceptedOn": "Intercetado em {{date}}",
-      "noDate": "Sem data de interceção"
+      "noTarget": "Sem alvo"
     },
     "summaries": {
       "generate": "Resumir todos ({{missing}})",
@@ -1250,7 +1248,6 @@
       "case": "Caso",
       "subcase": "Subcaso",
       "target": "Alvo",
-      "target_number": "Número do alvo",
       "target_name": "Nome do alvo",
       "interception_id": "ID da interceção",
       "interception_criterion": "Critério de interceção",
