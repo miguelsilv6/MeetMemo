@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
+import Footer from './Footer';
 import SystemInfoBar from './SystemInfoBar';
 import * as api from '../../services/api';
 import type { SystemInfo } from '../../types/api';
@@ -73,6 +74,14 @@ describe('SystemInfoBar', () => {
 
     await waitFor(() => expect(screen.getByText(/first warning/)).toBeInTheDocument());
     expect(screen.getByText(/second warning/)).toBeInTheDocument();
+  });
+
+  it('is in the footer of the administrator only', async () => {
+    vi.mocked(api.getSystemInfo).mockResolvedValue(gpuInfo);
+    const { rerender } = render(<Footer />);
+    expect(api.getSystemInfo).not.toHaveBeenCalled();
+    rerender(<Footer isAdmin />);
+    expect(await screen.findByText(/NVIDIA RTX 3060/)).toBeInTheDocument();
   });
 
   it('renders nothing when /system is unavailable', async () => {

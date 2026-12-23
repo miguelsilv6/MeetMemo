@@ -14,7 +14,7 @@ export default function ProcessingView({ processingProgress, eta }: ProcessingVi
 
   return (
     <Row className="justify-content-center">
-      <Col lg={8}>
+      <Col>
         <Card>
           <Card.Body className="p-5">
             <div className="text-center mb-4">

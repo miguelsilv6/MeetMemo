@@ -32,13 +32,8 @@ button {
   font-family: inherit;
 }
 
-/* Ensure proper spacing */
+/* Every page, the header and the footer have the same width: room for the
+   transcript's toolbar and the lists' columns, and more of a large screen. */
 .container {
-  max-width: 1200px;
-}
-
-/* Transcript, summary and inquiry: room for the transcript's toolbar and the
-   list's columns, and more of a large screen for the information column. */
-.container.app-wide {
   max-width: clamp(1400px, 92vw, 2000px);
 }

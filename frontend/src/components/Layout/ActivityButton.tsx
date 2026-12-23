@@ -44,7 +44,7 @@ function Meter({ label, text, percent }: { label: string; text: string; percent:
   );
 }
 
-function MachineUsage({ machine }: { machine: Activity['machine'] }) {
+function MachineUsage({ machine }: { machine: NonNullable<Activity['machine']> }) {
   const { t, i18n } = useTranslation();
   const { cpu_percent: cpu, memory, gpu, disk } = machine;
   const share = (label: string, percent: number | null) => (
@@ -161,9 +161,13 @@ function ActivityPanel({ onOpen }: { onOpen: () => void }) {
       {!activity && !error && <p className="text-muted">{t('common.loading')}</p>}
       {activity && (
         <>
-          <h3 className="h6">{t('activity.machine.title')}</h3>
-          <MachineUsage machine={activity.machine} />
-          <h3 className="h6 mt-4">{t('activity.tasks')}</h3>
+          {activity.machine && (
+            <div className="mb-4">
+              <h3 className="h6">{t('activity.machine.title')}</h3>
+              <MachineUsage machine={activity.machine} />
+            </div>
+          )}
+          <h3 className="h6">{t('activity.tasks')}</h3>
           {activity.tasks.length === 0 ? (
             <p className="text-muted mb-0">{t('activity.empty')}</p>
           ) : (
@@ -184,7 +188,7 @@ function ActivityPanel({ onOpen }: { onOpen: () => void }) {
   );
 }
 
-/** Opens the server's activity: the tasks under way or waiting, and how busy the machine is. */
+/** Opens the server's activity: the tasks under way or waiting and, for the administrator, how busy the machine is. */
 export default function ActivityButton() {
   const { t } = useTranslation();
   const [show, setShow] = useState(false);
