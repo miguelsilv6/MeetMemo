@@ -25,8 +25,8 @@ Health check and system status.
 ### GET /system/activity
 
 The caller's transcriptions, summaries and translations under way or waiting
-(everyone's for the administrator), and how busy the machine is. Tasks of other
-users are only counted, in `others`. A reading the server cannot take is `null`;
+(everyone's for the administrator), and how busy the machine is (`machine` is `null`
+for anyone but the administrator). Tasks of other users are only counted, in `others`. A reading the server cannot take is `null`;
 sizes are in bytes.
 
 **Response:**

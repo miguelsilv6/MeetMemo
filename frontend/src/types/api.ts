@@ -251,12 +251,13 @@ export interface Activity {
   tasks: ActivityTask[];
   /** How many more tasks belong to other users. */
   others: number;
+  /** Null for anyone but the administrator. */
   machine: {
     cpu_percent: number | null;
     memory: { used: number; total: number } | null;
     gpu: { percent: number | null; memory_used: number | null; memory_total: number } | null;
     disk: { used: number; total: number } | null;
-  };
+  } | null;
 }
 
 /** Detected hardware + resolved ML configuration from the backend /system endpoint. */

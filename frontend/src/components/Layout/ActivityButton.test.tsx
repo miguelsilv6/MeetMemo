@@ -72,6 +72,14 @@ describe('ActivityButton', () => {
     expect(screen.getAllByText('N/D')).toHaveLength(2);
   });
 
+  it('shows no machine to who is not the administrator', async () => {
+    vi.mocked(getActivity).mockResolvedValue({ ...activity, machine: null });
+    render(<ActivityButton />);
+    await open();
+    expect(screen.getByText('chamada1.wav')).toBeInTheDocument();
+    expect(screen.queryByText('Processador (CPU)')).toBeNull();
+  });
+
   it('asks again only while it is open, also after a failure', async () => {
     vi.mocked(getActivity).mockRejectedValueOnce(new Error('sem rede'));
     render(<ActivityButton />);

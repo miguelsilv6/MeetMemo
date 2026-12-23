@@ -682,7 +682,7 @@ function App() {
         )}
       </Container>
 
-      <Footer />
+      <Footer isAdmin={me?.is_admin} />
 
       <Modal show={showPasswordModal} onHide={() => setShowPasswordModal(false)}>
         <Modal.Header closeButton>

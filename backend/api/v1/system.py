@@ -26,15 +26,19 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-@router.get("/system", dependencies=[Depends(get_principal)])
-async def system_info(settings: Settings = Depends(get_settings)):
+@router.get("/system")
+async def system_info(
+    principal: Principal = Depends(get_principal), settings: Settings = Depends(get_settings)
+):
     """
-    Report detected hardware and the resolved ML configuration.
+    Report detected hardware and the resolved ML configuration (administrator only).
 
     Returns:
         dict: Detected GPU/VRAM, the resolved hardware profile, the active
         model/precision/device settings, and any fit warnings.
     """
+    if not principal.is_admin:
+        raise HTTPException(status_code=403, detail="Only the administrator can do this")
     try:
         info = settings.system_info()
         runtime = await RuntimeSettingsService(settings).get()
@@ -65,7 +69,7 @@ async def activity(
 ) -> dict:
     """
     The caller's tasks under way or waiting (everyone's for the administrator),
-    how many belong to others, and how busy the machine is.
+    how many belong to others and, for the administrator, how busy the machine is.
     """
     tasks = await _audio_tasks(request, projects, settings) + [
         {
@@ -85,7 +89,8 @@ async def activity(
         "tasks": [{key: value for key, value in task.items() if key != "user_uuid"}
                   for task in own],
         "others": len(tasks) - len(own),
-        "machine": await asyncio.to_thread(machine_usage, settings.upload_dir),
+        "machine": await asyncio.to_thread(machine_usage, settings.upload_dir)
+        if principal.is_admin else None,
     }
 
 

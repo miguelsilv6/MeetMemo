@@ -216,6 +216,8 @@ def test_estimates_against_real_postgres(monkeypatch, tmp_path):
                                 json={"username": username, "password": password})
             assert login.status_code == 200, login.text
             response = client.get("/api/v1/system/activity")
+            if username != "admin":
+                assert client.get("/api/v1/system").status_code == 403
             client.cookies.clear()
             assert response.status_code == 200, response.text
             return response.json()
@@ -237,14 +239,16 @@ def test_estimates_against_real_postgres(monkeypatch, tmp_path):
         assert summary["eta_seconds"] == 90
         assert "user_uuid" not in running
         assert seen["others"] == 0
-        assert seen["machine"]["memory"]["total"] > seen["machine"]["memory"]["used"] > 0
-        assert seen["machine"]["disk"]["total"] > 0
+        assert seen["machine"] is None
 
         # Another user learns only that there is work ahead, never whose or what.
         other = activity("bruno")
         assert (other["tasks"], other["others"]) == ([], 3)
         admin = activity("admin", ADMIN_PASSWORD)
         assert (len(admin["tasks"]), admin["others"]) == (3, 0)
+        # Only the administrator sees the machine.
+        assert admin["machine"]["memory"]["total"] > admin["machine"]["memory"]["used"] > 0
+        assert admin["machine"]["disk"]["total"] > 0
 
         # An audio whose step started but waits for the graphics card is still waiting.
         monkeypatch.setattr(system, "waiting_position", lambda uuid: 1 if uuid == ahead else None)

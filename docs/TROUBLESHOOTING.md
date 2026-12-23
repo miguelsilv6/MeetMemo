@@ -92,7 +92,7 @@ meetmemo-backend:
 
 ### Graphics Card Memory Full, Everything Slow
 
-**Symptom:** "Atividade" shows the card's memory (VRAM) almost full, and the app
+**Symptom:** "Atividade" (as the administrator) shows the card's memory (VRAM) almost full, and the app
 (or the whole desktop) stalls.
 
 MeetMemo keeps 10% of the card free while it separates the speakers, and on a
