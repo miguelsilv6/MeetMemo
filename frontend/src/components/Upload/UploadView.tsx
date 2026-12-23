@@ -95,7 +95,7 @@ export default function UploadView({
 
   return (
     <Row className="justify-content-center">
-      <Col lg={10}>
+      <Col>
         <div className="text-center mb-4">
           <h2 className="mb-2">{t('upload.title')}</h2>
           <p className="text-muted">{t('upload.subtitle')}</p>

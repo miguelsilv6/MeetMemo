@@ -74,7 +74,7 @@ export default function ProjectsView({
 
   return (
     <Row className="justify-content-center">
-      <Col lg={10}>
+      <Col>
         <div className="text-center mb-4">
           <h2 className="mb-2">{t('projects.title')}</h2>
           <p className="text-muted">{t('projects.subtitle')}</p>
