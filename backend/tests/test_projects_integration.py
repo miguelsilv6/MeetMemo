@@ -77,6 +77,7 @@ def test_projects_against_real_postgres(monkeypatch, tmp_path):
     from repositories.token_repository import TokenRepository
     from repositories.user_repository import UserRepository
     from services.audio_service import AudioService
+    from services.cleanup_service import CleanupService
     from services.project_queue import ProjectQueue
     from services.project_service import ProjectService
 
@@ -336,12 +337,7 @@ def test_projects_against_real_postgres(monkeypatch, tmp_path):
             _touch(os.path.join(settings.transcript_edited_dir, f"{base}.json")),
             _touch(os.path.join(settings.summary_dir, f"{first}.txt")),
             _touch(os.path.join(settings.translation_dir, f"{base}.pt-PT.json")),
-            _touch(os.path.join(settings.export_dir, "first.docx")),
         ]
-        run(database.add_export_job("11111111-1111-1111-1111-111111111111", first, "markdown",
-                                    202))
-        run(database.update_export_file_path("11111111-1111-1111-1111-111111111111",
-                                             leftovers[-1]))
         assert all(os.path.exists(p) for p in leftovers)
         # The list tells which audios have an AI summary.
         assert [(a["uuid"], a["has_summary"]) for a in
@@ -374,16 +370,12 @@ def test_projects_against_real_postgres(monkeypatch, tmp_path):
         assert not os.path.exists(second_audio)
         assert run(database.get_job(second)) is None
 
-        # --- Global retention ignores projects and removes exports too -------------
+        # --- Global retention ignores projects ----------------------------------
         other = client.post("/api/v1/projects", json={"name": "Caso 13"}).json()["uuid"]
         client.post(f"/api/v1/projects/{other}/audios",
                     files=[("files", ("x.wav", b"RIFF-x", "audio/wav"))])
         run(database.add_job("22222222-2222-2222-2222-222222222222", "solo.wav", 200, "h",
                              user_uuid=owner["uuid"]))
-        run(database.add_export_job("33333333-3333-3333-3333-333333333333",
-                                    "22222222-2222-2222-2222-222222222222", "markdown", 200))
-        run(database.update_export_file_path("33333333-3333-3333-3333-333333333333",
-                                             "/exports/solo.md"))
 
         async def age_everything():
             async with database.get_db() as conn:
@@ -391,9 +383,7 @@ def test_projects_against_real_postgres(monkeypatch, tmp_path):
 
         run(age_everything())
         old = run(database.cleanup_old_jobs(12))
-        assert [(str(j["uuid"]), list(j["export_paths"])) for j in old] == [
-            ("22222222-2222-2222-2222-222222222222", ["/exports/solo.md"])
-        ]
+        assert [str(j["uuid"]) for j in old] == ["22222222-2222-2222-2222-222222222222"]
         assert len(client.get(f"/api/v1/projects/{other}").json()["audios"]) == 1
 
         # --- Deleting a project ----------------------------------------------------
@@ -401,3 +391,27 @@ def test_projects_against_real_postgres(monkeypatch, tmp_path):
         assert client.delete(f"/api/v1/projects/{other}").status_code == 404
         assert client.get("/api/v1/projects/not-a-uuid").status_code == 404
         assert os.listdir(settings.upload_dir) == []
+
+        # --- Files a deleted audio still has are removed by the next cleanup -------
+        def left_behind():
+            return _touch(os.path.join(settings.transcript_dir, f"{second}.json"))
+
+        cleanup = CleanupService(settings, JobRepository())
+        late = left_behind()  # e.g. written by a step that was still running
+        run(cleanup._remove_leftovers())
+        assert not os.path.exists(late)
+        # Still watched for a day, then forgotten once nothing is left.
+        assert second in {str(j["uuid"]) for j in run(database.deleted_jobs())}
+
+        async def age_deletions():
+            async with database.get_db() as conn:
+                await conn.execute(
+                    "UPDATE deleted_jobs SET deleted_at = NOW() - INTERVAL '2 days'")
+
+        run(age_deletions())
+        late = left_behind()
+        unknown = _touch(os.path.join(settings.transcript_dir, "unknown.json"))
+        run(cleanup._remove_leftovers())
+        assert not os.path.exists(late)
+        assert run(database.deleted_jobs()) == []
+        assert os.path.exists(unknown)  # only what is known to be deleted goes

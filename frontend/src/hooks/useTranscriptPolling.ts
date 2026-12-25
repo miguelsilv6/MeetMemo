@@ -30,10 +30,10 @@ export default function useTranscriptPolling(
   // Track polling interval for cleanup
   const pollingIntervalRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Track whether the current polling session has been stopped. The interval
-  // ref is null during the immediate first poll, so it can't be used to tell
-  // "still polling" apart from "stopped"; this flag is used for the retry guard.
-  const stoppedRef = useRef(false);
+  // Bumped whenever a polling session starts or stops. An answer that arrives
+  // for an earlier session is dropped: it would show (and let the user save)
+  // one audio's transcript as another's.
+  const generation = useRef(0);
 
   // Track retry attempts for exponential backoff
   // Retries transient errors (5xx, network issues) up to 3 times
@@ -55,15 +55,15 @@ export default function useTranscriptPolling(
     // Reset retry count for new polling session
     retryCountRef.current = 0;
 
-    // Mark this polling session as active
-    stoppedRef.current = false;
+    generation.current += 1;
+    const mine = generation.current;
+    const stale = () => generation.current !== mine;
 
     // Helper function to handle errors and stop polling
     const handlePollingErrorAndStop = (errorMessage: string) => {
       setError(errorMessage);
       clearTimeout(pollingIntervalRef.current ?? undefined);
       pollingIntervalRef.current = null;
-      stoppedRef.current = true;
       if (setUploading) setUploading(false);
     };
 
@@ -71,6 +71,7 @@ export default function useTranscriptPolling(
     const pollJobStatus = async () => {
       try {
         const status = await api.getJobStatus(uuid);
+        if (stale()) return;
         console.log('Workflow Debug:', {
           workflow_state: status.workflow_state,
           current_step_progress: status.current_step_progress,
@@ -97,9 +98,11 @@ export default function useTranscriptPolling(
             workflowStepsStarted.current.add('transcription');
             try {
               await api.startTranscription(uuid);
+              if (stale()) return;
               // Set progress to 1% to show transcription is starting
               setProcessingProgress(1);
             } catch (err) {
+              if (stale()) return;
               console.error('Failed to start transcription:', err);
               workflowStepsStarted.current.delete('transcription');
               handlePollingErrorAndStop(t('errors.startTranscription'));
@@ -117,9 +120,11 @@ export default function useTranscriptPolling(
             workflowStepsStarted.current.add('diarization');
             try {
               await api.startDiarization(uuid);
+              if (stale()) return;
               // Set progress to 31% to show diarization is starting
               setProcessingProgress(31);
             } catch (err) {
+              if (stale()) return;
               console.error('Failed to start diarization:', err);
               workflowStepsStarted.current.delete('diarization');
               handlePollingErrorAndStop(t('errors.startDiarization'));
@@ -137,9 +142,11 @@ export default function useTranscriptPolling(
             workflowStepsStarted.current.add('alignment');
             try {
               await api.startAlignment(uuid);
+              if (stale()) return;
               // Set progress to 91% to show alignment is starting
               setProcessingProgress(91);
             } catch (err) {
+              if (stale()) return;
               console.error('Failed to start alignment:', err);
               workflowStepsStarted.current.delete('alignment');
               handlePollingErrorAndStop(t('errors.startAlignment'));
@@ -159,10 +166,12 @@ export default function useTranscriptPolling(
           // (polling is already stopped, so we can't retry)
           try {
             const transcriptData = await api.getTranscript(uuid);
+            if (stale()) return;
             setTranscriptWithColors(normalizeTranscript(transcriptData));
             setCurrentStep('transcript');
             if (setUploading) setUploading(false);
           } catch (err) {
+            if (stale()) return;
             console.error('Failed to fetch transcript:', err);
             if (setUploading) setUploading(false);
             setError((err as Error).message || t('errors.loadTranscript'));
@@ -183,6 +192,7 @@ export default function useTranscriptPolling(
         // Schedule next poll with normal interval
         pollingIntervalRef.current = setTimeout(pollJobStatus, 2000);
       } catch (err) {
+        if (stale()) return;
         console.error('Polling error:', err);
 
         const error = err as ApiError;
@@ -194,8 +204,7 @@ export default function useTranscriptPolling(
           error.message?.includes('timeout');
 
         // Retry logic for transient errors
-        // Only retry if this polling session hasn't been stopped
-        if (isRetryable && retryCountRef.current < maxRetries && !stoppedRef.current) {
+        if (isRetryable && retryCountRef.current < maxRetries) {
           retryCountRef.current += 1;
           const backoffDelay = Math.min(1000 * Math.pow(2, retryCountRef.current - 1), 10000);
           console.warn(
@@ -209,7 +218,6 @@ export default function useTranscriptPolling(
         // Stop polling after max retries or non-retryable error
         clearTimeout(pollingIntervalRef.current ?? undefined);
         pollingIntervalRef.current = null;
-        stoppedRef.current = true;
         if (setUploading) setUploading(false);
 
         // Propagate error to UI
@@ -224,7 +232,7 @@ export default function useTranscriptPolling(
 
   // Stop polling
   const stopPolling = () => {
-    stoppedRef.current = true;
+    generation.current += 1;
     if (pollingIntervalRef.current) {
       clearTimeout(pollingIntervalRef.current ?? undefined);
       pollingIntervalRef.current = null;
@@ -234,6 +242,7 @@ export default function useTranscriptPolling(
   // Cleanup polling on unmount
   useEffect(() => {
     return () => {
+      generation.current += 1;
       if (pollingIntervalRef.current) {
         clearTimeout(pollingIntervalRef.current ?? undefined);
       }

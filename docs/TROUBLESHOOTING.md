@@ -2,29 +2,6 @@
 
 Common issues and solutions for MeetMemo.
 
-## Microphone Recording Issues
-
-### Recording Button Disabled
-
-**Symptom:** Cannot click the record button in the browser.
-
-**Cause:** Browser requires HTTPS for microphone access.
-
-**Solution:**
-- ✅ Access via `https://localhost` (self-signed cert is fine)
-- ✅ Accept the browser certificate warning
-- ❌ Don't use `http://localhost` (recording won't work)
-
-### Microphone Permission Denied
-
-**Symptom:** Browser shows "Permission denied" for microphone.
-
-**Solution:**
-1. Check browser permissions for the site
-2. In Chrome: Click the lock icon → Site settings → Microphone → Allow
-3. In Firefox: Click the lock icon → Permissions → Use the Microphone → Allow
-4. Reload the page
-
 ## GPU and CUDA Issues
 
 ### GPU Not Detected
@@ -336,16 +313,6 @@ df -h
 docker system df
 ```
 
-### Download Link Broken
-
-**Symptom:** Export download returns 404.
-
-**Cause:** Export file was cleaned up or failed to generate.
-
-**Solution:**
-- Regenerate the export
-- Check `export_retention_hours` in config
-
 ## LLM Summary Issues
 
 ### Summary Generation Fails
@@ -412,7 +379,6 @@ docker volume prune
 ```python
 # backend/config.py
 job_retention_hours: int = 6
-export_retention_hours: int = 12
 ```
 
 3. **Manual cleanup:**

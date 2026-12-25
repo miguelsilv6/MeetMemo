@@ -1,35 +1,13 @@
 """
 File operation utilities.
 
-This module provides utilities for file handling, hashing, and audio conversion.
+This module provides utilities for file handling and audio conversion.
 """
-import hashlib
 import os
 
 import aiofiles
 import aiofiles.os
 from pydub import AudioSegment
-
-
-def calculate_file_hash(chunks: list[bytes]) -> str:
-    """
-    Calculate SHA256 hash of file content from chunks.
-
-    Args:
-        chunks: List of file content chunks
-
-    Returns:
-        Hexadecimal SHA256 hash string
-
-    Example:
-        >>> chunks = [b"hello", b"world"]
-        >>> calculate_file_hash(chunks)
-        '936a185caaa266bb9cbe981e9e05cb78cd732b0b3280eb944412bb6f8f8f07af'
-    """
-    sha256_hash = hashlib.sha256()
-    for chunk in chunks:
-        sha256_hash.update(chunk)
-    return sha256_hash.hexdigest()
 
 
 def convert_to_wav(input_path: str, output_path: str) -> None:

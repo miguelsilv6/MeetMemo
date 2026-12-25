@@ -14,14 +14,6 @@ Access at: **https://localhost** (or `https://your-server-ip`)
 
 > **Note**: Your browser will show a security warning for the self-signed certificate. Click "Advanced" → "Proceed to localhost" - this is expected and safe for local/internal use.
 
-## HTTPS Requirement
-
-**HTTPS is required for browser recording** due to browser security policies:
-
-- **Microphone Access**: Web browsers require a secure context (HTTPS) to access the microphone API
-- **Already Enabled**: MeetMemo includes self-signed SSL certificates that work immediately
-- **Development**: Self-signed certificates work perfectly for local development and internal networks
-
 ## Production Deployment
 
 ### Option 1: Use Self-Signed Certificates (Simplest)
@@ -135,12 +127,10 @@ Before deploying to production:
 
 - [ ] **Configure cleanup retention**
   - Adjust `job_retention_hours` (default: 12h)
-  - Adjust `export_retention_hours` (default: 24h)
 
 ### Testing
 - [ ] **Test core functionality**
   - [ ] Audio upload works
-  - [ ] Microphone recording works (requires HTTPS ✓)
   - [ ] Transcription completes
   - [ ] Summary generation works
   - [ ] PDF/Markdown export works
@@ -241,15 +231,6 @@ docker system prune -a --volumes
 
 ## Troubleshooting
 
-### Microphone Recording Not Working
-
-**Symptom**: Recording button disabled or microphone access denied
-
-**Solution**: Ensure you're accessing via HTTPS (self-signed cert is fine)
-- ✅ `https://localhost` - Works
-- ✅ `https://192.168.1.100` - Works
-- ❌ `http://localhost` - Won't work (except on localhost in some browsers)
-
 ### Browser Certificate Warning
 
 **Symptom**: "Your connection is not private" warning
@@ -257,7 +238,6 @@ docker system prune -a --volumes
 **Solution**: This is normal with self-signed certificates
 1. Click "Advanced"
 2. Click "Proceed to localhost (unsafe)" or "Accept the Risk and Continue"
-3. Recording will work after accepting
 
 **For production**: Replace with real certificates (see Option 2 above)
 

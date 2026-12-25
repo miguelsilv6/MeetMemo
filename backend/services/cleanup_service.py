@@ -1,19 +1,19 @@
 """
 Cleanup service for background file maintenance.
 
-This service handles scheduled cleanup of old jobs, export files, and orphaned files.
+This service handles scheduled cleanup of old jobs and of files left by deleted ones.
 """
 import asyncio
 import logging
+import os
 
-import aiofiles.os
+import database
 from config import Settings
 from repositories.admin_repository import AdminRepository
-from repositories.export_repository import ExportRepository
 from repositories.job_repository import JobRepository
 from repositories.user_repository import UserRepository
 
-from services.job_files import remove_job_files
+from services.job_files import job_file_paths, remove_job_files
 from services.project_service import ProjectService
 from services.runtime_settings_service import RuntimeSettingsService
 
@@ -26,8 +26,7 @@ class CleanupService:
     def __init__(
         self,
         settings: Settings,
-        job_repo: JobRepository,
-        export_repo: ExportRepository
+        job_repo: JobRepository
     ):
         """
         Initialize CleanupService.
@@ -35,17 +34,15 @@ class CleanupService:
         Args:
             settings: Application settings
             job_repo: Job repository
-            export_repo: Export repository
         """
         self.settings = settings
         self.job_repo = job_repo
-        self.export_repo = export_repo
         self._cleanup_task: asyncio.Task | None = None
         self._running = False
 
     async def cleanup_expired_files(self) -> None:
         """
-        Clean up old jobs and export files.
+        Clean up old jobs and files left by deleted ones.
 
         Removes jobs older than retention period and their associated files.
         """
@@ -73,38 +70,30 @@ class CleanupService:
                 logger.error("Failed to purge expired sessions: %s", e)
 
             for job in old_jobs:
-                await remove_job_files(
-                    self.settings,
-                    str(job["uuid"]),
-                    job.get("export_paths") or (),
-                )
+                await remove_job_files(self.settings, str(job["uuid"]))
 
-            # Cleanup old export jobs
             try:
-                old_exports = await self.export_repo.cleanup_old(
-                    self.settings.export_retention_hours
-                )
+                await self._remove_leftovers()
             except Exception as e:  # pylint: disable=broad-exception-caught
-                logger.error("Failed to query old exports: %s", e, exc_info=True)
-                old_exports = []
+                logger.error("Failed to remove files of deleted audios: %s", e, exc_info=True)
 
-            for export_job in old_exports:
-                file_path = export_job.get("file_path", "")
-                if file_path and await aiofiles.os.path.exists(file_path):
-                    try:
-                        await aiofiles.os.remove(file_path)
-                        logger.debug("Deleted export file: %s", file_path)
-                    except Exception as e:  # pylint: disable=broad-exception-caught
-                        logger.error("Failed to delete export file %s: %s", file_path, e)
-
-            logger.info(
-                "Cleanup completed: %d jobs, %d exports removed",
-                len(old_jobs),
-                len(old_exports)
-            )
+            logger.info("Cleanup completed: %d jobs removed", len(old_jobs))
 
         except Exception as e:  # pylint: disable=broad-exception-caught
             logger.error("Error during file cleanup: %s", e, exc_info=True)
+
+    async def _remove_leftovers(self) -> None:
+        """
+        Delete the files deleted audios still have: the server stopped halfway,
+        the disk refused, or a step wrote one after the deletion.
+        """
+        gone = []
+        for job in await database.deleted_jobs():
+            uuid = str(job["uuid"])
+            await remove_job_files(self.settings, uuid)
+            if job["settled"] and not any(map(os.path.exists, job_file_paths(self.settings, uuid))):
+                gone.append(uuid)
+        await database.forget_deleted_jobs(gone)
 
     async def _cleanup_worker(self) -> None:
         """Background worker that runs cleanup periodically."""

@@ -6,7 +6,7 @@ import type { SelectedFile, Transcript, WorkflowStep } from './api';
 export type SetError = Dispatch<SetStateAction<string | null>>;
 export type SetCurrentStep = Dispatch<SetStateAction<WorkflowStep>>;
 export type SetProcessingProgress = Dispatch<SetStateAction<number>>;
-export type SetJobId = Dispatch<SetStateAction<string | null>>;
+export type SetJobId = (id: string | null) => void;
 export type SetSelectedFile = Dispatch<SetStateAction<SelectedFile>>;
 export type SetUploading = Dispatch<SetStateAction<boolean>>;
 

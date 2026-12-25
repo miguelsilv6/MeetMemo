@@ -35,7 +35,7 @@ A meeting transcription application that runs entirely offline. It converts spee
 
 | Feature | Description |
 |---------|-------------|
-| **Audio Recording & Upload** | Record meetings directly in browser or upload files (MP3, WAV, M4A, FLAC, WebM, OGG) |
+| **Audio Upload** | Upload files (MP3, WAV, M4A, FLAC, WebM, OGG) |
 | **Speech Recognition** | faster-whisper with CTranslate2 (4x speedup, 99+ languages) |
 | **Speaker Diarization** | PyAnnote.audio 3.1 / community-1, or NVIDIA Nemotron 3 Diarization (chosen in the admin panel) for automatic speaker identification and labeling |
 | **Audio Playback & Sync** | Built-in audio player with transcript synchronization - click any segment to jump to that timestamp |
@@ -235,7 +235,7 @@ the server's address), click "Verificar ligação e procurar modelos", pick the
 model and save. Then remove `ADMIN_PASSWORD` from `.env`: the password is
 managed in the panel from now on.
 
-> **Note**: You'll see a certificate warning (self-signed SSL). Click "Advanced" → "Proceed" - this is expected and required for microphone access.
+> **Note**: You'll see a certificate warning (self-signed SSL). Click "Advanced" → "Proceed" - this is expected.
 
 **Updating:** `git pull`, then the same `docker compose ... up -d --build`
 command as in step 6. Database migrations run by themselves at startup.
@@ -246,14 +246,14 @@ command as in step 6. Database migrations run by themselves at startup.
 
 ```mermaid
 graph LR
-    A[Upload/Record Audio] --> B[Transcribe]
+    A[Upload Audio] --> B[Transcribe]
     B --> C[Review Transcript]
     C --> D[Edit Speaker Names]
     D --> E[Generate Summary]
     E --> F[Export PDF/Markdown]
 ```
 
-1. **Upload or Record** - Upload an audio file or record directly in browser (HTTPS required)
+1. **Upload** - Upload an audio file
 2. **Transcribe** - Click "Start Transcription" to process with Whisper + PyAnnote
 3. **Review** - View diarized transcript with speaker labels and timestamps
 4. **Playback** - Use the audio player to listen while following along with highlighted transcript segments
@@ -444,7 +444,6 @@ See [Deployment Guide](docs/DEPLOYMENT.md) for detailed instructions.
 
 Having issues? Check the [Troubleshooting Guide](docs/TROUBLESHOOTING.md) for solutions to:
 
-- Microphone/recording not working
 - GPU not detected
 - Model download failures
 - Container startup issues

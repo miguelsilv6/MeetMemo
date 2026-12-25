@@ -85,8 +85,8 @@ PROMPT_MAX_LENGTHS = {
 }
 PROMPT_FIELDS = tuple(PROMPT_MAX_LENGTHS)
 
-# Largest upload the panel may allow, in MB. nginx rejects bodies above 500 MB
-# (client_max_body_size), and an upload is held in memory while it is checked.
+# Largest upload the panel may allow, in MB: nginx rejects bodies above 500 MB
+# (client_max_body_size).
 MAX_UPLOAD_MB_LIMIT = 500
 
 # Most tokens a daily quota can give (the same bound as one admin grant).

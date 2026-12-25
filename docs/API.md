@@ -453,7 +453,8 @@ Download summary as PDF (summary + transcript).
 
 ### POST /jobs/{uuid}/exports/markdown
 
-Download summary as Markdown (summary + transcript).
+Download summary as Markdown (summary + transcript). 409 while the audio has no
+summary: it is never generated here.
 
 **Request (optional):**
 ```json
@@ -492,56 +493,6 @@ transcript's lines: no call data, date, revision note, audio SHA-256 or Word tem
 ```
 
 **Response:** Markdown file download
-
-## Export Jobs (Asynchronous)
-
-### POST /jobs/{uuid}/exports
-
-Create async export job for large files.
-
-**Request:**
-```json
-{
-  "export_type": "pdf_summary",
-  "options": {}
-}
-```
-
-**Export Types:**
-- `pdf_summary`
-- `markdown_summary`
-- `pdf_transcript`
-- `markdown_transcript`
-
-**Response:**
-```json
-{
-  "export_id": "export-uuid",
-  "status": "pending"
-}
-```
-
-### GET /jobs/{uuid}/exports/{export_uuid}
-
-Get export job status.
-
-**Response:**
-```json
-{
-  "id": "export-uuid",
-  "status": "completed",
-  "progress": 100,
-  "file_path": "/exports/file.pdf"
-}
-```
-
-### GET /jobs/{uuid}/exports/{export_uuid}/download
-
-Download completed export.
-
-### DELETE /jobs/{uuid}/exports/{export_uuid}
-
-Delete export job and file.
 
 ## Error Responses
 

@@ -8,7 +8,7 @@ import pytest
 pytest.importorskip("pydub")
 pytest.importorskip("numpy")
 
-from utils.waveform import compute_waveform_peaks
+from utils.waveform import compute_waveform
 
 
 def _write_sine_wav(path, duration_s=2.0, freq=440, sample_rate=8000, amplitude=16000):
@@ -39,7 +39,7 @@ def test_returns_requested_number_of_buckets(tmp_path):
     path = tmp_path / "tone.wav"
     _write_sine_wav(path, duration_s=2.0)
 
-    peaks = compute_waveform_peaks(str(path), 0, 2.0, buckets=50)
+    peaks = compute_waveform(str(path), 0, 2.0, buckets=50)["peaks"]
 
     assert len(peaks) == 50
 
@@ -48,7 +48,7 @@ def test_peak_values_stay_within_normalized_range(tmp_path):
     path = tmp_path / "tone.wav"
     _write_sine_wav(path, duration_s=2.0)
 
-    peaks = compute_waveform_peaks(str(path), 0, 2.0, buckets=20)
+    peaks = compute_waveform(str(path), 0, 2.0, buckets=20)["peaks"]
 
     for peak in peaks:
         assert -1.0 <= peak["min"] <= peak["max"] <= 1.0
@@ -58,7 +58,7 @@ def test_silence_produces_near_zero_peaks(tmp_path):
     path = tmp_path / "silence.wav"
     _write_silence_wav(path, duration_s=1.0)
 
-    peaks = compute_waveform_peaks(str(path), 0, 1.0, buckets=10)
+    peaks = compute_waveform(str(path), 0, 1.0, buckets=10)["peaks"]
 
     assert all(abs(p["min"]) < 1e-6 and abs(p["max"]) < 1e-6 for p in peaks)
 
@@ -77,8 +77,8 @@ def test_extracts_only_the_requested_time_range(tmp_path):
         )
         w.writeframes(silence + tone)
 
-    silent_range_peaks = compute_waveform_peaks(str(path), 0, 1.0, buckets=10)
-    tone_range_peaks = compute_waveform_peaks(str(path), 1.0, 2.0, buckets=10)
+    silent_range_peaks = compute_waveform(str(path), 0, 1.0, buckets=10)["peaks"]
+    tone_range_peaks = compute_waveform(str(path), 1.0, 2.0, buckets=10)["peaks"]
 
     assert all(abs(p["max"]) < 1e-6 for p in silent_range_peaks)
     assert any(p["max"] > 0.1 for p in tone_range_peaks)
@@ -88,8 +88,8 @@ def test_returns_empty_list_for_an_empty_or_invalid_range(tmp_path):
     path = tmp_path / "tone.wav"
     _write_sine_wav(path, duration_s=1.0)
 
-    assert compute_waveform_peaks(str(path), 0.5, 0.5, buckets=10) == []
-    assert compute_waveform_peaks(str(path), 2.0, 3.0, buckets=10) == []
+    assert compute_waveform(str(path), 0.5, 0.5, buckets=10)["peaks"] == []
+    assert compute_waveform(str(path), 2.0, 3.0, buckets=10)["peaks"] == []
 
 
 # --- Per-channel envelopes -------------------------------------------------------
@@ -108,8 +108,6 @@ def _write_stereo_wav(path, sample_rate=8000, duration_s=1.0):
 
 
 def test_split_channels_returns_one_envelope_per_channel(tmp_path):
-    from utils.waveform import compute_waveform
-
     path = tmp_path / "stereo.wav"
     _write_stereo_wav(path)
 
@@ -127,8 +125,6 @@ def test_split_channels_returns_one_envelope_per_channel(tmp_path):
 
 
 def test_channel_envelopes_are_only_computed_when_asked(tmp_path):
-    from utils.waveform import compute_waveform
-
     path = tmp_path / "stereo.wav"
     _write_stereo_wav(path)
 
@@ -139,8 +135,6 @@ def test_channel_envelopes_are_only_computed_when_asked(tmp_path):
 
 
 def test_mono_file_reports_one_channel(tmp_path):
-    from utils.waveform import compute_waveform
-
     path = tmp_path / "mono.wav"
     _write_sine_wav(path, duration_s=1.0)
 

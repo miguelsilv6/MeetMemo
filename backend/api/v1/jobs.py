@@ -22,7 +22,7 @@ from access import (
     tokens_available,
 )
 from config import Settings, get_settings
-from database import InsufficientTokensError, get_export_paths, update_status
+from database import InsufficientTokensError, update_status
 from dependencies import (
     get_admin_repository,
     get_alignment_service,
@@ -174,7 +174,6 @@ async def create_job(
                 if await aiofiles.os.path.exists(file_path):
                     await aiofiles.os.remove(file_path)
 
-        # Create job record
         # Create job record, paid with one of the user's tokens
         try:
             await job_repo.create(
@@ -327,12 +326,11 @@ async def delete_job(
     settings: Settings = Depends(get_settings)
 ) -> DeleteResponse:
     """Delete job and all associated files."""
-    export_paths = await get_export_paths(uuid)
     file_name = await job_repo.delete(uuid)
     if not file_name:
         raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
 
-    await remove_job_files(settings, uuid, export_paths)
+    await remove_job_files(settings, uuid)
     logger.info("Deleted job %s and associated files", uuid)
 
     return DeleteResponse(
@@ -356,7 +354,7 @@ async def retranscribe_job(
 
     For when the language was detected with low confidence (or wrongly).
     Everything made from the old transcript goes: the transcript and its
-    edits, the summary, translations and exports. The audio then starts over
+    edits, the summary and translations. The audio then starts over
     ("uploaded"): a single audio is processed step by step by the page as
     after an upload, a project audio by the project queue. No new token is
     charged (and the first one is no longer refundable).
@@ -367,8 +365,8 @@ async def retranscribe_job(
     if not job:
         raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
     before = await read_segments(settings, uuid)
-    export_paths = await job_repo.reset_for_retranscription(uuid, body.language)
-    await _restarted(request, settings, job, export_paths)
+    reset = await job_repo.reset_for_retranscription(uuid, body.language)
+    await _restarted(request, settings, job, reset)
     await edits.record(uuid, "retranscription", principal.username, before, [])
     logger.info("Job %s will be transcribed again in %s", uuid, body.language)
     return _restart_response(uuid)
@@ -457,8 +455,8 @@ async def reprocess_job(
     if not job:
         raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
     before = await read_segments(settings, uuid)
-    export_paths = await job_repo.reset_for_reprocessing(uuid)
-    await _restarted(request, settings, job, export_paths, asr_file_paths(settings, uuid))
+    reset = await job_repo.reset_for_reprocessing(uuid)
+    await _restarted(request, settings, job, reset, asr_file_paths(settings, uuid))
     await edits.record(uuid, "retranscription", principal.username, before, [])
     logger.info("Job %s will be processed again from the start (asked by %s)",
                 uuid, principal.username)
@@ -469,7 +467,7 @@ async def _restarted(
     request: Request,
     settings: Settings,
     job: dict,
-    export_paths: Optional[list[str]],
+    reset: bool,
     extra_paths: Optional[list[str]] = None,
 ) -> None:
     """
@@ -477,14 +475,14 @@ async def _restarted(
     delete what was made from its old transcript (and ``extra_paths``), and
     wake the project queue for a project audio.
     """
-    if export_paths is None:
+    if not reset:
         raise HTTPException(
             status_code=409,
             detail="Only an audio whose processing has finished can be transcribed again.",
         )
     uuid = str(job["uuid"])
     await remove_files(
-        [*derived_file_paths(settings, uuid, export_paths),
+        [*derived_file_paths(settings, uuid),
          *(extra_paths or [])],
         uuid,
     )

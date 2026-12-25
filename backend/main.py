@@ -10,10 +10,12 @@ Refactored version using modular architecture with:
 import asyncio
 import logging
 import os
+import shutil
 import time
 from contextlib import asynccontextmanager
 from logging.handlers import RotatingFileHandler
 
+from access import refused_upload
 from admin_auth import hash_password, password_problem
 from api.v1 import api_router
 from config import get_settings
@@ -33,7 +35,6 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from repositories.admin_repository import AdminRepository
-from repositories.export_repository import ExportRepository
 from repositories.job_repository import JobRepository
 from repositories.llm_task_repository import LlmTaskRepository
 from repositories.project_repository import ProjectRepository
@@ -109,6 +110,9 @@ def configure_logging(config_settings=None):
         console_handler.setLevel(getattr(logging, log_level.upper()))
         console_handler.setFormatter(formatter)
         root_logger.addHandler(console_handler)
+
+    # httpx logs every request's full address: an IMEI lookup's holds the IMEI and the API key.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
 
     return logging.getLogger(__name__)
 
@@ -245,7 +249,8 @@ async def lifespan(fastapi_app: FastAPI):
         os.makedirs(app_settings.transcript_dir, exist_ok=True)
         os.makedirs(app_settings.transcript_edited_dir, exist_ok=True)
         os.makedirs(app_settings.summary_dir, exist_ok=True)
-        os.makedirs(app_settings.export_dir, exist_ok=True)
+        # What the removed background exports left: transcripts nobody can download.
+        shutil.rmtree(app_settings.export_dir, ignore_errors=True)
 
         # Initialize database
         await init_database()
@@ -296,8 +301,7 @@ async def lifespan(fastapi_app: FastAPI):
         # Start cleanup scheduler
         cleanup_service = CleanupService(
             app_settings,
-            JobRepository(),
-            ExportRepository()
+            JobRepository()
         )
         cleanup_service.start_scheduler()
         logger.info("Cleanup scheduler started")
@@ -371,6 +375,13 @@ app = FastAPI(
     description="Audio transcription and speaker diarization API with modular architecture",
     lifespan=lifespan
 )
+
+
+# Before the logging middleware, so what is refused is logged too.
+@app.middleware("http")
+async def check_uploads(request, call_next):
+    """Refuse an upload without a session (or room for it) before storing it."""
+    return await refused_upload(request) or await call_next(request)
 
 
 # Request/Response Logging Middleware

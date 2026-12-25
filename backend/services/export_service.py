@@ -10,7 +10,6 @@ from io import BytesIO
 from typing import Optional
 
 from config import Settings
-from repositories.export_repository import ExportRepository
 from utils.docx_generator import generate_transcript_docx
 from utils.formatters import generate_professional_filename
 from utils.markdown_generator import (
@@ -24,16 +23,14 @@ logger = logging.getLogger(__name__)
 class ExportService:
     """Service for export operations."""
 
-    def __init__(self, settings: Settings, export_repo: ExportRepository):
+    def __init__(self, settings: Settings):
         """
         Initialize ExportService.
 
         Args:
             settings: Application settings
-            export_repo: Export repository for database operations
         """
         self.settings = settings
-        self.export_repo = export_repo
 
     def generate_filename(
         self,
@@ -169,30 +166,3 @@ class ExportService:
             audio_hash=audio_hash,
             only_lines=only_lines,
         )
-
-    async def process_export_job(
-        self,
-        export_uuid: str,
-        job_uuid: str,
-        export_type: str
-    ) -> None:
-        """
-        Process background export job.
-
-        Args:
-            export_uuid: Export job UUID
-            job_uuid: Parent job UUID
-            export_type: Type of export (markdown, transcript_markdown)
-
-        Note:
-            This method is for async/background export jobs.
-            For synchronous exports, use the generate_* methods directly.
-        """
-        logger.info(
-            "Export job %s (type: %s) for job %s processing",
-            export_uuid,
-            export_type,
-            job_uuid
-        )
-        # Background export job processing can be implemented here
-        # when needed for large files or batch processing

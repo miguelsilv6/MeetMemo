@@ -75,6 +75,29 @@ describe('useTranscriptPolling', () => {
     expect(api.updateSpeakers).not.toHaveBeenCalled();
   });
 
+  it.each(['status', 'transcript'])(
+    'drops the %s of an audio left while it was being asked for',
+    async (late) => {
+      let answer: (value: never) => void = () => {};
+      const pending = new Promise<never>((resolve) => (answer = resolve));
+      const completed = { workflow_state: 'completed' };
+      const transcript = { segments: [], full_transcript: '[]' };
+      if (late === 'status') vi.mocked(api.getJobStatus).mockReturnValue(pending);
+      else {
+        vi.mocked(api.getJobStatus).mockResolvedValue(completed);
+        vi.mocked(api.getTranscript).mockReturnValue(pending);
+      }
+
+      const { hook, setTranscriptWithColors, setCurrentStep } = setup();
+      await act(async () => hook.result.current.startPolling('job1'));
+      act(() => hook.result.current.stopPolling());
+      await act(async () => answer((late === 'status' ? completed : transcript) as never));
+
+      expect(setTranscriptWithColors).not.toHaveBeenCalled();
+      expect(setCurrentStep).not.toHaveBeenCalled();
+    }
+  );
+
   it('surfaces an error when the workflow reports failure', async () => {
     vi.mocked(api.getJobStatus).mockResolvedValue({
       workflow_state: 'error',

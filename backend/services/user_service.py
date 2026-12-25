@@ -36,7 +36,7 @@ async def purge_ownerless(settings: Settings) -> int:
     for project_uuid in projects:
         await ProjectService(settings, ProjectRepository()).delete(project_uuid)
     for job in jobs:
-        await remove_job_files(settings, str(job["uuid"]), job["export_paths"])
+        await remove_job_files(settings, str(job["uuid"]))
     await database.require_owners()
     if jobs or projects:
         logger.info(
@@ -70,9 +70,7 @@ class UserService:
         files = await self.repo.owned_files(user_uuid)
         await self.repo.delete_owned(user_uuid)
         for job in files:
-            await remove_job_files(
-                self.settings, str(job["uuid"]), job["export_paths"]
-            )
+            await remove_job_files(self.settings, str(job["uuid"]))
         deleted = await self.repo.delete(user_uuid)
         logger.info("Deleted user %s and %d audio(s)", user_uuid, len(files))
         return deleted

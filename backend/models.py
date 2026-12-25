@@ -122,28 +122,7 @@ class ExportRequest(BaseModel):
     only_lines: bool = False
 
 
-class CreateExportRequest(BaseModel):
-    """Model for creating export jobs."""
-    export_type: str = Field(..., pattern="^markdown$")
-
-    class Config:
-        """Pydantic configuration for CreateExportRequest."""
-        json_schema_extra = {
-            "example": {
-                "export_type": "markdown"
-            }
-        }
-
-
 # Response Models
-class TranscriptSegment(BaseModel):
-    """Model for a single transcript segment."""
-    speaker: str
-    text: str
-    start: str
-    end: str
-    low_confidence: bool = False
-
 
 class JobResponse(BaseModel):
     """Model for job information."""
@@ -205,12 +184,6 @@ class JobStatusResponse(BaseModel):
                 "error_message": None
             }
         }
-
-
-class FileNameResponse(BaseModel):
-    """Model for file name response."""
-    uuid: str
-    file_name: str
 
 
 class TranscriptResponse(BaseModel):
@@ -291,53 +264,6 @@ class JobListResponse(BaseModel):
     total: int
     limit: int
     offset: int
-
-
-class ExportJobResponse(BaseModel):
-    """Model for export job creation response."""
-    export_uuid: str
-    job_uuid: str
-    export_type: str
-    status_code: int
-
-    class Config:
-        """Pydantic configuration for ExportJobResponse."""
-        json_schema_extra = {
-            "example": {
-                "export_uuid": "650e8400-e29b-41d4-a716-446655440001",
-                "job_uuid": "550e8400-e29b-41d4-a716-446655440000",
-                "export_type": "markdown",
-                "status_code": 202
-            }
-        }
-
-
-class ExportJobStatusResponse(BaseModel):
-    """Model for export job status."""
-    uuid: str
-    job_uuid: str
-    export_type: str
-    status_code: int
-    progress_percentage: int
-    error_message: Optional[str] = None
-    download_url: Optional[str] = None
-
-    class Config:
-        """Pydantic configuration for ExportJobStatusResponse."""
-        json_schema_extra = {
-            "example": {
-                "uuid": "650e8400-e29b-41d4-a716-446655440001",
-                "job_uuid": "550e8400-e29b-41d4-a716-446655440000",
-                "export_type": "markdown",
-                "status_code": 200,
-                "progress_percentage": 100,
-                "error_message": None,
-                "download_url": (
-                    "/api/v1/jobs/550e8400-e29b-41d4-a716-446655440000/"
-                    "exports/650e8400-e29b-41d4-a716-446655440001/download"
-                )
-            }
-        }
 
 
 class ErrorResponse(BaseModel):

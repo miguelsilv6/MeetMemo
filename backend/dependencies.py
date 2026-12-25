@@ -82,12 +82,6 @@ def get_job_repository():
     return JobRepository()
 
 
-def get_export_repository():
-    """Get ExportRepository instance."""
-    from repositories.export_repository import ExportRepository
-    return ExportRepository()
-
-
 def get_admin_repository():
     """Get AdminRepository instance."""
     from repositories.admin_repository import AdminRepository
@@ -193,28 +187,9 @@ async def get_summary_service(
     return SummaryService(http_client, settings, RuntimeSettingsService(settings))
 
 
-def get_speaker_service(
-    settings: Settings = Depends(get_settings)
-):
-    """Get SpeakerService instance."""
-    from services.speaker_service import SpeakerService
-    return SpeakerService(settings)
-
-
 def get_export_service(
-    settings: Settings = Depends(get_settings),
-    export_repo = Depends(get_export_repository)
+    settings: Settings = Depends(get_settings)
 ):
     """Get ExportService instance."""
     from services.export_service import ExportService
-    return ExportService(settings, export_repo)
-
-
-def get_cleanup_service(
-    settings: Settings = Depends(get_settings),
-    job_repo = Depends(get_job_repository),
-    export_repo = Depends(get_export_repository)
-):
-    """Get CleanupService instance."""
-    from services.cleanup_service import CleanupService
-    return CleanupService(settings, job_repo, export_repo)
+    return ExportService(settings)
