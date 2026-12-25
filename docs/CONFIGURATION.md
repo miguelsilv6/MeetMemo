@@ -88,20 +88,15 @@ Configure in `backend/config.py`:
 
 ```python
 max_file_size: int = 100 * 1024 * 1024  # 100MB
-allowed_audio_types: list[str] = [
-    'audio/wav', 'audio/mpeg', 'audio/mp4',
-    'audio/x-m4a', 'audio/webm', 'audio/flac', 'audio/ogg'
-]
 ```
 
 ## Cleanup Configuration
 
-Auto-cleanup of old jobs and exports:
+Auto-cleanup of old jobs (and of files a deleted audio left on disk):
 
 ```python
 cleanup_interval_hours: int = 1      # Check every hour
 job_retention_hours: int = 12        # Keep jobs for 12 hours
-export_retention_hours: int = 24     # Keep exports for 24 hours
 ```
 
 ## Docker Volumes
@@ -113,7 +108,7 @@ All runtime data is stored in named Docker volumes:
 | `meetmemo_audiofiles` | Uploaded audio files | `/app/audiofiles` |
 | `meetmemo_transcripts` | Transcription JSONs | `/app/transcripts` |
 | `meetmemo_summary` | Summary files | `/app/summary` |
-| `meetmemo_exports` | PDF/Markdown exports | `/app/exports` |
+| `meetmemo_exports` | Unused (emptied at startup) | `/app/exports` |
 | `meetmemo_logs` | Application logs | `/app/logs` |
 | `meetmemo_whisper_cache` | Legacy (unused) | `/root/.cache/whisper` |
 | `meetmemo_huggingface_cache` | Whisper + PyAnnote models | `/root/.cache/huggingface` |
@@ -122,12 +117,7 @@ All runtime data is stored in named Docker volumes:
 
 ## Database Configuration
 
-PostgreSQL connection pool settings in `backend/config.py`:
-
-```python
-db_pool_min_size: int = 5    # Minimum connections
-db_pool_max_size: int = 20   # Maximum connections
-```
+The PostgreSQL connection pool holds 5 to 20 connections (`init_database` in `backend/database.py`).
 
 ## Logging Configuration
 
@@ -302,7 +292,7 @@ SSL/TLS settings in `nginx/nginx.conf`:
 ```nginx
 ssl_protocols TLSv1.2 TLSv1.3;
 ssl_ciphers HIGH:!aNULL:!MD5;
-client_max_body_size 500M;  # Max upload size
+client_max_body_size 500M;  # Max upload size (in the audio uploads' location)
 ```
 
 Proxy timeouts for long-running transcriptions:

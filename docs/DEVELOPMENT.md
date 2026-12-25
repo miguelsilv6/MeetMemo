@@ -135,7 +135,7 @@ docker exec -i meetmemo-postgres psql -U meetmemo meetmemo < backup.sql
 
 ### Manual Testing Workflow
 
-1. Upload audio file or record
+1. Upload audio file
 2. Start transcription
 3. Verify speaker diarization
 4. Edit speaker names

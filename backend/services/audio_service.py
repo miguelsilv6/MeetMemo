@@ -5,6 +5,7 @@ This service handles audio file uploads, format conversion, duplicate detection,
 and file management operations.
 """
 import asyncio
+import hashlib
 import json
 import logging
 import os
@@ -25,7 +26,7 @@ from utils.asr_audio import (
     prepare_asr_audio,
     prepare_channel_asr_audio,
 )
-from utils.file_utils import calculate_file_hash, convert_to_wav
+from utils.file_utils import convert_to_wav
 
 from services.runtime_settings_service import RuntimeSettingsService
 
@@ -78,24 +79,7 @@ class AudioService:
         Raises:
             HTTPException: If file is invalid or too large
         """
-        # Validate file size and collect chunks
         max_bytes = await self.max_upload_bytes()
-        file_size = 0
-        chunks = []
-
-        chunk = await file.read(8192)
-        while chunk:
-            file_size += len(chunk)
-            if file_size > max_bytes:
-                raise HTTPException(
-                    status_code=413,
-                    detail=f"File too large. Maximum size: {max_bytes // MIB} MB"
-                )
-            chunks.append(chunk)
-            chunk = await file.read(8192)
-
-        # Calculate file hash for duplicate detection
-        file_hash = calculate_file_hash(chunks)
 
         # Sanitize filename
         try:
@@ -108,12 +92,26 @@ class AudioService:
         stored_name = f"{job_uuid}{Path(safe_filename).suffix.lower()}"
         file_path = os.path.join(self.settings.upload_dir, stored_name)
 
-        # Save the file to disk (async)
-        async with aiofiles.open(file_path, "wb") as buffer:
-            for chunk in chunks:
-                await buffer.write(chunk)
+        # Written and hashed as it is read, so it is never whole in memory.
+        file_size = 0
+        file_hash = hashlib.sha256()
+        try:
+            async with aiofiles.open(file_path, "wb") as buffer:
+                while chunk := await file.read(MIB):
+                    file_size += len(chunk)
+                    if file_size > max_bytes:
+                        raise HTTPException(
+                            status_code=413,
+                            detail=f"File too large. Maximum size: {max_bytes // MIB} MB"
+                        )
+                    file_hash.update(chunk)
+                    await buffer.write(chunk)
+        except BaseException:
+            if os.path.exists(file_path):
+                os.remove(file_path)
+            raise
 
-        return safe_filename, stored_name, file_hash
+        return safe_filename, stored_name, file_hash.hexdigest()
 
     async def convert_to_wav_async(
         self,
@@ -135,7 +133,13 @@ class AudioService:
 
         # Run conversion in thread pool to avoid blocking event loop
         loop = asyncio.get_event_loop()
-        await loop.run_in_executor(None, convert_to_wav, input_path, output_path)
+        try:
+            await loop.run_in_executor(None, convert_to_wav, input_path, output_path)
+        except Exception:
+            # A conversion stopped halfway leaves part of the audio.
+            if os.path.exists(output_path):
+                os.remove(output_path)
+            raise
 
     async def ensure_asr_audio(
         self,
@@ -229,15 +233,3 @@ class AudioService:
             Existing job data if duplicate found, None otherwise
         """
         return await self.job_repo.find_by_hash(file_hash, user_uuid)
-
-    def validate_audio_type(self, content_type: str) -> bool:
-        """
-        Validate audio file MIME type.
-
-        Args:
-            content_type: File MIME type
-
-        Returns:
-            True if valid audio type, False otherwise
-        """
-        return content_type in self.settings.allowed_audio_types

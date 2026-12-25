@@ -19,14 +19,14 @@ from dependencies import (
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from models import ExportRequest
-from repositories.call_record_repository import CallRecordRepository, summary_context
+from repositories.call_record_repository import CallRecordRepository
 from repositories.docx_template_repository import DocxTemplateRepository
 from repositories.job_repository import JobRepository
 from services.export_service import ExportService
 from services.imei import summary_with_imeis
 from services.job_files import revision_of
 from services.summary_service import SummaryService
-from utils.formatters import attachment_header, format_transcript_for_llm
+from utils.formatters import attachment_header
 
 logger = logging.getLogger(__name__)
 
@@ -69,45 +69,6 @@ async def _get_transcript_json(
     raise HTTPException(status_code=404, detail=f"Transcript not found for job {uuid}")
 
 
-async def _get_summary_content(
-    uuid: str,
-    job: dict,
-    summary_service: SummaryService,
-    settings: Settings
-) -> str:
-    """
-    Get summary content for a job (cached or generate new).
-
-    Args:
-        uuid: Job UUID
-        job: Job data dictionary
-        summary_service: Summary service instance
-        settings: Application settings
-
-    Returns:
-        Summary content string
-
-    Raises:
-        HTTPException: If unable to get or generate summary
-    """
-    # Check for cached summary first
-    cached_summary = await summary_service.get_cached_summary(uuid)
-    if cached_summary:
-        return cached_summary
-
-    # Generate new summary
-    transcript_json = await _get_transcript_json(uuid, job, settings)
-    formatted_transcript = format_transcript_for_llm(transcript_json)
-    summary = await summary_service.summarize(
-        formatted_transcript, call_context=await summary_context(uuid)
-    )
-
-    # Cache for future use
-    await summary_service.save_summary(uuid, summary)
-
-    return summary
-
-
 async def _call_summary(records: CallRecordRepository, job_uuid: str):
     """The main fields of the audio's call record (None without one), for the export."""
     record = await records.get(job_uuid)
@@ -141,7 +102,10 @@ async def export_markdown(  # pylint: disable=too-many-arguments,too-many-positi
     try:
         # Get data
         meeting_title = job['file_name']
-        summary_content = await _get_summary_content(uuid, job, summary_service, settings)
+        # Never made here: that would run the language model outside its queue.
+        summary_content = await summary_service.get_cached_summary(uuid)
+        if not summary_content:
+            raise HTTPException(status_code=409, detail="The audio has no summary yet")
         transcript_json = await _get_transcript_json(uuid, job, settings)
 
         # Get optional timestamp

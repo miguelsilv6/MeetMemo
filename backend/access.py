@@ -7,7 +7,10 @@ project belongs to one user: anyone else gets a 404, so they cannot even learn
 that it exists. State-changing requests must carry a custom header, which a
 cross-site form cannot send.
 """
+import contextlib
 import math
+import shutil
+import tempfile
 from dataclasses import dataclass
 from typing import Optional
 from uuid import UUID
@@ -20,12 +23,17 @@ from dependencies import (
     get_user_repository,
 )
 from fastapi import Depends, HTTPException, Request
+from fastapi.responses import JSONResponse
+from starlette.requests import ClientDisconnect
 
 USER_COOKIE = "meetmemo_session"
 ADMIN_COOKIE = "meetmemo_admin"
 # Both cookies cover the whole API: the audio player's <audio src> and the
 # admin's view of users' content need them outside /auth and /admin.
 COOKIE_PATH = "/api/v1"
+
+# Disk space (bytes) an upload must leave free, for the database and the audios under way.
+UPLOAD_HEADROOM = 1024 ** 3
 
 # 402 detail when an upload finds no token left.
 NO_TOKENS_DETAIL = "No tokens left. Ask the administrator for more."
@@ -110,6 +118,34 @@ def is_https(request: Request) -> bool:
     """Whether the browser reached us over HTTPS (possibly through a proxy)."""
     proto = request.headers.get("x-forwarded-proto") or request.url.scheme
     return proto.split(",")[0].strip().lower() == "https"
+
+
+async def refused_upload(request: Request) -> Optional[JSONResponse]:
+    """
+    The refusal of a form upload that must not be stored, or None. FastAPI reads
+    (and stores in the temporary folder) a whole form before a route's
+    dependencies run, so without this anyone could fill the disk.
+    """
+    if not request.headers.get("content-type", "").lower().startswith(
+        ("multipart/", "application/x-www-form-urlencoded")
+    ):
+        return None
+    try:
+        await get_principal(
+            await get_session_principal(request, get_user_repository(), get_admin_repository())
+        )
+        size = request.headers.get("content-length", "")
+        if not size.isdigit():
+            raise HTTPException(status_code=411, detail="The upload must say its size")
+        if int(size) > shutil.disk_usage(tempfile.gettempdir()).free - UPLOAD_HEADROOM:
+            raise HTTPException(status_code=507, detail="There is not enough disk space for it")
+    except HTTPException as e:
+        # Received but kept nowhere: answered halfway, nginx would report a 502 instead.
+        with contextlib.suppress(ClientDisconnect):
+            async for _ in request.stream():
+                pass
+        return JSONResponse({"detail": e.detail}, status_code=e.status_code)
+    return None
 
 
 async def require_request_header(request: Request) -> None:

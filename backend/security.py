@@ -1,6 +1,5 @@
 """Security utilities for input validation and sanitization."""
 import re
-import uuid as uuid_lib
 from pathlib import Path
 
 from fastapi import HTTPException
@@ -58,34 +57,6 @@ def sanitize_filename(filename: str, max_length: int = 255) -> str:
         )
 
     return safe_filename
-
-
-def validate_uuid_format(uuid: str) -> str:
-    """
-    Validate UUID format (supports both legacy 4-digit and UUID4 format).
-
-    Args:
-        uuid: The UUID string to validate
-
-    Returns:
-        Normalized UUID string
-
-    Raises:
-        HTTPException: If UUID format is invalid
-    """
-    # Handle legacy 4-digit format
-    if len(uuid) <= 4 and uuid.isdigit():
-        return uuid.zfill(4)
-
-    # Validate UUID4 format
-    try:
-        uuid_lib.UUID(uuid)
-        return uuid
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Invalid UUID format: {uuid}"
-        ) from exc
 
 
 def sanitize_log_data(data: str) -> str:

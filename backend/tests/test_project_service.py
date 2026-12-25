@@ -103,7 +103,6 @@ def test_translation_files_belong_to_exactly_one_audio(tmp_path):
 
 def test_removing_a_job_deletes_every_file_it_produced(tmp_path):
     s = _settings(tmp_path)
-    export = _touch(os.path.join(s.export_dir, "export.docx"))
     os.makedirs(os.path.dirname(asr_audio_path(s.upload_dir, "job1")))
     mine = [
         _touch(os.path.join(s.upload_dir, "job1.wav")),
@@ -112,7 +111,6 @@ def test_removing_a_job_deletes_every_file_it_produced(tmp_path):
         _touch(os.path.join(s.transcript_edited_dir, "job1.json")),
         _touch(os.path.join(s.summary_dir, "job1.txt")),
         _touch(os.path.join(s.translation_dir, "job1.pt-PT.json")),
-        export,
     ]
     # Another job's files, even one whose audio the user named "job1.wav".
     other = [
@@ -121,7 +119,7 @@ def test_removing_a_job_deletes_every_file_it_produced(tmp_path):
         _touch(os.path.join(s.translation_dir, "job10.pt-PT.json")),
     ]
 
-    removed = asyncio.run(remove_job_files(s, "job1", [export]))
+    removed = asyncio.run(remove_job_files(s, "job1"))
 
     assert sorted(removed) == sorted(mine)
     assert all(os.path.exists(p) for p in other)
@@ -175,7 +173,7 @@ class FakeProjectRepo:
                            "num_speakers": num_speakers, "control_uuid": control_uuid}
 
     async def files(self, project_uuid):
-        return [{"uuid": j["uuid"], "file_name": j["file_name"], "export_paths": []}
+        return [{"uuid": j["uuid"], "file_name": j["file_name"]}
                 for j in self.jobs.values() if j["project_uuid"] == project_uuid]
 
     async def delete(self, project_uuid):

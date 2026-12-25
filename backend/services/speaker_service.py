@@ -1,19 +1,4 @@
-"""
-Speaker service for managing speaker names in transcripts.
-
-This service handles speaker name updates and transcript formatting.
-"""
-import json
-import logging
-import os
-
-import aiofiles
-from config import Settings
-from utils.formatters import format_speaker_name, format_transcript_for_llm
-
-from services.job_files import write_segments
-
-logger = logging.getLogger(__name__)
+"""Renaming the speakers of a transcript."""
 
 
 def rename_channel_speakers(transcription_data: dict, mapping: dict[str, str]) -> bool:
@@ -34,81 +19,10 @@ def rename_channel_speakers(transcription_data: dict, mapping: dict[str, str]) -
     return changed
 
 
-class SpeakerService:
-    """Service for speaker name management."""
-
-    def __init__(self, settings: Settings):
-        """
-        Initialize SpeakerService.
-
-        Args:
-            settings: Application settings
-        """
-        self.settings = settings
-
-    async def update_speaker_names(
-        self,
-        job_uuid: str,
-        file_name: str,
-        mapping: dict[str, str]
-    ) -> list[dict]:
-        """
-        Update speaker names in transcript.
-
-        Args:
-            job_uuid: Job UUID
-            file_name: Transcript file name
-            mapping: Dict mapping old speaker names to new names
-
-        Returns:
-            Updated transcript data
-
-        Raises:
-            Exception: If update fails
-        """
-        # Rename on the transcript as it is now: the edited copy if there is
-        # one (it carries the earlier edits and renames), else the original.
-        # The original is never written.
-        edited_path = os.path.join(self.settings.transcript_edited_dir, f"{file_name}.json")
-        original_path = os.path.join(self.settings.transcript_dir, f"{file_name}.json")
-        source_path = edited_path if os.path.exists(edited_path) else original_path
-
-        async with aiofiles.open(source_path, "r", encoding="utf-8") as f:
-            transcript_json = await f.read()
-
-        transcript_data = json.loads(transcript_json)
-
-        # Apply speaker name mapping
-        for entry in transcript_data:
-            old_name = entry.get("speaker", "")
-            if old_name in mapping:
-                entry["speaker"] = mapping[old_name]
-
-        await write_segments(self.settings, file_name, transcript_data)
-
-        logger.info("Updated speaker names for job %s", job_uuid)
-        return transcript_data
-
-    def format_for_llm(self, transcript_json: str) -> str:
-        """
-        Format transcript for LLM consumption.
-
-        Args:
-            transcript_json: JSON string of transcript
-
-        Returns:
-            Formatted transcript text
-        """
-        return format_transcript_for_llm(transcript_json)
-
-    def format_name(self, speaker_name: str) -> str:
-        """
-        Format speaker name for display.
-
-        Args:
-            speaker_name: Raw speaker name
-
-        Returns:
-            Formatted speaker name
-        """
-        return format_speaker_name(speaker_name)
+def rename_speakers(segments: list[dict], mapping: dict[str, str]) -> list[dict]:
+    """The transcript's segments with the speakers renamed (the ones given stay as they are)."""
+    return [
+        {**segment, "speaker": mapping[segment["speaker"]]}
+        if segment.get("speaker") in mapping else segment
+        for segment in segments
+    ]

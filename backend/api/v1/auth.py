@@ -95,12 +95,12 @@ async def login(
 ) -> dict:
     """Start a session, as the administrator or as a user, depending on the username."""
     client = client_key(request)
-    if _rate_limiter.is_blocked(client):
+    username = body.username.strip()
+    if not _rate_limiter.attempt(client, username):
         raise HTTPException(
             status_code=429, detail="Too many failed attempts. Try again later."
         )
 
-    username = body.username.strip()
     try:
         admin = await admins.get_credentials()
     except Exception:  # pylint: disable=broad-exception-caught
@@ -117,7 +117,6 @@ async def login(
         stored_hash = account["password_hash"] if account else DUMMY_PASSWORD_HASH
     password_ok = await _verify(body.password, stored_hash)
     if not password_ok or not (as_admin or (account and account["is_active"])):
-        _rate_limiter.record_failure(client, username)
         logger.warning("Failed login from %s", client)
         raise HTTPException(status_code=401, detail="Invalid username or password.")
 

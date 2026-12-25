@@ -76,16 +76,6 @@
     "maxSize": "máx. {{max}} MB",
     "uploading": "A carregar..."
   },
-  "recording": {
-    "title": "Gravar Comunicação ao Vivo",
-    "subtitle": "Grava áudio diretamente do teu microfone",
-    "tipLabel": "Dica:",
-    "tipText": "Para melhores resultados, usa um microfone de qualidade e minimiza o ruído de fundo",
-    "recording": "A gravar...",
-    "startRecording": "Iniciar Gravação",
-    "notSupported": "O teu navegador não suporta gravação de áudio",
-    "requiresHttps": "A gravação requer HTTPS. Acede a esta página via HTTPS para ativar o acesso ao microfone"
-  },
   "recentJobs": {
     "title": "Transcrições recentes",
     "all": "Transcrições",
@@ -267,12 +257,6 @@
       "textLabel": "Texto do Resumo",
       "placeholder": "Introduz o texto do resumo..."
     },
-    "recording": {
-      "title": "Gravação em Curso",
-      "subtitle": "A gravar áudio do teu microfone...",
-      "hint": "Clica em \"Parar Gravação\" quando terminares",
-      "stopRecording": "Parar Gravação"
-    },
     "removeSpeaker": {
       "title": "Remover Interlocutor",
       "description_zero": "<strong>{{speaker}}</strong> tem {{count}} segmentos. O que deve acontecer a eles?",
@@ -303,6 +287,7 @@
     "exportOptions": "Opções de Exportação",
     "summaryPlusTranscript": "Resumo IA + Transcrição",
     "exportMarkdown": "Exportar Markdown",
+    "exportFailed": "Não foi possível exportar o resumo. Se a transcrição foi alterada, o resumo foi apagado. Gera o resumo de novo.",
     "transcriptOnly": "Apenas Transcrição",
     "onlyLines": "Só as falas (sem dados da chamada)",
     "onlyLinesHint": "Exporta apenas a transcrição, sem os dados da chamada, a data, a nota de revisão, o SHA-256 do áudio nem o modelo Word",
@@ -426,10 +411,6 @@
     "generateSummary": "Falha ao gerar o resumo",
     "updateSummary": "Falha ao atualizar o resumo",
     "uploadFile": "Falha ao carregar o ficheiro",
-    "uploadRecording": "Falha ao carregar a gravação",
-    "micDenied": "Acesso ao microfone negado. Permite o acesso ao microfone para gravar.",
-    "micNotFound": "Nenhum microfone encontrado. Liga um microfone e tenta novamente.",
-    "startRecordingFailed": "Falha ao iniciar a gravação: {{message}}",
     "loadJob": "Falha ao carregar a comunicação",
     "deleteMeeting": "Falha ao eliminar a comunicação",
     "transcriptNotFound": "Transcrição não encontrada para esta comunicação. Pode ter sido eliminada ou o processamento falhou.",
@@ -636,7 +617,7 @@
         },
         "max_upload_mb": {
           "label": "Tamanho máximo por ficheiro (MB)",
-          "help": "Aplica-se aos áudios carregados, às gravações feitas no browser e aos áudios dos inquéritos, a partir de agora. Máximo 500 MB: é o limite do nginx, e cada ficheiro é mantido em memória enquanto é recebido."
+          "help": "Aplica-se aos áudios carregados e aos áudios dos inquéritos, a partir de agora. Máximo 500 MB: é o limite do nginx."
         },
         "default_daily_tokens": {
           "label": "Tokens diários por omissão",

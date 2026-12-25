@@ -196,18 +196,10 @@ class UserRepository:
     # ------------------------------------------------------------------
 
     async def owned_files(self, uuid: str) -> list[dict]:
-        """Every audio of the account (in projects or not) with its export files."""
+        """Every audio of the account (in projects or not)."""
         async with get_db() as conn:
             rows = await conn.fetch(
-                """SELECT j.uuid, j.file_name,
-                          COALESCE(
-                              ARRAY_AGG(e.file_path) FILTER (WHERE e.file_path IS NOT NULL),
-                              '{}'
-                          ) AS export_paths
-                   FROM jobs j
-                   LEFT JOIN export_jobs e ON e.job_uuid = j.uuid
-                   WHERE j.user_uuid = $1
-                   GROUP BY j.uuid, j.file_name""",
+                """SELECT uuid, file_name FROM jobs WHERE user_uuid = $1""",
                 uuid,
             )
         return [dict(row) for row in rows]

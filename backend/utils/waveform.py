@@ -76,20 +76,3 @@ def compute_waveform(
             _bucket_peaks(frames[:, channel], buckets) for channel in range(channels)
         ]
     return result
-
-
-def compute_waveform_peaks(
-    file_path: str,
-    start: float,
-    end: float,
-    buckets: int = 100
-) -> list[dict]:
-    """
-    The downmixed (mono) min/max peak envelope for a time range.
-
-    Example:
-        >>> peaks = compute_waveform_peaks("meeting.wav", 12.5, 15.0, buckets=50)
-        >>> len(peaks) <= 50
-        True
-    """
-    return compute_waveform(file_path, start, end, buckets)["peaks"]

@@ -1,7 +1,13 @@
 """The stored recording keeps its original channels and sample rate."""
+import asyncio
 import wave
+from io import BytesIO
+from types import SimpleNamespace
 
 import numpy as np
+import pytest
+from fastapi import HTTPException, UploadFile
+from services.audio_service import AudioService
 from utils.file_utils import convert_to_wav
 
 
@@ -43,3 +49,21 @@ def test_telephone_rate_mono_recording_is_not_resampled(tmp_path):
 
     channels, rate, _ = _read_wav(tmp_path / "stored.wav")
     assert (channels, rate) == (1, 8000)
+
+
+def test_neither_a_refused_upload_nor_a_failed_conversion_leaves_a_file(tmp_path):
+    class Limit:
+        async def get(self):
+            return SimpleNamespace(max_upload_mb=2)
+
+    service = AudioService(SimpleNamespace(upload_dir=str(tmp_path)), None, Limit())
+    too_big = UploadFile(BytesIO(b"x" * (2 * 1024 * 1024 + 1)), filename="a.mp3")
+    with pytest.raises(HTTPException) as refused:
+        asyncio.run(service.upload_audio("job", too_big))
+    assert refused.value.status_code == 413
+
+    (tmp_path / "broken.mp3").write_bytes(b"not audio")
+    with pytest.raises(Exception):
+        asyncio.run(service.convert_to_wav_async(str(tmp_path / "broken.mp3"),
+                                                 str(tmp_path / "broken.wav")))
+    assert [p.name for p in tmp_path.iterdir()] == ["broken.mp3"]

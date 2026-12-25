@@ -3,8 +3,7 @@ Every file a job leaves on disk, so that deleting a job removes all of it.
 
 Every file of a job is named by its UUID (audio, ASR copies, transcripts,
 translations, summary), never by the file name the user gave, so one user's
-audio can never be stored under another's name; plus the export files
-recorded for it in the database.
+audio can never be stored under another's name.
 """
 import asyncio
 import hashlib
@@ -106,20 +105,18 @@ def audio_path(settings: Settings, job_uuid: str) -> str:
 def derived_file_paths(
     settings: Settings,
     job_uuid: str,
-    export_paths: Iterable[str] = (),
 ) -> list[str]:
     """
     Paths of what was made from the audio's transcript (existing or not):
-    transcripts, summary, translations and exports. The audio itself and its
-    ASR copy are not among them.
+    transcripts, summary and translations. The audio itself and its ASR copy are not among them.
     """
     job_uuid = str(job_uuid)
     return [
         os.path.join(settings.summary_dir, f"{job_uuid}.txt"),
         os.path.join(settings.transcript_dir, f"{job_uuid}.json"),
         os.path.join(settings.transcript_edited_dir, f"{job_uuid}.json"),
+        os.path.join(settings.transcript_edited_dir, f"{job_uuid}.json.tmp"),
         *translation_files(settings.translation_dir, job_uuid),
-        *[path for path in export_paths if path],
     ]
 
 
@@ -152,20 +149,18 @@ def asr_file_paths(settings: Settings, job_uuid: str) -> list[str]:
 def job_file_paths(
     settings: Settings,
     job_uuid: str,
-    export_paths: Iterable[str] = (),
 ) -> list[str]:
     """Paths of every file the job may have created (existing or not)."""
     return [
         audio_path(settings, job_uuid),
         *asr_file_paths(settings, job_uuid),
-        *derived_file_paths(settings, job_uuid, export_paths),
+        *derived_file_paths(settings, job_uuid),
     ]
 
 
 async def remove_job_files(
     settings: Settings,
     job_uuid: str,
-    export_paths: Iterable[str] = (),
 ) -> list[str]:
     """
     Delete every file of a job, logging (not raising) individual failures.
@@ -173,9 +168,7 @@ async def remove_job_files(
     Returns:
         The paths that were deleted.
     """
-    return await remove_files(
-        job_file_paths(settings, job_uuid, export_paths), job_uuid
-    )
+    return await remove_files(job_file_paths(settings, job_uuid), job_uuid)
 
 
 def rename_legacy_files(settings: Settings, jobs: Iterable[dict]) -> int:

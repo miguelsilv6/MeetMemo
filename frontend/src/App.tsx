@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslation as useI18n } from 'react-i18next';
 import { Alert, Button, Card, Container, Modal } from '@govtechsg/sgds-react';
@@ -11,7 +11,6 @@ import type { Me } from './types/auth';
 import useBackendHealth from './hooks/useBackendHealth';
 import useJobHistory from './hooks/useJobHistory';
 import useFileUpload from './hooks/useFileUpload';
-import useAudioRecording from './hooks/useAudioRecording';
 import useTranscriptPolling from './hooks/useTranscriptPolling';
 import useTranscript from './hooks/useTranscript';
 import useSpeakerManagement from './hooks/useSpeakerManagement';
@@ -58,7 +57,6 @@ import EditSpeakersModal from './components/Modals/EditSpeakersModal';
 import { hasDefaultSpeakerNames } from './utils/speakerNames';
 import EditTextModal from './components/Modals/EditTextModal';
 import EditSummaryModal from './components/Modals/EditSummaryModal';
-import RecordingModal from './components/Modals/RecordingModal';
 import SplitSegmentModal from './components/Modals/SplitSegmentModal';
 
 import './App.css';
@@ -67,7 +65,13 @@ function App() {
   const { t } = useI18n();
   // Core application state
   const [currentStep, setCurrentStep] = useState<WorkflowStep>('upload');
-  const [jobId, setJobId] = useState<string | null>(null);
+  const [jobId, showJobId] = useState<string | null>(null);
+  // The same at once, for answers that arrive after another audio was opened.
+  const openJobId = useRef<string | null>(null);
+  const setJobId = useCallback((id: string | null) => {
+    openJobId.current = id;
+    showJobId(id);
+  }, []);
   const [error, setError] = useState<string | null>(null);
   // The project a transcript was opened from, for the way back to it.
   const [openedFromProject, setOpenedFromProject] = useState<{
@@ -209,32 +213,30 @@ function App() {
     startPolling
   );
 
-  // Audio recording
+  // Job history
   const {
-    isRecording,
-    recordingTime,
-    stopRecording,
-    cleanup: cleanupRecording,
-  } = useAudioRecording(
-    setError,
-    setCurrentStep,
-    setProcessingProgress,
-    setJobId,
+    recentJobs,
+    loadingJobs,
+    fetchRecentJobs,
+    handleLoadJob: loadJob,
+    openingJob,
+    handleDeleteJob,
+  } = useJobHistory(
+    backendReady && signedIn,
     setTranscriptWithColors,
-    startPolling
+    setCurrentStep,
+    setJobId,
+    setSelectedFile,
+    setError,
+    handleUpload,
+    (uuid) => openJobId.current === uuid
   );
 
-  // Job history
-  const { recentJobs, loadingJobs, fetchRecentJobs, handleLoadJob, openingJob, handleDeleteJob } =
-    useJobHistory(
-      backendReady && signedIn,
-      setTranscriptWithColors,
-      setCurrentStep,
-      setJobId,
-      setSelectedFile,
-      setError,
-      handleUpload
-    );
+  // Another audio still being followed here must not show up over this one.
+  const handleLoadJob = (job: RecentJob) => {
+    stopPolling();
+    return loadJob(job);
+  };
 
   // The list is loaded with the page; opening it later shows what changed since.
   useEffect(() => {
@@ -283,8 +285,7 @@ function App() {
   // the user regenerate it — the backend serves the cached copy for a job
   // that already has one.
   const handleViewRecentSummary = async (job: RecentJob) => {
-    await handleLoadJob(job);
-    await generateSummaryFor(job.uuid);
+    if (await handleLoadJob(job)) await generateSummaryFor(job.uuid);
   };
 
   // The tab's title tells how the processing goes while the user is elsewhere,
@@ -304,7 +305,6 @@ function App() {
   // Start new meeting handler
   const handleStartNewMeeting = () => {
     stopPolling();
-    cleanupRecording();
     setCurrentStep('upload');
     setSelectedFile(null);
     setJobId(null);
@@ -356,7 +356,6 @@ function App() {
 
   // Open an audio of the transcriptions page, leaving whatever was open before.
   const leaveTranscriptions = () => {
-    stopPolling();
     setOpenedFromProject(null);
     window.location.hash = '';
   };
@@ -369,8 +368,12 @@ function App() {
   ) => {
     setOpenedFromProject({ uuid: project.uuid, name: project.name });
     window.location.hash = '';
-    await handleLoadJob({ uuid: audio.uuid, filename: audio.file_name, status_code: 200 });
-    if (summary) await generateSummaryFor(audio.uuid);
+    const opened = await handleLoadJob({
+      uuid: audio.uuid,
+      filename: audio.file_name,
+      status_code: 200,
+    });
+    if (summary && opened) await generateSummaryFor(audio.uuid);
   };
 
   // Open an audio found by its text, at the line chosen.
@@ -738,13 +741,6 @@ function App() {
         editingSummary={editingSummary}
         setEditingSummary={setEditingSummary}
         handleSaveSummary={handleSaveSummary}
-      />
-
-      <RecordingModal
-        show={isRecording}
-        onHide={() => {}}
-        recordingTime={recordingTime}
-        onStop={stopRecording}
       />
     </div>
   );

@@ -61,6 +61,16 @@ def test_rate_limiter_blocks_after_max_failures_within_the_window():
     assert not limiter.is_blocked("1.2.3.4")
 
 
+def test_attempts_sent_all_at_once_do_not_slip_past_the_limit():
+    limiter = LoginRateLimiter(max_failures=3, window_seconds=60, clock=FakeClock())
+
+    # None of them has been answered yet when the next one arrives.
+    assert [limiter.attempt("ip", "ana") for _ in range(5)] == [True] * 3 + [False] * 2
+
+    limiter.reset("ip", "ana")  # one of them was right
+    assert limiter.attempt("ip", "ana")
+
+
 def test_rate_limiter_reset_clears_failures():
     limiter = LoginRateLimiter(max_failures=1, window_seconds=60, clock=FakeClock())
     limiter.record_failure("ip")

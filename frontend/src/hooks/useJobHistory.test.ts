@@ -6,7 +6,7 @@ import type { Transcript } from '../types/api';
 
 vi.mock('../services/api');
 
-function setup() {
+function setup(isOpen: (uuid: string) => boolean = () => true) {
   const setTranscriptWithColors = vi.fn();
   const setCurrentStep = vi.fn();
   const setJobId = vi.fn();
@@ -21,7 +21,8 @@ function setup() {
       setJobId,
       setSelectedFile,
       setError,
-      handleUpload
+      handleUpload,
+      isOpen
     )
   );
   return { hook, setCurrentStep, setSelectedFile, setTranscriptWithColors, setError };
@@ -32,6 +33,21 @@ beforeEach(() => {
 });
 
 describe('useJobHistory', () => {
+  it('drops a transcript that arrives after another audio was opened', async () => {
+    vi.mocked(api.getJobs).mockResolvedValue({ jobs: {} });
+    vi.mocked(api.getTranscript).mockResolvedValue({ segments: [], full_transcript: '[]' });
+    const { hook, setTranscriptWithColors, setCurrentStep } = setup(() => false);
+
+    let opened = true;
+    await act(async () => {
+      opened = await hook.result.current.handleLoadJob({ uuid: 'u1', status_code: 200 });
+    });
+
+    expect(opened).toBe(false);
+    expect(setTranscriptWithColors).not.toHaveBeenCalled();
+    expect(setCurrentStep).not.toHaveBeenCalled();
+  });
+
   it('fetches and normalizes the recent jobs on mount', async () => {
     vi.mocked(api.getJobs).mockResolvedValue({
       jobs: {
@@ -140,7 +156,7 @@ describe('useJobHistory', () => {
     const { hook } = setup();
     expect(hook.result.current.openingJob).toBe(false);
 
-    let loading: Promise<void> = Promise.resolve();
+    let loading: Promise<unknown> = Promise.resolve();
     act(() => {
       loading = hook.result.current.handleLoadJob({
         uuid: 'u1',

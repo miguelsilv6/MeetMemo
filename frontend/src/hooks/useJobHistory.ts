@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import * as api from '../services/api';
 import { normalizeTranscript } from '../utils/transcript';
@@ -23,13 +23,16 @@ export default function useJobHistory(
   setJobId: SetJobId,
   setSelectedFile: SetSelectedFile,
   setError: SetError,
-  handleUpload: HandleUpload
+  handleUpload: HandleUpload,
+  /** Whether this audio is still the one open (another may be opened meanwhile). */
+  isOpen: (uuid: string) => boolean
 ) {
   const { t } = useTranslation();
   const [recentJobs, setRecentJobs] = useState<RecentJob[]>([]);
   const [loadingJobs, setLoadingJobs] = useState(false);
   // A transcript is being opened: the page shows a spinner meanwhile.
   const [openingJob, setOpeningJob] = useState(false);
+  const lastLoad = useRef(0);
 
   // Fetch recent jobs
   const fetchRecentJobs = async () => {
@@ -75,8 +78,10 @@ export default function useJobHistory(
     fetchRecentJobs();
   }, [backendReady]);
 
-  // Load a past job
-  const handleLoadJob = async (job: RecentJob) => {
+  // Load a past job. False if another audio was opened before it arrived.
+  const handleLoadJob = async (job: RecentJob): Promise<boolean> => {
+    lastLoad.current += 1;
+    const mine = lastLoad.current;
     setOpeningJob(true);
     try {
       setError(null);
@@ -88,15 +93,17 @@ export default function useJobHistory(
         setCurrentStep('processing');
         // Resume polling for this job
         handleUpload(null, job.uuid);
-        return;
+        return true;
       }
 
       // Try to fetch transcript
       try {
         const transcriptData = await api.getTranscript(job.uuid);
+        if (!isOpen(job.uuid)) return false;
         setTranscriptWithColors(normalizeTranscript(transcriptData));
         setCurrentStep('transcript');
       } catch (err) {
+        if (!isOpen(job.uuid)) return false;
         // Transcript not found - might be incomplete job
         if ((err as ApiError).status === 404) {
           setError(t('errors.transcriptNotFound'));
@@ -107,8 +114,9 @@ export default function useJobHistory(
     } catch (err) {
       setError((err as Error).message || t('errors.loadJob'));
     } finally {
-      setOpeningJob(false);
+      if (lastLoad.current === mine) setOpeningJob(false);
     }
+    return true;
   };
 
   // Delete a job

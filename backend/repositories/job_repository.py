@@ -185,21 +185,20 @@ class JobRepository:
         """
         return await get_diarization_data(uuid)
 
-    async def reset_for_retranscription(self, uuid: str, language: str) -> Optional[list[str]]:
+    async def reset_for_retranscription(self, uuid: str, language: str) -> bool:
         """
         Put a completed audio back at the start, to be transcribed again in
         ``language`` (with the model it was transcribed with): its
-        transcription and diarization data, exports and summary/translation
+        transcription and diarization data and summary/translation
         tasks are dropped, and its token is no longer refundable (it paid for
         the first transcription).
 
         Returns:
-            The paths of the export files to delete, or None if the audio is
-            not completed (still processing, failed, or gone).
+            False if the audio is not completed (still processing, failed, or gone).
         """
         return await self._reset(uuid, language, clear_model=False)
 
-    async def reset_for_reprocessing(self, uuid: str) -> Optional[list[str]]:
+    async def reset_for_reprocessing(self, uuid: str) -> bool:
         """
         Put a completed audio back at the start, to be processed again with
         the admin panel's current settings: as ``reset_for_retranscription``,
@@ -207,14 +206,13 @@ class JobRepository:
         language (or detection) apply.
 
         Returns:
-            The paths of the export files to delete, or None if the audio is
-            not completed.
+            False if the audio is not completed.
         """
         return await self._reset(uuid, None, clear_model=True)
 
     async def _reset(
         self, uuid: str, language: Optional[str], clear_model: bool
-    ) -> Optional[list[str]]:
+    ) -> bool:
         async with get_db() as conn:
             async with conn.transaction():
                 reset = await conn.fetchval(
@@ -229,14 +227,9 @@ class JobRepository:
                     uuid, language, clear_model,
                 )
                 if reset is None:
-                    return None
-                exports = await conn.fetch(
-                    """DELETE FROM export_jobs WHERE job_uuid = $1
-                       RETURNING file_path""",
-                    uuid,
-                )
+                    return False
                 await conn.execute("DELETE FROM llm_tasks WHERE job_uuid = $1", uuid)
-        return [row["file_path"] for row in exports if row["file_path"]]
+        return True
 
     async def update_file_name(self, uuid: str, new_file_name: str) -> None:
         """

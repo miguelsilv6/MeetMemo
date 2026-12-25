@@ -12,7 +12,6 @@ from api.v1 import (
     call_records,
     cue_points,
     errors,
-    export_jobs,
     exports,
     health,
     jobs,
@@ -94,11 +93,6 @@ api_router.include_router(
 api_router.include_router(
     exports.router,
     tags=["exports"]
-)
-
-api_router.include_router(
-    export_jobs.router,
-    tags=["export-jobs"]
 )
 
 api_router.include_router(

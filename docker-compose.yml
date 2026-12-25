@@ -38,7 +38,7 @@ services:
       - torch_cache:/root/.cache/torch
     runtime: nvidia
     environment:
-      - HF_TOKEN=${HF_TOKEN:-CHANGEME}
+      - HF_TOKEN=${HF_TOKEN:-}
       # 1 if a model download stalls (uses plain HTTPS), and 1 to never
       # contact Hugging Face once every model is downloaded.
       - HF_HUB_DISABLE_XET

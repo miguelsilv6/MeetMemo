@@ -2,7 +2,7 @@
 Transcribing an audio again in a chosen language, against a real PostgreSQL
 database: only a completed audio of the caller's own starts over, with the
 language forced; what was made from the old transcript (transcript and its
-edits, summary, translations, exports, summary/translation tasks) is deleted
+edits, summary, translations, summary/translation tasks) is deleted
 while the audio itself stays; no token is charged, and the first one is no
 longer refundable (neither if the new transcription fails nor if the audio is
 deleted while it waits); a project audio goes back to the project queue.
@@ -144,14 +144,9 @@ def test_retranscription_against_real_postgres(monkeypatch, tmp_path):
                 "summary": Path(settings.summary_dir, f"{job}.txt"),
                 "translation": Path(settings.translation_dir, f"{base}.pt-PT.json"),
                 "nllb": Path(settings.translation_dir, f"{base}.pt-PT.nllb.json"),
-                "export": Path(settings.export_dir, f"{job}.md"),
             }
             for path in made.values():
                 path.write_text("x", encoding="utf-8")
-            run(sql("""INSERT INTO export_jobs (uuid, job_uuid, export_type, status_code,
-                                                file_path)
-                       VALUES ($1, $2, 'markdown', 200, $3) RETURNING uuid""",
-                    uuid_lib.uuid4(), job, str(made["export"])))
             run(LlmTaskRepository().enqueue(job, "summary", None, "ana"))
             return job, made
 
@@ -181,7 +176,6 @@ def test_retranscription_against_real_postgres(monkeypatch, tmp_path):
         assert (state["workflow_state"], state["error_message"]) == ("uploaded", None)
         assert run(sql("SELECT language FROM jobs WHERE uuid = $1", job)) == "pt"
         assert run(sql("SELECT transcription_data FROM jobs WHERE uuid = $1", job)) is None
-        assert run(sql("SELECT COUNT(*) FROM export_jobs WHERE job_uuid = $1", job)) == 0
         assert run(sql("SELECT COUNT(*) FROM llm_tasks WHERE job_uuid = $1", job)) == 0
         # The discarded transcript stays in the edit history, with who discarded it.
         assert run(sql("SELECT kind || ':' || edited_by FROM transcript_edits"

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Card, Button } from '@govtechsg/sgds-react';
 import { Download } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -19,6 +20,17 @@ export default function ExportSidebar({
   privileged,
 }: ExportSidebarProps) {
   const { t } = useTranslation();
+  const [failed, setFailed] = useState(false);
+
+  const exportSummary = async () => {
+    if (!jobId) return;
+    setFailed(false);
+    try {
+      await api.downloadMarkdown(jobId, selectedFile?.name);
+    } catch {
+      setFailed(true);
+    }
+  };
 
   return (
     <Card className="mb-4">
@@ -27,14 +39,15 @@ export default function ExportSidebar({
       </Card.Header>
       <Card.Body>
         <h6 className="mb-2 small text-muted">{t('summary.summaryPlusTranscript')}</h6>
-        <Button
-          variant="primary"
-          className="w-100 mb-3"
-          onClick={() => jobId && api.downloadMarkdown(jobId, selectedFile?.name)}
-        >
+        <Button variant="primary" className="w-100 mb-3" onClick={exportSummary}>
           <Download size={18} className="me-2" />
           {t('summary.exportMarkdown')}
         </Button>
+        {failed && (
+          <p className="text-danger small" role="alert">
+            {t('summary.exportFailed')}
+          </p>
+        )}
 
         <h6 className="mb-2 small text-muted">{t('summary.transcriptOnly')}</h6>
         <TranscriptExport jobId={jobId} fileName={selectedFile?.name} privileged={privileged} />

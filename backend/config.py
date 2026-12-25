@@ -72,22 +72,10 @@ class Settings(BaseSettings):
     summary_dir: str = "summary"
     translation_dir: str = "translations"
     export_dir: str = "exports"
-    logs_dir: str = "logs"
 
     # File Limits
     # Default upload limit (bytes) until one is set in the admin panel.
     max_file_size: int = 100 * 1024 * 1024  # 100MB
-    allowed_audio_types: list[str] = [
-        'audio/wav',
-        'audio/mpeg',
-        'audio/mp4',
-        'audio/x-m4a',
-        'audio/webm',
-        'audio/flac',
-        'audio/ogg',
-        'audio/aac',
-        'audio/x-aac'
-    ]
 
     # Processing Configuration
     device: str | None = None  # Will be computed if not set
@@ -110,15 +98,10 @@ class Settings(BaseSettings):
     # Cleanup & Maintenance
     cleanup_interval_hours: int = 1
     job_retention_hours: int = 12
-    export_retention_hours: int = 24
 
     # Timezone Configuration
     # Fixed offset in hours; unset: tokens_timezone, which follows summer time.
     timezone_offset: str | None = None
-
-    # Database Pool Settings
-    db_pool_min_size: int = 5
-    db_pool_max_size: int = 20
 
     # Logging Configuration
     log_level: str = "INFO"  # DEBUG, INFO, WARNING, ERROR, CRITICAL
@@ -197,73 +180,14 @@ class Settings(BaseSettings):
             return ZoneInfo(self.tokens_timezone)
 
     @property
-    def upload_path(self) -> Path:
-        """Get upload directory as Path object."""
-        return Path(self.upload_dir)
-
-    @property
-    def transcript_path(self) -> Path:
-        """Get transcript directory as Path object."""
-        return Path(self.transcript_dir)
-
-    @property
-    def transcript_edited_path(self) -> Path:
-        """Get edited transcript directory as Path object."""
-        return Path(self.transcript_edited_dir)
-
-    @property
     def summary_path(self) -> Path:
         """Get summary directory as Path object."""
         return Path(self.summary_dir)
 
     @property
-    def translation_path(self) -> Path:
-        """Get translation cache directory as Path object."""
-        return Path(self.translation_dir)
-
-    @property
-    def export_path(self) -> Path:
-        """Get export directory as Path object."""
-        return Path(self.export_dir)
-
-    @property
-    def logs_path(self) -> Path:
-        """Get logs directory as Path object."""
-        return Path(self.logs_dir)
-
-    def ensure_directories(self) -> None:
-        """
-        Create all required directories if they don't exist.
-
-        This should be called during application startup.
-        """
-        directories = [
-            self.upload_path,
-            self.transcript_path,
-            self.transcript_edited_path,
-            self.summary_path,
-            self.translation_path,
-            self.export_path,
-            self.logs_path,
-        ]
-
-        for directory in directories:
-            directory.mkdir(parents=True, exist_ok=True)
-
-    @property
     def resolved_profile(self) -> str:
         """The concrete hardware profile in effect (never 'auto')."""
         return self._resolved_profile
-
-    @property
-    def detected_vram_gb(self) -> float | None:
-        """Detected VRAM of the default GPU in GiB, or None on CPU-only hosts."""
-        return self._vram_gb
-
-    @property
-    def detected_gpu_name(self) -> str | None:
-        """Detected default GPU name, or None on CPU-only hosts."""
-        return self._gpu_name
 
     def system_info(self) -> dict:
         """

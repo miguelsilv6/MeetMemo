@@ -207,9 +207,7 @@ class ProjectService:
         files = [f for f in await self.repo.files(project_uuid) if str(f["uuid"]) == job_uuid]
         if not files or not await self.repo.delete_job(project_uuid, job_uuid):
             return False
-        await remove_job_files(
-            self.settings, job_uuid, files[0]["export_paths"]
-        )
+        await remove_job_files(self.settings, job_uuid)
         return True
 
     async def delete(self, project_uuid: str) -> bool:
@@ -218,9 +216,7 @@ class ProjectService:
         if not await self.repo.delete(project_uuid):
             return False
         for job in files:
-            await remove_job_files(
-                self.settings, str(job["uuid"]), job["export_paths"]
-            )
+            await remove_job_files(self.settings, str(job["uuid"]))
         logger.info("Deleted project %s and its %d audio(s)", project_uuid, len(files))
         return True
 

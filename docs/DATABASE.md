@@ -44,44 +44,11 @@ ORDER BY created_at DESC
 LIMIT 10;
 ```
 
-#### `export_jobs` Table
+#### `deleted_jobs` Table
 
-Tracks asynchronous export generation jobs.
-
-| Column | Type | Constraints | Description |
-|--------|------|-------------|-------------|
-| `id` | UUID | PRIMARY KEY | Unique export job identifier |
-| `job_id` | UUID | NOT NULL, FOREIGN KEY → jobs(id) | Reference to parent job |
-| `export_type` | VARCHAR(50) | NOT NULL | Type of export (pdf_summary, markdown_transcript, etc.) |
-| `status` | VARCHAR(50) | NOT NULL, DEFAULT 'pending' | Export status (pending, processing, completed, failed) |
-| `progress` | INTEGER | DEFAULT 0 | Progress percentage (0-100) |
-| `error_message` | TEXT | NULL | Error details if export failed |
-| `file_path` | TEXT | NULL | Path to generated export file |
-| `created_at` | TIMESTAMP | NOT NULL, DEFAULT NOW() | Creation timestamp |
-| `updated_at` | TIMESTAMP | NOT NULL, DEFAULT NOW() | Last update timestamp |
-
-**Foreign Key:**
-- `job_id` references `jobs(id)` ON DELETE CASCADE
-
-**Indexes:**
-- Primary key on `id`
-- Index on `job_id` for lookups
-- Index on `created_at` for cleanup queries
-
-**Export Types:**
-- `pdf_summary` - PDF version of summary
-- `markdown_summary` - Markdown version of summary
-- `pdf_transcript` - PDF version of transcript
-- `markdown_transcript` - Markdown version of transcript
-
-**Example:**
-```sql
-SELECT e.id, e.export_type, e.status, e.progress, j.file_name
-FROM export_jobs e
-JOIN jobs j ON e.job_id = j.id
-WHERE e.status = 'completed'
-ORDER BY e.created_at DESC;
-```
+The audios deleted (filled by a trigger on `jobs`), kept for a day and until
+every file of theirs is gone from the disk: the hourly cleanup deletes what a
+crash or a failed delete left behind.
 
 ## Connection Configuration
 
@@ -90,8 +57,6 @@ Configured in `backend/config.py`:
 ```python
 class Settings(BaseSettings):
     database_url: str  # postgresql://user:pass@host:port/dbname
-    db_pool_min_size: int = 5
-    db_pool_max_size: int = 20
 ```
 
 Default connection string (Docker):
@@ -148,23 +113,6 @@ ORDER BY created_at DESC
 LIMIT 50 OFFSET 0;
 ```
 
-### Get Job with Export Status
-
-```sql
-SELECT 
-    j.id,
-    j.file_name,
-    j.status as job_status,
-    j.workflow_state,
-    e.id as export_id,
-    e.export_type,
-    e.status as export_status,
-    e.progress
-FROM jobs j
-LEFT JOIN export_jobs e ON j.id = e.job_id
-WHERE j.id = 'your-uuid-here';
-```
-
 ### Clean Up Old Jobs
 
 ```sql
@@ -218,11 +166,9 @@ docker exec -i meetmemo-postgres psql -U meetmemo meetmemo < jobs_backup.sql
 ```sql
 -- Analyze tables for query optimization
 ANALYZE jobs;
-ANALYZE export_jobs;
 
 -- Full vacuum (reclaim storage)
 VACUUM FULL jobs;
-VACUUM FULL export_jobs;
 ```
 
 ### Check Table Sizes
@@ -323,13 +269,11 @@ SELECT pg_terminate_backend(pid);
 The cleanup service automatically removes old data:
 
 - **Jobs**: Deleted after `job_retention_hours` (default: 12 hours)
-- **Export Jobs**: Deleted after `export_retention_hours` (default: 24 hours)
 
 Configure in `backend/config.py`:
 ```python
 cleanup_interval_hours: int = 1
 job_retention_hours: int = 12
-export_retention_hours: int = 24
 ```
 
 ## Security

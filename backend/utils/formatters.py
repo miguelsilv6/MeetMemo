@@ -11,34 +11,6 @@ from typing import Optional
 from urllib.parse import quote
 
 
-def format_result(diarized: list) -> list[dict]:
-    """
-    Format diarized results into a list of dictionaries.
-
-    Each dict contains speaker, text, start, and end time.
-
-    Args:
-        diarized: List of tuples (segment, speaker, utterance)
-
-    Returns:
-        List of formatted transcript segments
-
-    Example:
-        >>> segments = [(Segment(0, 5), "SPEAKER_00", "Hello")]
-        >>> format_result(segments)
-        [{'speaker': 'SPEAKER_00', 'text': 'Hello', 'start': '0.00', 'end': '5.00'}]
-    """
-    full_transcript = []
-    for segment, speaker, utterance in diarized:
-        full_transcript.append({
-            "speaker": speaker,
-            "text": utterance.strip(),
-            "start": f"{segment.start:.2f}",
-            "end": f"{segment.end:.2f}",
-        })
-    return full_transcript
-
-
 def format_timestamp(seconds_str: str) -> str:
     """
     Format timestamp from seconds to MM:SS format.

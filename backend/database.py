@@ -88,18 +88,11 @@ async def ensure_users_schema():
 
 
 async def ownerless_rows() -> tuple[list[dict], list[str]]:
-    """Jobs (with export files) and project UUIDs from before users existed."""
+    """Jobs and project UUIDs from before users existed."""
     async with get_db() as conn:
         jobs = await conn.fetch(
-            """SELECT j.uuid, j.file_name,
-                      COALESCE(
-                          ARRAY_AGG(e.file_path) FILTER (WHERE e.file_path IS NOT NULL),
-                          '{}'
-                      ) AS export_paths
-               FROM jobs j
-               LEFT JOIN export_jobs e ON e.job_uuid = j.uuid
-               WHERE j.user_uuid IS NULL
-               GROUP BY j.uuid, j.file_name"""
+            """SELECT uuid, file_name FROM jobs
+               WHERE user_uuid IS NULL"""
         )
         projects = await conn.fetch("SELECT uuid FROM projects WHERE user_uuid IS NULL")
     return [dict(row) for row in jobs], [str(row["uuid"]) for row in projects]
@@ -133,7 +126,7 @@ TOKENS_SCHEMA_PATHS = [
                  "021_job_concluded.sql", "022_project_controls.sql",
                  "023_project_targets.sql", "024_project_contacts.sql",
                  "025_error_log.sql", "026_transcript_edits.sql",
-                 "027_control_position.sql")
+                 "027_control_position.sql", "028_deleted_jobs.sql")
 ]
 
 DEFAULT_TOKENS_TIMEZONE = "Europe/Lisbon"
@@ -343,18 +336,6 @@ async def update_status(uuid: str, new_status: int) -> None:
     logger.debug("Updated status for job %s to %s", uuid, new_status)
 
 
-async def update_progress(uuid: str, progress: int, stage: str) -> None:
-    """Update job progress and processing stage."""
-    async with get_db() as conn:
-        await conn.execute(
-            """UPDATE jobs
-               SET progress_percentage = $1, processing_stage = $2
-               WHERE uuid = $3""",
-            progress, stage, uuid
-        )
-    logger.debug("Updated progress for job %s to %s%% (%s)", uuid, progress, stage)
-
-
 async def update_error(uuid: str, error_message: str) -> None:
     """Update job with error message and set status to 500."""
     async with get_db() as conn:
@@ -373,7 +354,7 @@ async def get_job(uuid: str) -> Optional[dict]:
         row = await conn.fetchrow(
             """SELECT uuid, file_name, original_file_name, status_code, processing_stage,
                       error_message, file_hash, workflow_state, current_step_progress,
-                      transcription_data, diarization_data, model_name, language, created_at,
+                      model_name, language, created_at,
                       project_uuid, user_uuid, num_speakers, expires_at,
                       audio_seconds, step_started_at, step_model, concluded_at, concluded_by,
                       transcription_data->>'channel_mode' AS channel_mode
@@ -416,16 +397,6 @@ async def get_jobs_count(user_uuid: Optional[str] = None) -> int:
         return count
 
 
-async def get_export_paths(uuid: str) -> list[str]:
-    """Paths of the export files generated for a job."""
-    async with get_db() as conn:
-        rows = await conn.fetch(
-            "SELECT file_path FROM export_jobs WHERE job_uuid = $1 AND file_path IS NOT NULL",
-            uuid
-        )
-        return [row['file_path'] for row in rows]
-
-
 async def delete_job(uuid: str) -> Optional[str]:
     """Delete job from database and return file_name if found."""
     async with get_db() as conn:
@@ -440,7 +411,7 @@ async def delete_job(uuid: str) -> Optional[str]:
 
         file_name = row['file_name']
 
-        # Delete the job (CASCADE will delete export_jobs); a job never
+        # Delete the job (its files are deleted by the caller); a job never
         # processed gets its token back.
         async with conn.transaction():
             await refund_queued(conn, "uuid = $1", uuid)
@@ -448,6 +419,26 @@ async def delete_job(uuid: str) -> Optional[str]:
 
         logger.info("Deleted job %s with file %s", uuid, file_name)
         return file_name
+
+
+async def deleted_jobs() -> list[dict]:
+    """
+    The audios deleted whose files may still be on disk (see 028_deleted_jobs.sql),
+    and whether they were deleted long enough ago for no step to still be writing.
+    """
+    async with get_db() as conn:
+        rows = await conn.fetch(
+            """SELECT uuid, deleted_at < NOW() - INTERVAL '1 day' AS settled
+               FROM deleted_jobs d
+               WHERE NOT EXISTS (SELECT 1 FROM jobs j WHERE j.uuid = d.uuid)"""
+        )
+    return [dict(row) for row in rows]
+
+
+async def forget_deleted_jobs(uuids: list) -> None:
+    """The files of these deleted audios are gone: nothing left to remove."""
+    async with get_db() as conn:
+        await conn.execute("DELETE FROM deleted_jobs WHERE uuid = ANY($1::uuid[])", uuids)
 
 
 async def update_file_name(uuid: str, new_file_name: str) -> bool:
@@ -475,23 +466,16 @@ async def cleanup_old_jobs(max_age_hours: int = 12) -> list[dict]:
     """
     Find and delete jobs older than max_age_hours, or past the date the
     administrator extended them to.
-    Returns list of deleted jobs with their file_names and export files.
+    Returns list of deleted jobs with their file_names.
 
     Jobs in a project are left alone: they live until their project expires.
     """
     async with get_db() as conn:
         # Find old jobs
         rows = await conn.fetch(
-            """SELECT j.uuid, j.file_name,
-                      COALESCE(
-                          ARRAY_AGG(e.file_path) FILTER (WHERE e.file_path IS NOT NULL),
-                          '{}'
-                      ) AS export_paths
-               FROM jobs j
-               LEFT JOIN export_jobs e ON e.job_uuid = j.uuid
-               WHERE j.project_uuid IS NULL
-                 AND COALESCE(j.expires_at, j.created_at + INTERVAL '1 hour' * $1) < NOW()
-               GROUP BY j.uuid, j.file_name""",
+            """SELECT uuid, file_name FROM jobs
+               WHERE project_uuid IS NULL
+                 AND COALESCE(expires_at, created_at + INTERVAL '1 hour' * $1) < NOW()""",
             max_age_hours
         )
         old_jobs = [dict(row) for row in rows]
@@ -509,117 +493,6 @@ async def cleanup_old_jobs(max_age_hours: int = 12) -> list[dict]:
             logger.info("Cleaned up %s jobs older than %s hours", len(old_jobs), max_age_hours)
 
         return old_jobs
-
-
-# ============================================================================
-# Export jobs table functions
-# ============================================================================
-
-async def add_export_job(
-    export_uuid: str,
-    job_uuid: str,
-    export_type: str,
-    status_code: int
-) -> None:
-    """Add new export job to database."""
-    async with get_db() as conn:
-        await conn.execute(
-            """INSERT INTO export_jobs (uuid, job_uuid, export_type, status_code)
-               VALUES ($1, $2, $3, $4)""",
-            export_uuid, job_uuid, export_type, status_code
-        )
-    logger.info("Added export job %s for job %s (%s)", export_uuid, job_uuid, export_type)
-
-
-async def get_export_job(uuid: str) -> Optional[dict]:
-    """Get export job by UUID."""
-    async with get_db() as conn:
-        row = await conn.fetchrow(
-            """SELECT uuid, job_uuid, export_type, status_code, progress_percentage,
-                      error_message, file_path
-               FROM export_jobs WHERE uuid = $1""",
-            uuid
-        )
-        return dict(row) if row else None
-
-
-async def update_export_status(uuid: str, status_code: int) -> None:
-    """Update export job status."""
-    async with get_db() as conn:
-        await conn.execute(
-            """UPDATE export_jobs
-               SET status_code = $1
-               WHERE uuid = $2""",
-            status_code, uuid
-        )
-    logger.debug("Updated export job %s status to %s", uuid, status_code)
-
-
-async def update_export_progress(uuid: str, progress: int) -> None:
-    """Update export job progress."""
-    async with get_db() as conn:
-        await conn.execute(
-            """UPDATE export_jobs
-               SET progress_percentage = $1
-               WHERE uuid = $2""",
-            progress, uuid
-        )
-    logger.debug("Updated export job %s progress to %s%%", uuid, progress)
-
-
-async def update_export_error(uuid: str, error_message: str) -> None:
-    """Update export job with error message and set status to 500."""
-    async with get_db() as conn:
-        await conn.execute(
-            """UPDATE export_jobs
-               SET status_code = 500, error_message = $1
-               WHERE uuid = $2""",
-            error_message, uuid
-        )
-    logger.error("Export job %s failed with error: %s", uuid, error_message)
-
-
-async def update_export_file_path(uuid: str, file_path: str) -> None:
-    """Update export job file path."""
-    async with get_db() as conn:
-        await conn.execute(
-            """UPDATE export_jobs
-               SET file_path = $1
-               WHERE uuid = $2""",
-            file_path, uuid
-        )
-    logger.debug("Updated export job %s file path to %s", uuid, file_path)
-
-
-async def cleanup_old_export_jobs(max_age_hours: int = 24) -> list[dict]:
-    """
-    Find and delete export jobs older than max_age_hours.
-    Returns list of deleted export jobs.
-    """
-    async with get_db() as conn:
-        # Find old export jobs
-        rows = await conn.fetch(
-            """SELECT uuid, job_uuid, export_type, file_path
-               FROM export_jobs
-               WHERE created_at < NOW() - INTERVAL '1 hour' * $1""",
-            max_age_hours
-        )
-        old_exports = [dict(row) for row in rows]
-
-        if old_exports:
-            # Delete old export jobs
-            uuids = [export['uuid'] for export in old_exports]
-            await conn.execute(
-                "DELETE FROM export_jobs WHERE uuid = ANY($1::uuid[])",
-                uuids
-            )
-
-            logger.info(
-                "Cleaned up %s export jobs older than %s hours",
-                len(old_exports), max_age_hours
-            )
-
-        return old_exports
 
 
 # ============================================================================

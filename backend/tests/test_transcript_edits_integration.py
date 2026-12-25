@@ -49,7 +49,6 @@ def test_transcript_edit_history_against_real_postgres(monkeypatch, tmp_path):
     from admin_auth import hash_password
     from repositories.admin_repository import AdminRepository
     from repositories.user_repository import UserRepository
-    from services.speaker_service import SpeakerService
     from services.user_service import UserService
 
     routers = {name: _load(name) for name in ("auth", "transcripts", "speakers")}
@@ -80,7 +79,6 @@ def test_transcript_edit_history_against_real_postgres(monkeypatch, tmp_path):
         if hasattr(module, "get_settings"):
             app.dependency_overrides[module.get_settings] = lambda: settings
     app.dependency_overrides[dependencies.get_summary_service] = no_summary
-    app.dependency_overrides[dependencies.get_speaker_service] = lambda: SpeakerService(settings)
 
     with TestClient(app) as client:
 
@@ -139,7 +137,18 @@ def test_transcript_edit_history_against_real_postgres(monkeypatch, tmp_path):
         assert client.patch(base, headers=ana, json={"transcript": same}).status_code == 200
         assert len(client.get(f"{base}/edits", headers=ana).json()) == 1
 
-        # --- A speaker rename is recorded --------------------------------------------
+        # --- A speaker rename is recorded, or not made at all ------------------------
+        class NoHistory:
+            async def record(self, *_):
+                raise RuntimeError("database gone")
+
+        app.dependency_overrides[dependencies.get_transcript_edit_repository] = NoHistory
+        assert client.patch(f"/api/v1/jobs/{job}/speakers", headers=ana,
+                            json={"mapping": {"SPEAKER_00": "Ana"}}).status_code == 500
+        del app.dependency_overrides[dependencies.get_transcript_edit_repository]
+        saved_file = Path(settings.transcript_edited_dir, f"{job}.json")
+        assert [s["speaker"] for s in json.loads(saved_file.read_text())] == ["SPEAKER_00"] * 2
+
         renamed = client.patch(f"/api/v1/jobs/{job}/speakers", headers=ana,
                                json={"mapping": {"SPEAKER_00": "Ana"}})
         assert renamed.status_code == 200, renamed.text

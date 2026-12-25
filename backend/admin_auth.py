@@ -127,6 +127,17 @@ class LoginRateLimiter:
         """Count one failed attempt by ``key`` (at ``username``)."""
         self._prune(key).append((self._clock(), username.strip().casefold()))
 
+    def attempt(self, key: str, username: str = "") -> bool:
+        """
+        Whether ``key`` may try to sign in now. The attempt counts as a failure
+        until ``reset``, so attempts sent all at once cannot slip past the limit
+        while the first ones are still being checked.
+        """
+        if self.is_blocked(key):
+            return False
+        self.record_failure(key, username)
+        return True
+
     def reset(self, key: str, username: str = "") -> None:
         """Forget ``key``'s failures at ``username`` (after it signed in as them)."""
         username = username.strip().casefold()

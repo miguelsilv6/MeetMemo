@@ -143,16 +143,15 @@ async def login(
 ) -> dict:
     """Start an admin session (the app signs in through /auth/login; kept for scripts)."""
     client = _client_key(request)
-    if _rate_limiter.is_blocked(client):
-        raise HTTPException(
-            status_code=429, detail="Too many failed attempts. Try again later."
-        )
-
     credentials = await repo.get_credentials()
     if credentials is None:
         raise HTTPException(
             status_code=503,
             detail="Admin account not configured. Set ADMIN_PASSWORD and restart the backend.",
+        )
+    if not _rate_limiter.attempt(client, body.username):
+        raise HTTPException(
+            status_code=429, detail="Too many failed attempts. Try again later."
         )
 
     username_ok = hmac.compare_digest(
@@ -162,7 +161,6 @@ async def login(
     stored_hash = credentials["password_hash"] if username_ok else DUMMY_PASSWORD_HASH
     password_ok = await _verify_password(body.password, stored_hash)
     if not (username_ok and password_ok):
-        _rate_limiter.record_failure(client, body.username)
         logger.warning("Failed admin login from %s", client)
         raise HTTPException(status_code=401, detail="Invalid username or password.")
 

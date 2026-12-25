@@ -25,7 +25,7 @@ MeetMemo is a containerized application with four main services orchestrated via
 │   React Frontend    │         │   FastAPI Backend   │
 │  (meetmemo-frontend)│         │  (meetmemo-backend) │
 │                     │         │                     │
-│  • Recording UI     │         │  • faster-whisper   │
+│  • Audio upload     │         │  • faster-whisper   │
 │  • Transcript View  │         │  • PyAnnote 3.1     │
 │  • Summary Display  │         │  • LLM Integration  │
 │  • Export Options   │         │  • PDF Generation   │
@@ -37,7 +37,7 @@ MeetMemo is a containerized application with four main services orchestrated via
                                 │  (meetmemo-postgres)│
                                 │                     │
                                 │  • Job metadata     │
-                                │  • Export jobs      │
+                                │  • Users, projects  │
                                 │  • Transcriptions   │
                                 └─────────────────────┘
 ```
@@ -60,7 +60,7 @@ The backend follows a **layered architecture** with clear separation of concerns
 │                        API Layer                            │
 │  api/v1/: REST endpoints organized by domain                │
 │  • jobs.py          • transcripts.py    • exports.py        │
-│  • summaries.py     • speakers.py       • export_jobs.py    │
+│  • summaries.py     • speakers.py                           │
 └────────────────────────────┬────────────────────────────────┘
                              │
 ┌────────────────────────────▼────────────────────────────────┐
@@ -75,7 +75,7 @@ The backend follows a **layered architecture** with clear separation of concerns
 ┌────────────────────────────▼────────────────────────────────┐
 │                    Repository Layer                         │
 │  repositories/: Data access abstraction                     │
-│  • job_repository         • export_repository               │
+│  • job_repository         • project_repository              │
 └────────────────────────────┬────────────────────────────────┘
                              │
                              ▼
@@ -95,7 +95,6 @@ REST endpoints organized by domain:
 | `summaries.py` | Summary generation and management |
 | `speakers.py` | Speaker name management, AI identification |
 | `exports.py` | Synchronous export generation (PDF, Markdown) |
-| `export_jobs.py` | Asynchronous export job management |
 | `health.py` | Health checks and system status |
 
 #### Service Layer (`services/`)
@@ -108,7 +107,7 @@ Business logic with dependency injection:
 | `diarization_service.py` | PyAnnote pipeline and speaker diarization |
 | `alignment_service.py` | Align transcription with diarization data |
 | `summary_service.py` | LLM integration for summarization |
-| `speaker_service.py` | Speaker name management and persistence |
+| `speaker_service.py` | Renaming speakers |
 | `export_service.py` | PDF and Markdown generation |
 | `audio_service.py` | Audio file processing and validation |
 | `cleanup_service.py` | Background job cleanup scheduler |
@@ -120,7 +119,6 @@ Data access abstraction:
 | Repository | Database Operations |
 |-----------|---------------------|
 | `job_repository.py` | Jobs table CRUD, workflow state management |
-| `export_repository.py` | Export jobs table operations |
 
 #### Utilities Layer (`utils/`)
 
@@ -240,7 +238,7 @@ src/
 ### Audio Processing Pipeline
 
 ```
-1. Upload/Record
+1. Upload
    ↓
 2. Audio Validation (format, size)
    ↓
@@ -314,7 +312,7 @@ All runtime data is stored in Docker volumes (not local directories):
 - **Async I/O**: All I/O operations use async/await
 - **Model Caching**: ML models loaded once at startup
 - **HTTP Client Reuse**: Single shared HTTP client for LLM calls
-- **Background Cleanup**: Scheduled cleanup of old jobs and exports
+- **Background Cleanup**: Scheduled cleanup of old jobs
 - **GPU Acceleration**: CUDA support with CTranslate2 optimization (4x faster than openai-whisper)
 - **Quantization**: Configurable FP16/INT8 precision for memory/speed trade-offs
 
