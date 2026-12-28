@@ -348,6 +348,25 @@ describe('ProjectView', () => {
     expect(projectsApi.updateProject).toHaveBeenCalled();
   });
 
+  it('edits the NAI and the operator for the Word export', async () => {
+    vi.mocked(projectsApi.getProject).mockResolvedValue(project([]));
+    vi.mocked(projectsApi.updateProject).mockResolvedValue(undefined as never);
+    renderView();
+    await screen.findByText('Inquiry 12');
+
+    fireEvent.click(screen.getByRole('button', { name: /Edit/ }));
+    fireEvent.change(screen.getByLabelText('NAI'), { target: { value: ' 7/26 ' } });
+    fireEvent.change(screen.getByLabelText('Operadora'), { target: { value: 'MEO' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
+
+    await waitFor(() =>
+      expect(projectsApi.updateProject).toHaveBeenCalledWith(
+        'p1',
+        expect.objectContaining({ nai: '7/26', operator: 'MEO' })
+      )
+    );
+  });
+
   it('names target numbers in the edit form and shows the targets', async () => {
     vi.mocked(projectsApi.getProject).mockResolvedValue({
       ...project([]),

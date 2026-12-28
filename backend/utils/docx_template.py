@@ -21,7 +21,7 @@ from docx.oxml.ns import qn
 from docx.text.paragraph import Paragraph
 from docx.text.run import Run
 
-from utils.call_record_text import FIELDS, call_record_lines, call_record_values
+from utils.call_record_text import CASE_FIELDS, FIELDS, call_record_lines, call_record_values
 from utils.call_record_text import TITLE as CALL_RECORD_TITLE
 from utils.formatters import format_speaker_name
 
@@ -29,8 +29,8 @@ TRANSCRIPT = "transcricao"
 CALL_TABLE = "dados_chamada"
 # In the order the settings page lists them; the call's fields are named as
 # the summary names them (caller, callee_imei, ...).
-MARKERS = ("titulo", "data_exportacao", "revisao", TRANSCRIPT, CALL_TABLE) + tuple(
-    key for _, key in FIELDS) + ("sha256_audio",)
+MARKERS = ("titulo", "data_exportacao", "revisao") + tuple(key for _, key in CASE_FIELDS) + (
+    TRANSCRIPT, CALL_TABLE) + tuple(key for _, key in FIELDS) + ("sha256_audio",)
 
 CALL_MARKERS = {CALL_TABLE} | {key for _, key in FIELDS}
 
@@ -218,11 +218,16 @@ def fill_template(  # pylint: disable=too-many-arguments,too-many-positional-arg
     call_record: Optional[dict] = None,
     revision: Optional[str] = None,
     audio_hash: Optional[str] = None,
+    case: Optional[dict] = None,
 ) -> BytesIO:
-    """The template with every marker replaced; unknown markers are left as typed."""
+    """
+    The template with every marker replaced (``case``: see call_record_text.case_values);
+    unknown markers are left as typed.
+    """
     document = Document(BytesIO(content))
-    values = {key: "" for _, key in FIELDS}
+    values = {key: "" for _, key in FIELDS + CASE_FIELDS}
     values.update(call_record_values(call_record))
+    values.update(case or {})
     values.update({"titulo": meeting_title or "", "data_exportacao": generated_on,
                    "revisao": revision or "", "sha256_audio": audio_hash or "",
                    TRANSCRIPT: "", CALL_TABLE: ""})

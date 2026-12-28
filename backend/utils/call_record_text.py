@@ -66,6 +66,48 @@ def call_names(summary: dict, targets: list[dict], contacts: list[dict]) -> dict
     }
 
 
+# The inquiry's markers of the Word export, with their labels (see case_values).
+CASE_FIELDS = (
+    ("NUIPC", "nuipc"),
+    ("NAI", "nai"),
+    ("Operadora", "operadora"),
+    ("IMEI", "imei"),
+    ("Data e hora de início", "data_hora_inicio"),
+    ("Direção da chamada", "direcao_chamada"),
+)
+
+
+def case_values(project: Optional[dict], summary: Optional[dict],
+                targets: Optional[list[dict]] = None) -> dict[str, str]:
+    """
+    The inquiry's values for the export: the project's NUIPC (its reference),
+    NAI and operator, and from the call the target's IMEI, the start and
+    whether the target was the caller ("Emissor") or the callee ("Receptor").
+    """
+    project, summary = project or {}, summary or {}
+    numbers = [summary.get("target")] + [n for t in targets or [] for n in t.get("numbers", [])]
+
+    def plain(number):
+        return _SEPARATORS.sub("", national_number(number) or "")
+
+    wanted = {plain(n) for n in numbers if n}
+    side = ("caller" if plain(summary.get("caller")) in wanted
+            else "callee" if plain(summary.get("callee")) in wanted else None)
+    imeis = [summary.get(f"{party}_imei") for party in ("caller", "callee")]
+    known = [imei for imei in imeis if imei]
+    values = {
+        "nuipc": project.get("reference"),
+        "nai": project.get("nai"),
+        "operadora": project.get("operator"),
+        # Without knowing the target's side, its IMEI is the only one the record has.
+        "imei": summary.get(f"{side}_imei") if side else (known[0] if len(known) == 1 else None),
+        "data_hora_inicio": summary.get("start"),
+        "direcao_chamada": {"caller": "Emissor", "callee": "Receptor"}.get(
+            side, summary.get("direction")),
+    }
+    return {key: str(value) for key, value in values.items() if value not in (None, "")}
+
+
 def format_duration(seconds: Optional[int]) -> Optional[str]:
     """58 → "0:58"; 3725 → "1:02:05"."""
     if seconds is None:

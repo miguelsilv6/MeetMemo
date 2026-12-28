@@ -5,6 +5,9 @@ export interface Project {
   name: string;
   reference: string | null;
   description: string | null;
+  /** For the Word export (its NUIPC is the reference). */
+  nai?: string | null;
+  operator?: string | null;
   created_at: string;
   /** Fixed at creation; the project and all its files are deleted then. */
   expires_at: string;
@@ -115,6 +118,8 @@ export interface ProjectDetails {
   name: string;
   reference: string | null;
   description: string | null;
+  nai?: string | null;
+  operator?: string | null;
   /** Only for users with unlimited tokens. */
   never_expires?: boolean;
 }

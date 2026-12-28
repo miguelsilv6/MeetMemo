@@ -12,8 +12,8 @@ from config import Settings, get_settings
 from docx import Document
 from docx.shared import RGBColor
 
+from utils.call_record_text import CASE_FIELDS, call_record_lines
 from utils.call_record_text import TITLE as CALL_RECORD_TITLE
-from utils.call_record_text import call_record_lines
 from utils.docx_template import fill_template, xml_safe
 from utils.formatters import audio_hash_note, export_date, format_speaker_name
 
@@ -28,6 +28,7 @@ def generate_transcript_docx(
     revision: Optional[str] = None,
     audio_hash: Optional[str] = None,
     only_lines: bool = False,
+    case: Optional[dict] = None,
 ) -> BytesIO:
     """
     Generate a Word (.docx) transcript-only document (no AI summary), with a
@@ -49,6 +50,7 @@ def generate_transcript_docx(
         revision: Optional note on manual changes to the transcript
         audio_hash: Optional SHA-256 of the audio file as uploaded
         only_lines: Leave out all but the transcript's lines (and the template)
+        case: The inquiry's values (NUIPC, NAI, ...: see call_record_text.case_values)
 
     Returns:
         BytesIO buffer containing the DOCX file
@@ -67,7 +69,7 @@ def generate_transcript_docx(
 
     if template and not only_lines:
         return fill_template(template, meeting_title, generated_on, transcript_data, call_record,
-                             revision=revision, audio_hash=audio_hash)
+                             revision=revision, audio_hash=audio_hash, case=case)
 
     document = Document()
 
@@ -83,6 +85,11 @@ def generate_transcript_docx(
         for note in (revision, audio_hash_note(audio_hash)):
             if note:
                 subtitle.add_run(f"\n{note}").italic = True
+        # Those of the call are in its table below.
+        for label, key in CASE_FIELDS[:3]:
+            if (case or {}).get(key):
+                document.add_paragraph().add_run(f"{label}: ").bold = True
+                document.paragraphs[-1].add_run(xml_safe(case[key]))
 
         lines = call_record_lines(call_record)
         if lines:
