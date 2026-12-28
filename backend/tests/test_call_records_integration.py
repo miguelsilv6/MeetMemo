@@ -48,7 +48,7 @@ def test_call_records_against_real_postgres(monkeypatch, tmp_path):
     from repositories.user_repository import UserRepository
     from services.user_service import UserService
 
-    routers = {name: _load(name) for name in ("auth", "call_records", "notes", "projects")}
+    routers = {name: _load(name) for name in ("auth", "call_records", "exports", "notes", "projects")}
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -208,6 +208,30 @@ def test_call_records_against_real_postgres(monkeypatch, tmp_path):
         summary = client.get(f"/api/v1/jobs/{in_project}/call-record",
                              headers=ana).json()["data"]["summary"]
         assert (summary["target"], summary["target_name"]) == ("111222333", "Arlindo")
+
+        # --- The Word export has the inquiry's and the target's details -------------------
+        assert client.patch(f"/api/v1/projects/{project['uuid']}", headers=ana, json={
+            "name": "Inquérito 3", "reference": "3/26.0JGLSB", "nai": " 77/26 ",
+        }).json()["nai"] == "77/26"
+        target = {"name": "Arlindo", "numbers": ["111222333", "912052349"],
+                  "operator": "MEO", "imei": "356759041234569"}
+        assert client.put(targets_url, headers=ana,
+                          json={"targets": [target]}).json() == [target]
+        assert client.put(targets_url, headers=ana, json={
+            "targets": [{**target, "imei": "123"}]}).status_code == 422
+        with open(f"{settings.transcript_dir}/{in_project}.json", "w", encoding="utf-8") as f:
+            f.write('[{"speaker": "SPEAKER_00", "text": "Estou?"}]')
+        from io import BytesIO
+
+        from docx import Document
+        exported = client.post(f"/api/v1/jobs/{in_project}/exports/transcript/docx",
+                               headers=ana, json={"generated_on": "hoje"})
+        assert exported.status_code == 200, exported.text
+        rows = {r.cells[0].text: r.cells[1].text
+                for r in Document(BytesIO(exported.content)).tables[0].rows}
+        assert [rows[k] for k in ("NUIPC", "NAI", "Operadora", "IMEI do alvo",
+                                  "Direção da chamada", "Início")] == [
+            "3/26.0JGLSB", "77/26", "MEO", "356759041234569", "Emissor", "17-11-2026 20:31:50"]
 
         # --- Its contacts name who is behind "De" and "Para" ---------------------------
         contacts_url = f"/api/v1/projects/{project['uuid']}/contacts"

@@ -16,6 +16,7 @@ from utils.call_record_text import (
     call_record_prompt,
     format_duration,
     target_name,
+    with_inquiry_details,
 )
 from utils.docx_generator import generate_transcript_docx
 from utils.markdown_generator import generate_summary_markdown, generate_transcript_markdown
@@ -207,3 +208,37 @@ def test_national_number_ignores_separators():
     assert national_number("+351 912 052 349") == "912052349"
     assert national_number("tel:00351-912-052-349") == "912052349"
     assert national_number("356759041234569") == "356759041234569"
+
+
+def test_the_inquiry_and_the_target_complete_the_call():
+    project = {"reference": "1/26.0JGLSB", "nai": "77/26"}
+    targets = [{"name": "Rui", "numbers": ["912000000"], "operator": "MEO",
+                "imei": "490154203237518"}]
+    call = {"target": "351912000000", "caller": "+351912000000", "callee": "913000000",
+            "case": "do ficheiro"}
+    lines = dict(call_record_lines(with_inquiry_details(call, project, targets)))
+    assert (lines["NUIPC"], lines["NAI"], lines["Operadora"]) == ("1/26.0JGLSB", "77/26", "MEO")
+    assert (lines["IMEI do alvo"], lines["Direção da chamada"]) == ("490154203237518", "Emissor")
+    # The file's own IMEI of the target's side comes first, not the other party's.
+    call |= {"caller_imei": "356759041234569", "callee_imei": "111111111111111"}
+    assert with_inquiry_details(call, project, targets)["imei"] == "356759041234569"
+    # Without an inquiry the NUIPC is the file's case; with neither there is nothing.
+    assert with_inquiry_details(call, None, [])["nuipc"] == "do ficheiro"
+    assert with_inquiry_details(None, None, []) is None
+    assert call_record_lines(with_inquiry_details(None, project, targets)) == [
+        ("NUIPC", "1/26.0JGLSB"), ("NAI", "77/26")]
+
+
+def test_the_direction_is_the_targets_and_never_guessed():
+    def direction(**call):
+        return (with_inquiry_details(call, None, []) or {}).get("direcao_chamada")
+
+    assert direction(target="912000000", caller="913000000", callee="351912000000") == "Receptor"
+    # A target that is an IMEI, whose last digit the network sends as 0.
+    assert direction(target="356759041234560", caller="912000000",
+                     caller_imei="356759041234569") == "Emissor"
+    # The number tells nothing: what the file says, if it says it.
+    assert direction(target="1", caller="2", callee="3", direction="De saída") == "Emissor"
+    assert direction(target="1", caller="2", callee="3", direction="De entrada") == "Receptor"
+    assert direction(target="1", caller="2", callee="3", direction="Desconhecido") is None
+    assert direction(caller="2", callee="3") is None

@@ -73,6 +73,8 @@ class _Segment(BaseModel):
 class _NamedNumbers(BaseModel):
     name: str
     numbers: list[str]
+    operator: Optional[str] = None
+    imei: Optional[str] = None
 
 
 class _LanguageDetection(BaseModel):

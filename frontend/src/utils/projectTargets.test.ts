@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { withTargetName } from './projectTargets';
+import { draftProblem, fromDrafts, toDrafts, withTargetName } from './projectTargets';
 
 describe('withTargetName', () => {
   const targets = [
@@ -25,5 +25,33 @@ describe('withTargetName', () => {
       { name: 'Rui B', numbers: ['912000000'] },
     ]);
     expect(withTargetName(targets, '914000000', '')).toEqual([targets[0]]);
+  });
+});
+
+describe('the operator and IMEI of a target', () => {
+  const target = { name: 'Rui', numbers: ['912000000'], operator: 'MEO', imei: '356759041234569' };
+
+  it('survive editing, and are left out when empty', () => {
+    expect(fromDrafts(toDrafts([target]))).toEqual([target]);
+    expect(fromDrafts([{ ...toDrafts([target])[0], operator: ' ', imei: '' }])).toEqual([
+      { name: 'Rui', numbers: ['912000000'] },
+    ]);
+  });
+
+  it('stay with a target that is only renamed, not with a number that leaves it', () => {
+    expect(withTargetName([target], '912000000', 'Rui B')).toEqual([{ ...target, name: 'Rui B' }]);
+    const two = { ...target, numbers: ['912000000', '913000000'] };
+    expect(withTargetName([two], '913000000', 'Ana')).toEqual([
+      target,
+      { name: 'Ana', numbers: ['913000000'] },
+    ]);
+  });
+
+  it('are refused without a name, or with an IMEI that is not one', () => {
+    expect(draftProblem([{ name: '', numbers: '', operator: 'MEO' }], 0)?.key).toBe('noName');
+    const [draft] = toDrafts([target]);
+    expect(draftProblem([draft], 0)).toBeNull();
+    expect(draftProblem([{ ...draft, imei: '35-675904-123456-9' }], 0)).toBeNull();
+    expect(draftProblem([{ ...draft, imei: '1234' }], 0)?.key).toBe('badImei');
   });
 });

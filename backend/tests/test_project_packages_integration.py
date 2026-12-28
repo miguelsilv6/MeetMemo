@@ -119,8 +119,8 @@ def test_project_packages_against_real_postgres(monkeypatch, tmp_path):
         # --- A project with everything a project can have ------------------------
         repo = ProjectRepository()
         pid, control, done, failed = (str(uuid_lib.uuid4()) for _ in range(4))
-        run(repo.create(pid, "Caso 1/26 ção", "NUIPC 1", "Descrição", 7, users[0]))
-        targets = [{"name": "Rui", "numbers": ["912345678"]}]
+        run(repo.create(pid, "Caso 1/26 ção", "NUIPC 1", "Descrição", 7, users[0], nai="77/26"))
+        targets = [{"name": "Rui", "numbers": ["912345678"], "operator": "MEO"}]
         run(repo.set_named_numbers(pid, "targets", targets))
         run(repo.add_control(control, pid, "Alvo A"))
         first = str(uuid_lib.uuid4())
@@ -186,7 +186,7 @@ def test_project_packages_against_real_postgres(monkeypatch, tmp_path):
         def rows(project):
             """The project's content, without what an import gives anew."""
             return [
-                sql("SELECT name, reference, description, created_at, targets, contacts"
+                sql("SELECT name, reference, nai, description, created_at, targets, contacts"
                     " FROM projects WHERE uuid = $1", project),
                 sql("SELECT name, created_at, position FROM project_controls"
                     " WHERE project_uuid = $1 ORDER BY position",

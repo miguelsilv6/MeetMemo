@@ -3,7 +3,10 @@
 export interface Project {
   uuid: string;
   name: string;
+  /** Its NUIPC, or another reference. */
   reference: string | null;
+  /** Its internal number (NAI). */
+  nai?: string | null;
   description: string | null;
   created_at: string;
   /** Fixed at creation; the project and all its files are deleted then. */
@@ -82,6 +85,9 @@ export interface ProjectControl {
 export interface ProjectTarget {
   name: string;
   numbers: string[];
+  /** Only targets: for the exports of their calls. */
+  operator?: string;
+  imei?: string;
 }
 
 export interface ProjectDetail extends Project {
@@ -114,6 +120,7 @@ export interface ImportedProject {
 export interface ProjectDetails {
   name: string;
   reference: string | null;
+  nai: string | null;
   description: string | null;
   /** Only for users with unlimited tokens. */
   never_expires?: boolean;

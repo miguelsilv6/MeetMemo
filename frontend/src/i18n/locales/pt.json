@@ -886,7 +886,7 @@
       "removed": "Template removido. A transcrição volta a ser exportada no formato predefinido.",
       "fileHint": "Cria o documento no Word com o cabeçalho, rodapé, logótipo e estilos pretendidos e escreve os marcadores onde devem ficar os dados. Ficheiros .docx ou modelos do Word (.dotx), até 10 MB. A importação e a remoção ficam no registo de auditoria.",
       "markersTitle": "Marcadores",
-      "markersHint": "Copia um marcador e cola-o no Word. O valor fica com a formatação do marcador (tipo de letra, tamanho, cor). {{transcript}} e {{table}} devem ficar sozinhos na sua linha. Os outros marcadores também funcionam em tabelas, no cabeçalho e no rodapé. Um campo que a chamada não tenha fica vazio. Se a chamada tiver dados e o template não usar nenhum destes marcadores, a exportação acrescenta a secção «Dados da chamada» antes da transcrição (ou no fim, se não houver {{transcript}}).",
+      "markersHint": "Copia um marcador e cola-o no Word. O valor fica com a formatação do marcador (tipo de letra, tamanho, cor). {{transcript}} e {{table}} devem ficar sozinhos na sua linha. Os outros marcadores também funcionam em tabelas, no cabeçalho e no rodapé. Um campo que a chamada não tenha fica vazio. Se a chamada tiver dados e o template não usar nenhum destes marcadores (sem contar com {{nuipc}} e {{nai}}, que são do inquérito), a exportação acrescenta a secção «Dados da chamada» antes da transcrição (ou no fim, se não houver {{transcript}}).",
       "marker": "Marcador",
       "content": "É substituído por",
       "copy": "Copiar",
@@ -897,6 +897,12 @@
       "callField": "Dados da chamada: {{field}}",
       "markers": {
         "titulo": "Nome do ficheiro de áudio",
+        "nuipc": "NUIPC / Referência do inquérito (se estiver vazio, o «Caso» do ficheiro da chamada)",
+        "nai": "NAI do inquérito",
+        "operadora": "Operadora do alvo, indicada nos alvos do inquérito",
+        "imei": "IMEI do alvo: o do ficheiro da chamada ou, se não o trouxer, o indicado nos alvos do inquérito",
+        "direcao_chamada": "Direção da chamada: «Emissor» se foi o alvo a ligar, «Receptor» se recebeu a chamada (vazio se não for possível determinar)",
+        "start": "Data e hora de início da chamada",
         "data_exportacao": "Data e hora da exportação",
         "transcricao": "Transcrição completa (uma linha por intervenção, «Interlocutor: texto»)",
         "dados_chamada": "Tabela com os dados da chamada",
@@ -917,8 +923,9 @@
     "fields": {
       "name": "Nome do inquérito",
       "namePlaceholder": "Ex.: Inquérito 123/26",
-      "reference": "Referência",
-      "referencePlaceholder": "Ex.: NUIPC ou n.º do processo",
+      "reference": "NUIPC / Referência",
+      "referencePlaceholder": "Ex.: 123/26.0JGLSB",
+      "nai": "NAI",
       "description": "Descrição"
     },
     "create": {
@@ -1047,11 +1054,15 @@
     },
     "targets": {
       "title": "Alvos",
-      "help": "Associa a cada nome o que aparece no campo \"Alvo\" dos dados da chamada (Enter ou vírgula depois de cada um; também podes colar vários). Esses áudios passam a mostrar o nome.",
+      "help": "Associa a cada nome o que aparece no campo \"Alvo\" dos dados da chamada (Enter ou vírgula depois de cada um; também podes colar vários). Esses áudios passam a mostrar o nome. A operadora e o IMEI vão para as exportações das chamadas do alvo; se o ficheiro da chamada trouxer o IMEI do alvo, é esse que conta.",
       "name": "Nome do alvo {{index}}",
       "namePlaceholder": "Nome",
       "numbers": "Números do alvo {{index}}",
       "numbersPlaceholder": "Ex.: 912345678",
+      "operator": "Operadora do alvo {{index}}",
+      "operatorPlaceholder": "Operadora",
+      "imei": "IMEI do alvo {{index}}",
+      "imeiPlaceholder": "IMEI",
       "remove": "Remover o alvo {{index}}",
       "add": "Adicionar alvo",
       "search": "Pesquisar alvos"
@@ -1079,6 +1090,7 @@
       "noNumbers": "Falta pelo menos um número.",
       "duplicateName": "Este nome está repetido: junta os números num só.",
       "duplicateNumber": "O número {{number}} já está noutro nome.",
+      "badImei": "O IMEI tem de ter 14 a 16 algarismos.",
       "fix": "Não foi guardado: corrige os alvos ou interlocutores assinalados a vermelho."
     },
     "controls": {

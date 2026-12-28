@@ -10,7 +10,7 @@ from typing import Optional
 from database import get_db
 
 _COLUMNS = {
-    "projects": "name, reference, description, created_at, targets, contacts",
+    "projects": "name, reference, nai, description, created_at, targets, contacts",
     "project_controls": "name, created_at, position",
     "jobs": """file_name, original_file_name, file_hash, workflow_state, status_code,
                current_step_progress, processing_stage, error_message, transcription_data,

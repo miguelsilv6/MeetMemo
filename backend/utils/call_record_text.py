@@ -9,6 +9,11 @@ TITLE = "Dados da chamada"
 
 # (label, summary field), in the order shown.
 FIELDS = (
+    ("NUIPC", "nuipc"),
+    ("NAI", "nai"),
+    ("Operadora", "operadora"),
+    ("IMEI do alvo", "imei"),
+    ("Direção da chamada", "direcao_chamada"),
     ("Nº de produto do alvo", "target_product_number"),
     ("Tipo", "product_type"),
     ("Protocolo", "protocol"),
@@ -26,7 +31,8 @@ FIELDS = (
     ("Caso", "case"),
     ("Alvo", "target"),
 )
-
+# Those of the inquiry, which an audio without a call record has too.
+INQUIRY_FIELDS = ("nuipc", "nai")
 
 # The phone numbers of the summary.
 PHONE_FIELDS = ("caller", "callee", "target")
@@ -44,13 +50,68 @@ def national_number(value: Optional[str]) -> Optional[str]:
     return match.group(1) if match else value
 
 
-def target_name(targets: list[dict], number: Optional[str]) -> Optional[str]:
-    """The name of the project target that has this number (with or without 351), or None."""
+def _target_with(targets: list[dict], number: Optional[str]) -> dict:
+    """The project target that has this number (with or without 351), or {}."""
     wanted = national_number(number)
     if not wanted:
-        return None
-    return next((target["name"] for target in targets
-                 if wanted in (national_number(n) for n in target.get("numbers", []))), None)
+        return {}
+    return next((target for target in targets
+                 if wanted in (national_number(n) for n in target.get("numbers", []))), {})
+
+
+def target_name(targets: list[dict], number: Optional[str]) -> Optional[str]:
+    """The name of the project target that has this number (with or without 351), or None."""
+    return _target_with(targets, number).get("name")
+
+
+def _identities(*values: Optional[str]) -> set[str]:
+    """Numbers and IMEIs to compare: without 351, and without an IMEI's last digits."""
+    found = set()
+    for value in values:
+        for part in re.split(r"[;,|]", value or ""):
+            part = _SEPARATORS.sub("", national_number(part.strip()) or "")
+            if part:
+                found.add(part[:14] if part.isdigit() and 14 <= len(part) <= 16 else part)
+    return found
+
+
+def _target_side(summary: dict, target: dict) -> Optional[str]:
+    """
+    Whether the call's target made it ("caller") or received it ("callee"):
+    the side its number or IMEI is on, else what the file's direction says.
+    None when neither tells: it is never guessed.
+    """
+    own = _identities(summary.get("target"), *target.get("numbers", []), target.get("imei"))
+    sides = [side for side in ("caller", "callee")
+             if own & _identities(summary.get(side), summary.get(f"{side}_imei"))]
+    if len(sides) == 1:
+        return sides[0]
+    direction = (summary.get("direction") or "").casefold()
+    if "saída" in direction:
+        return "caller"
+    return "callee" if "entrada" in direction else None
+
+
+def with_inquiry_details(
+    summary: Optional[dict], project: Optional[dict], targets: list[dict]
+) -> Optional[dict]:
+    """
+    The call's summary with what the exports add to it: the inquiry's NUIPC
+    (else the file's case) and NAI, the target's operator and IMEI (the one
+    in the file, else the one written in the inquiry), and whether the target
+    was the caller or the receiver. None when there is nothing to show.
+    """
+    call, project = summary or {}, project or {}
+    target = _target_with(targets, call.get("target"))
+    side = _target_side(call, target)
+    details = {
+        "nuipc": project.get("reference") or call.get("case"),
+        "nai": project.get("nai"),
+        "operadora": target.get("operator"),
+        "imei": call.get(f"{side}_imei") or target.get("imei"),
+        "direcao_chamada": {"caller": "Emissor", "callee": "Receptor"}.get(side),
+    }
+    return {**call, **{key: value for key, value in details.items() if value}} or None
 
 
 def call_names(summary: dict, targets: list[dict], contacts: list[dict]) -> dict:

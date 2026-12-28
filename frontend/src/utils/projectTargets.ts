@@ -7,11 +7,13 @@ import { nationalNumber } from './callRecord';
 export interface TargetDraft {
   name: string;
   numbers: string;
+  operator?: string;
+  imei?: string;
 }
 
 export function toDrafts(targets: ProjectTarget[] = []): TargetDraft[] {
   return targets.map((target) => ({
-    name: target.name,
+    ...target,
     numbers: target.numbers.map((n) => `${n}\n`).join(''),
   }));
 }
@@ -30,6 +32,8 @@ export function fromDrafts(drafts: TargetDraft[]): ProjectTarget[] {
     .map((draft) => ({
       name: draft.name.trim(),
       numbers: splitNumbers(draft.numbers),
+      ...(draft.operator?.trim() ? { operator: draft.operator.trim() } : {}),
+      ...(draft.imei?.trim() ? { imei: draft.imei.trim() } : {}),
     }))
     .filter((target) => target.name && target.numbers.length > 0);
 }
@@ -53,7 +57,9 @@ export function withTargetName(
     .filter((target) => target.numbers.length > 0);
   if (!name) return rest;
   const same = rest.find((target) => target.name.toLowerCase() === name.toLowerCase());
-  if (!same) return [...rest, { name, numbers: [number] }];
+  // A target with no other number is only renamed: it keeps its operator and IMEI.
+  const renamed = targets.find((t) => t.numbers.every((n) => nationalNumber(n) === wanted));
+  if (!same) return [...rest, { ...renamed, name, numbers: [number] }];
   return rest.map((target) =>
     target === same ? { ...target, numbers: [...target.numbers, number] } : target
   );
@@ -61,7 +67,7 @@ export function withTargetName(
 
 /** Why a row cannot be saved: a text key, and the number it is about. */
 export interface DraftProblem {
-  key: 'noName' | 'noNumbers' | 'duplicateName' | 'duplicateNumber';
+  key: 'noName' | 'noNumbers' | 'duplicateName' | 'duplicateNumber' | 'badImei';
   number?: string;
   /** Something is still to be filled in, rather than wrong. */
   missing: boolean;
@@ -71,7 +77,8 @@ export interface DraftProblem {
 export function draftProblem(drafts: TargetDraft[], index: number): DraftProblem | null {
   const name = drafts[index].name.trim();
   const numbers = splitNumbers(drafts[index].numbers);
-  if (!name && numbers.length === 0) return null;
+  const imei = drafts[index].imei?.trim();
+  if (!name && numbers.length === 0 && !imei && !drafts[index].operator?.trim()) return null;
   const others = drafts.filter((_, i) => i !== index);
   if (name && others.some((d) => d.name.trim().toLowerCase() === name.toLowerCase())) {
     return { key: 'duplicateName', missing: false };
@@ -79,6 +86,9 @@ export function draftProblem(drafts: TargetDraft[], index: number): DraftProblem
   const taken = new Set(others.flatMap((d) => splitNumbers(d.numbers).map(nationalNumber)));
   const number = numbers.find((n) => taken.has(nationalNumber(n)));
   if (number) return { key: 'duplicateNumber', number, missing: false };
+  if (imei && !/^\d{14,16}$/.test(imei.replace(/[\s-]/g, ''))) {
+    return { key: 'badImei', missing: false };
+  }
   if (!name) return { key: 'noName', missing: true };
   return numbers.length === 0 ? { key: 'noNumbers', missing: true } : null;
 }

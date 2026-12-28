@@ -33,6 +33,7 @@ export default function ProjectsView({
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [reference, setReference] = useState('');
+  const [nai, setNai] = useState('');
   const [description, setDescription] = useState('');
   const [creating, setCreating] = useState(false);
   const [noExpiry, setNoExpiry] = useState(false);
@@ -62,6 +63,7 @@ export default function ProjectsView({
       const project = await createProject({
         name: name.trim(),
         reference: reference.trim() || null,
+        nai: nai.trim() || null,
         description: description.trim() || null,
         ...(canSkipExpiry && noExpiry ? { never_expires: true } : {}),
       });
@@ -93,7 +95,7 @@ export default function ProjectsView({
             <Card.Body>
               <Form onSubmit={handleCreate}>
                 <Row>
-                  <Col md={7}>
+                  <Col md={6}>
                     <Form.Group controlId="project-name" className="mb-3">
                       <Form.Label>{t('projects.fields.name')}</Form.Label>
                       <Form.Control
@@ -105,7 +107,7 @@ export default function ProjectsView({
                       />
                     </Form.Group>
                   </Col>
-                  <Col md={5}>
+                  <Col md={3}>
                     <Form.Group controlId="project-reference" className="mb-3">
                       <Form.Label>{t('projects.fields.reference')}</Form.Label>
                       <Form.Control
@@ -113,6 +115,16 @@ export default function ProjectsView({
                         maxLength={MAX_REFERENCE}
                         onChange={(e) => setReference(e.target.value)}
                         placeholder={t('projects.fields.referencePlaceholder')}
+                      />
+                    </Form.Group>
+                  </Col>
+                  <Col md={3}>
+                    <Form.Group controlId="project-nai" className="mb-3">
+                      <Form.Label>{t('projects.fields.nai')}</Form.Label>
+                      <Form.Control
+                        value={nai}
+                        maxLength={MAX_REFERENCE}
+                        onChange={(e) => setNai(e.target.value)}
                       />
                     </Form.Group>
                   </Col>

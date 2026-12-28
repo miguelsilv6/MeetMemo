@@ -87,6 +87,7 @@ export default function ProjectView({
   const [draft, setDraft] = useState({
     name: '',
     reference: '',
+    nai: '',
     description: '',
     neverExpires: false,
   });
@@ -144,6 +145,7 @@ export default function ProjectView({
     setDraft({
       name: project.name,
       reference: project.reference ?? '',
+      nai: project.nai ?? '',
       description: project.description ?? '',
       neverExpires: neverExpires(project.expires_at),
     });
@@ -168,6 +170,7 @@ export default function ProjectView({
       await updateProject(projectUuid, {
         name: draft.name.trim(),
         reference: draft.reference.trim() || null,
+        nai: draft.nai.trim() || null,
         description: draft.description.trim() || null,
       });
       if (project && canSkipExpiry && draft.neverExpires !== neverExpires(project.expires_at)) {
@@ -293,7 +296,7 @@ export default function ProjectView({
             {editing ? (
               <Form onSubmit={saveDetails}>
                 <Row>
-                  <Col md={7}>
+                  <Col md={6}>
                     <Form.Group controlId="project-edit-name" className="mb-3">
                       <Form.Label>{t('projects.fields.name')}</Form.Label>
                       <Form.Control
@@ -304,13 +307,23 @@ export default function ProjectView({
                       />
                     </Form.Group>
                   </Col>
-                  <Col md={5}>
+                  <Col md={3}>
                     <Form.Group controlId="project-edit-reference" className="mb-3">
                       <Form.Label>{t('projects.fields.reference')}</Form.Label>
                       <Form.Control
                         value={draft.reference}
                         maxLength={100}
                         onChange={(e) => setDraft({ ...draft, reference: e.target.value })}
+                      />
+                    </Form.Group>
+                  </Col>
+                  <Col md={3}>
+                    <Form.Group controlId="project-edit-nai" className="mb-3">
+                      <Form.Label>{t('projects.fields.nai')}</Form.Label>
+                      <Form.Control
+                        value={draft.nai}
+                        maxLength={100}
+                        onChange={(e) => setDraft({ ...draft, nai: e.target.value })}
                       />
                     </Form.Group>
                   </Col>
@@ -370,6 +383,11 @@ export default function ProjectView({
                       {t('projects.fields.reference')}: {project.reference}
                     </div>
                   )}
+                  {project.nai && (
+                    <div className="text-muted mb-1">
+                      {t('projects.fields.nai')}: {project.nai}
+                    </div>
+                  )}
                   {project.description && (
                     <p className="mb-1 project-description">{project.description}</p>
                   )}
@@ -379,6 +397,8 @@ export default function ProjectView({
                         <li key={target.name}>
                           <Crosshair size={12} className="me-1 text-muted" aria-hidden />
                           <strong>{target.name}</strong>: {target.numbers.join(', ')}
+                          {target.operator && ` · ${target.operator}`}
+                          {target.imei && ` · IMEI ${target.imei}`}
                         </li>
                       ))}
                     </ul>

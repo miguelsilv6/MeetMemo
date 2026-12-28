@@ -101,7 +101,7 @@ describe('ProjectView', () => {
     renderView();
 
     expect(await screen.findByText('Inquiry 12')).toBeInTheDocument();
-    expect(screen.getByText('Referência: NUIPC 1/26')).toBeInTheDocument();
+    expect(screen.getByText('NUIPC / Referência: NUIPC 1/26')).toBeInTheDocument();
     expect(screen.getByText('Calls seized on 26/09')).toBeInTheDocument();
     expect(
       screen.getByText(/serão eliminados automaticamente em .* \(daqui a 7 dias\)/)

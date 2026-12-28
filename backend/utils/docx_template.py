@@ -21,7 +21,7 @@ from docx.oxml.ns import qn
 from docx.text.paragraph import Paragraph
 from docx.text.run import Run
 
-from utils.call_record_text import FIELDS, call_record_lines, call_record_values
+from utils.call_record_text import FIELDS, INQUIRY_FIELDS, call_record_lines, call_record_values
 from utils.call_record_text import TITLE as CALL_RECORD_TITLE
 from utils.formatters import format_speaker_name
 
@@ -32,7 +32,8 @@ CALL_TABLE = "dados_chamada"
 MARKERS = ("titulo", "data_exportacao", "revisao", TRANSCRIPT, CALL_TABLE) + tuple(
     key for _, key in FIELDS) + ("sha256_audio",)
 
-CALL_MARKERS = {CALL_TABLE} | {key for _, key in FIELDS}
+# Placing one of these counts as placing the call's data; the inquiry's own do not.
+CALL_MARKERS = {CALL_TABLE} | {key for _, key in FIELDS} - set(INQUIRY_FIELDS)
 
 MAX_TEMPLATE_BYTES = 10 * 1024 * 1024
 # What the template's files may add up to once unzipped (a zip bomb is refused).
@@ -222,7 +223,8 @@ def fill_template(  # pylint: disable=too-many-arguments,too-many-positional-arg
     """The template with every marker replaced; unknown markers are left as typed."""
     document = Document(BytesIO(content))
     values = {key: "" for _, key in FIELDS}
-    values.update(call_record_values(call_record))
+    call_values = call_record_values(call_record)
+    values.update(call_values)
     values.update({"titulo": meeting_title or "", "data_exportacao": generated_on,
                    "revisao": revision or "", "sha256_audio": audio_hash or "",
                    TRANSCRIPT: "", CALL_TABLE: ""})
@@ -231,7 +233,7 @@ def fill_template(  # pylint: disable=too-many-arguments,too-many-positional-arg
              for part in (section.header, section.first_page_header, section.even_page_header,
                           section.footer, section.first_page_footer, section.even_page_footer)
              if not part.is_linked_to_previous]
-    if call_record_lines(call_record):
+    if call_values.keys() - set(INQUIRY_FIELDS):
         _add_call_section_if_missing(document, parts)
     for p in list(body.iter(qn("w:p"))):
         paragraph = Paragraph(p, document._body)  # pylint: disable=protected-access

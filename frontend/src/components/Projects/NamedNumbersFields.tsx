@@ -45,7 +45,9 @@ export default function NamedNumbersFields({
 
   const wanted = search.trim().toLocaleLowerCase('pt');
   const matches = (draft: TargetDraft) =>
-    `${draft.name}\n${draft.numbers}`.toLocaleLowerCase('pt').includes(wanted);
+    `${draft.name}\n${draft.numbers}\n${draft.operator ?? ''}\n${draft.imei ?? ''}`
+      .toLocaleLowerCase('pt')
+      .includes(wanted);
 
   return (
     <fieldset className="mb-4">
@@ -94,6 +96,21 @@ export default function NamedNumbersFields({
                 value={draft.numbers}
                 onChange={(numbers) => update(index, { numbers })}
               />
+              {kind === 'targets' &&
+                (['operator', 'imei'] as const).map((field) => (
+                  <Form.Control
+                    key={field}
+                    size="sm"
+                    className="named-numbers-new"
+                    inputMode={field === 'imei' ? 'numeric' : undefined}
+                    aria-label={t(`projects.targets.${field}`, { index: index + 1 })}
+                    placeholder={t(`projects.targets.${field}Placeholder`)}
+                    value={draft[field] ?? ''}
+                    maxLength={field === 'imei' ? 40 : 100}
+                    onChange={(e) => update(index, { [field]: e.target.value })}
+                    onKeyDown={(e: KeyboardEvent) => e.key === 'Enter' && e.preventDefault()}
+                  />
+                ))}
               <Button
                 variant="link"
                 size="sm"

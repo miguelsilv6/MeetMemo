@@ -77,13 +77,15 @@ describe('ProjectsView', () => {
     fireEvent.change(screen.getByLabelText('Nome do inquérito'), {
       target: { value: '  Case 13 ' },
     });
-    fireEvent.change(screen.getByLabelText('Referência'), { target: { value: ' ' } });
+    fireEvent.change(screen.getByLabelText('NUIPC / Referência'), { target: { value: ' ' } });
+    fireEvent.change(screen.getByLabelText('NAI'), { target: { value: ' 77/26 ' } });
     fireEvent.click(submit);
 
     await waitFor(() => expect(onOpen).toHaveBeenCalledWith('new'));
     expect(projectsApi.createProject).toHaveBeenCalledWith({
       name: 'Case 13',
       reference: null,
+      nai: '77/26',
       description: null,
     });
   });

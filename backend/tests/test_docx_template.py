@@ -216,3 +216,21 @@ def test_the_revision_marker_holds_the_note_on_manual_changes():
                            revision="Transcrição revista manualmente: 2 falas alteradas")
     assert Document(filled).paragraphs[0].text == (
         "Transcrição revista manualmente: 2 falas alteradas")
+
+
+def test_the_inquirys_markers_do_not_count_as_placing_the_calls_data():
+    def build(document):
+        document.add_paragraph("{{nuipc}} / {{nai}}")
+
+    inquiry = {"nuipc": "1/26.0JGLSB", "nai": "77/26"}
+    with_call = _fill(build, call={**CALL, **inquiry})
+    assert with_call.paragraphs[0].text == "1/26.0JGLSB / 77/26" and len(with_call.tables) == 1
+    # And, without a call record, they do not add a section to the template.
+    assert not _fill(build, call=inquiry).tables
+
+
+def test_the_targets_markers_are_filled():
+    filled = _fill(lambda d: d.add_paragraph("{{operadora}}, {{imei}}, {{direcao_chamada}}, {{start}}"),
+                   call={"operadora": "MEO", "imei": "356759041234569",
+                         "direcao_chamada": "Emissor", "start": "17-11-2026 20:31:50"})
+    assert filled.paragraphs[0].text == "MEO, 356759041234569, Emissor, 17-11-2026 20:31:50"

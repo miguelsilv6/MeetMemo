@@ -173,6 +173,8 @@ export default function AdminDocxTemplate({
             {t('admin.template.markersHint', {
               transcript: marker('transcricao'),
               table: marker('dados_chamada'),
+              nuipc: marker('nuipc'),
+              nai: marker('nai'),
             })}
           </p>
           {data && (

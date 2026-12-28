@@ -14,6 +14,7 @@ from dependencies import (
     get_docx_template_repository,
     get_export_service,
     get_job_repository,
+    get_project_repository,
     get_summary_service,
 )
 from fastapi import APIRouter, Depends, HTTPException
@@ -22,10 +23,12 @@ from models import ExportRequest
 from repositories.call_record_repository import CallRecordRepository
 from repositories.docx_template_repository import DocxTemplateRepository
 from repositories.job_repository import JobRepository
+from repositories.project_repository import ProjectRepository
 from services.export_service import ExportService
 from services.imei import summary_with_imeis
 from services.job_files import revision_of
 from services.summary_service import SummaryService
+from utils.call_record_text import with_inquiry_details
 from utils.formatters import attachment_header
 
 logger = logging.getLogger(__name__)
@@ -69,10 +72,20 @@ async def _get_transcript_json(
     raise HTTPException(status_code=404, detail=f"Transcript not found for job {uuid}")
 
 
-async def _call_summary(records: CallRecordRepository, job_uuid: str):
-    """The main fields of the audio's call record (None without one), for the export."""
-    record = await records.get(job_uuid)
-    return summary_with_imeis(record["data"]) if record else None
+async def _call_summary(records: CallRecordRepository, projects: ProjectRepository, job: dict):
+    """
+    The main fields of the audio's call record and those of its project (None
+    without any), for the export.
+    """
+    record = await records.get(str(job["uuid"]))
+    summary = summary_with_imeis(record["data"]) if record else None
+    project_uuid = job.get("project_uuid")
+    if not project_uuid:
+        return with_inquiry_details(summary, None, [])
+    return with_inquiry_details(
+        summary, await projects.get(project_uuid),
+        await projects.named_numbers(project_uuid, "targets"),
+    )
 
 
 @router.post("/jobs/{uuid}/exports/markdown", status_code=200)
@@ -84,6 +97,7 @@ async def export_markdown(  # pylint: disable=too-many-arguments,too-many-positi
     summary_service: SummaryService = Depends(get_summary_service),
     settings: Settings = Depends(get_settings),
     records: CallRecordRepository = Depends(get_call_record_repository),
+    projects: ProjectRepository = Depends(get_project_repository),
 ):
     """
     Export job as Markdown (summary + transcript).
@@ -117,7 +131,7 @@ async def export_markdown(  # pylint: disable=too-many-arguments,too-many-positi
             summary_content,
             transcript_json,
             generated_on,
-            call_record=await _call_summary(records, uuid),
+            call_record=await _call_summary(records, projects, job),
             revision=await revision_of(settings, uuid),
             audio_hash=job.get('file_hash'),
         )
@@ -151,6 +165,7 @@ async def export_transcript_docx(  # pylint: disable=too-many-arguments,too-many
     export_service: ExportService = Depends(get_export_service),
     settings: Settings = Depends(get_settings),
     records: CallRecordRepository = Depends(get_call_record_repository),
+    projects: ProjectRepository = Depends(get_project_repository),
     templates: DocxTemplateRepository = Depends(get_docx_template_repository),
 ):
     """
@@ -181,7 +196,7 @@ async def export_transcript_docx(  # pylint: disable=too-many-arguments,too-many
             meeting_title,
             transcript_json,
             generated_on,
-            call_record=await _call_summary(records, uuid),
+            call_record=await _call_summary(records, projects, job),
             revision=await revision_of(settings, uuid),
             audio_hash=job.get('file_hash'),
             only_lines=bool(request and request.only_lines),
@@ -224,6 +239,7 @@ async def export_transcript_markdown(  # pylint: disable=too-many-arguments,too-
     export_service: ExportService = Depends(get_export_service),
     settings: Settings = Depends(get_settings),
     records: CallRecordRepository = Depends(get_call_record_repository),
+    projects: ProjectRepository = Depends(get_project_repository),
 ):
     """
     Export transcript-only Markdown (no AI summary).
@@ -252,7 +268,7 @@ async def export_transcript_markdown(  # pylint: disable=too-many-arguments,too-
             meeting_title,
             transcript_json,
             generated_on,
-            call_record=await _call_summary(records, uuid),
+            call_record=await _call_summary(records, projects, job),
             revision=await revision_of(settings, uuid),
             audio_hash=job.get('file_hash'),
             only_lines=bool(request and request.only_lines),

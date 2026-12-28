@@ -34,6 +34,7 @@ from repositories.project_repository import ProjectRepository
 from runtime_settings import AUTO_DETECT, WHISPER_LANGUAGE_CODES
 from services.eta import eta_fields, job_remaining, load_step_rates, queue_remaining
 from services.expiry import NEVER_EXPIRES
+from services.imei import analyse_imei
 from services.project_service import MAX_FILES_PER_UPLOAD, ProjectService, audio_status
 from services.runtime_settings_service import RuntimeSettingsService
 from utils.call_record_text import call_names, national_number
@@ -48,9 +49,10 @@ class ProjectRequest(BaseModel):
 
     name: str = Field(min_length=1, max_length=200)
     reference: Optional[str] = Field(default=None, max_length=100)
+    nai: Optional[str] = Field(default=None, max_length=100)
     description: Optional[str] = Field(default=None, max_length=2000)
 
-    @field_validator("name", "reference", "description", mode="before")
+    @field_validator("name", "reference", "nai", "description", mode="before")
     @classmethod
     def _strip(cls, value):
         if isinstance(value, str):
@@ -124,7 +126,8 @@ async def create_project(
     if body.never_expires:
         await _require_unlimited(users, principal)
     return await service.create(
-        body.name, body.reference, body.description, principal.user_uuid, body.never_expires
+        body.name, body.reference, body.description, principal.user_uuid, body.never_expires,
+        body.nai,
     )
 
 
@@ -205,8 +208,10 @@ async def update_project(
     body: ProjectRequest,
     repo: ProjectRepository = Depends(get_project_repository),
 ) -> dict:
-    """Change a project's name, reference or description (not its expiry)."""
-    project = await repo.update(project_uuid, body.name, body.reference, body.description)
+    """Change a project's name, reference, NAI or description (not its expiry)."""
+    project = await repo.update(
+        project_uuid, body.name, body.reference, body.description, body.nai
+    )
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
     return project
@@ -234,10 +239,29 @@ class NamedNumbersRequest(BaseModel):
         return list(dict.fromkeys(numbers))
 
 
+class TargetRequest(NamedNumbersRequest):
+    """A target: also its operator and IMEI, for the exports of its calls."""
+
+    operator: Optional[str] = Field(default=None, max_length=100)
+    imei: Optional[str] = Field(default=None, max_length=40)
+
+    @field_validator("operator", "imei", mode="before")
+    @classmethod
+    def _strip_details(cls, value):
+        return (value.strip() or None) if isinstance(value, str) else value
+
+    @field_validator("imei")
+    @classmethod
+    def _check_imei(cls, value):
+        if value and not analyse_imei(value):
+            raise ValueError("An IMEI has 14 to 16 digits")
+        return value
+
+
 class TargetsRequest(BaseModel):
     """All the project's targets (replacing the ones it had)."""
 
-    targets: list[NamedNumbersRequest] = Field(max_length=100)
+    targets: list[TargetRequest] = Field(max_length=100)
 
 
 class ContactsRequest(BaseModel):
@@ -267,7 +291,7 @@ async def _set_named_numbers(
                     detail=f"The number {number} has two names: {owner[key]}, {entry.name}",
                 )
             owner[key] = entry.name
-    saved = [entry.model_dump() for entry in entries]
+    saved = [entry.model_dump(exclude_none=True) for entry in entries]
     if not await repo.set_named_numbers(str(project_uuid), kind, saved):
         raise HTTPException(status_code=404, detail="Project not found")
     return saved
