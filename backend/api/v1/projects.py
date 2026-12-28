@@ -49,8 +49,10 @@ class ProjectRequest(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     reference: Optional[str] = Field(default=None, max_length=100)
     description: Optional[str] = Field(default=None, max_length=2000)
+    nai: Optional[str] = Field(default=None, max_length=100)
+    operator: Optional[str] = Field(default=None, max_length=100)
 
-    @field_validator("name", "reference", "description", mode="before")
+    @field_validator("name", "reference", "description", "nai", "operator", mode="before")
     @classmethod
     def _strip(cls, value):
         if isinstance(value, str):
@@ -124,7 +126,8 @@ async def create_project(
     if body.never_expires:
         await _require_unlimited(users, principal)
     return await service.create(
-        body.name, body.reference, body.description, principal.user_uuid, body.never_expires
+        body.name, body.reference, body.description, principal.user_uuid, body.never_expires,
+        nai=body.nai, operator=body.operator,
     )
 
 
@@ -206,7 +209,8 @@ async def update_project(
     repo: ProjectRepository = Depends(get_project_repository),
 ) -> dict:
     """Change a project's name, reference or description (not its expiry)."""
-    project = await repo.update(project_uuid, body.name, body.reference, body.description)
+    project = await repo.update(project_uuid, body.name, body.reference, body.description,
+                                body.nai, body.operator)
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
     return project

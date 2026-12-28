@@ -5,6 +5,7 @@ This router handles direct export generation for summaries and transcripts.
 """
 import logging
 import os
+from typing import Optional
 
 import aiofiles
 from access import authorize_path, require_request_header
@@ -22,10 +23,12 @@ from models import ExportRequest
 from repositories.call_record_repository import CallRecordRepository
 from repositories.docx_template_repository import DocxTemplateRepository
 from repositories.job_repository import JobRepository
+from repositories.project_repository import ProjectRepository
 from services.export_service import ExportService
 from services.imei import summary_with_imeis
 from services.job_files import revision_of
 from services.summary_service import SummaryService
+from utils.call_record_text import case_values
 from utils.formatters import attachment_header
 
 logger = logging.getLogger(__name__)
@@ -73,6 +76,16 @@ async def _call_summary(records: CallRecordRepository, job_uuid: str):
     """The main fields of the audio's call record (None without one), for the export."""
     record = await records.get(job_uuid)
     return summary_with_imeis(record["data"]) if record else None
+
+
+async def _case_values(job: dict, call_record: Optional[dict]) -> dict:
+    """The inquiry's values (NUIPC, NAI, ...) for the Word export of a job."""
+    project, targets = None, []
+    if job.get("project_uuid"):
+        projects, project_uuid = ProjectRepository(), str(job["project_uuid"])
+        project = await projects.get(project_uuid)
+        targets = await projects.named_numbers(project_uuid, "targets")
+    return case_values(project, call_record, targets)
 
 
 @router.post("/jobs/{uuid}/exports/markdown", status_code=200)
@@ -177,11 +190,13 @@ async def export_transcript_docx(  # pylint: disable=too-many-arguments,too-many
         generated_on = request.generated_on if request else None
 
         # Generate DOCX
+        call_record = await _call_summary(records, uuid)
         docx_buffer = export_service.generate_transcript_docx_export(
             meeting_title,
             transcript_json,
             generated_on,
-            call_record=await _call_summary(records, uuid),
+            call_record=call_record,
+            case=await _case_values(job, call_record),
             revision=await revision_of(settings, uuid),
             audio_hash=job.get('file_hash'),
             only_lines=bool(request and request.only_lines),

@@ -88,6 +88,8 @@ export default function ProjectView({
     name: '',
     reference: '',
     description: '',
+    nai: '',
+    operator: '',
     neverExpires: false,
   });
   const [targetDrafts, setTargetDrafts] = useState<TargetDraft[]>([]);
@@ -145,6 +147,8 @@ export default function ProjectView({
       name: project.name,
       reference: project.reference ?? '',
       description: project.description ?? '',
+      nai: project.nai ?? '',
+      operator: project.operator ?? '',
       neverExpires: neverExpires(project.expires_at),
     });
     setTargetDrafts(toDrafts(project.targets));
@@ -169,6 +173,8 @@ export default function ProjectView({
         name: draft.name.trim(),
         reference: draft.reference.trim() || null,
         description: draft.description.trim() || null,
+        nai: draft.nai.trim() || null,
+        operator: draft.operator.trim() || null,
       });
       if (project && canSkipExpiry && draft.neverExpires !== neverExpires(project.expires_at)) {
         await setProjectNeverExpires(projectUuid, draft.neverExpires);
@@ -315,6 +321,29 @@ export default function ProjectView({
                     </Form.Group>
                   </Col>
                 </Row>
+                <Row>
+                  <Col md={6}>
+                    <Form.Group controlId="project-edit-nai" className="mb-3">
+                      <Form.Label>{t('projects.fields.nai')}</Form.Label>
+                      <Form.Control
+                        value={draft.nai}
+                        maxLength={100}
+                        onChange={(e) => setDraft({ ...draft, nai: e.target.value })}
+                      />
+                    </Form.Group>
+                  </Col>
+                  <Col md={6}>
+                    <Form.Group controlId="project-edit-operator" className="mb-3">
+                      <Form.Label>{t('projects.fields.operator')}</Form.Label>
+                      <Form.Control
+                        value={draft.operator}
+                        maxLength={100}
+                        placeholder={t('projects.fields.operatorPlaceholder')}
+                        onChange={(e) => setDraft({ ...draft, operator: e.target.value })}
+                      />
+                    </Form.Group>
+                  </Col>
+                </Row>
                 <Form.Group controlId="project-edit-description" className="mb-3">
                   <Form.Label>{t('projects.fields.description')}</Form.Label>
                   <Form.Control
@@ -368,6 +397,16 @@ export default function ProjectView({
                   {project.reference && (
                     <div className="text-muted mb-1">
                       {t('projects.fields.reference')}: {project.reference}
+                    </div>
+                  )}
+                  {(project.nai || project.operator) && (
+                    <div className="text-muted mb-1">
+                      {[
+                        project.nai && `${t('projects.fields.nai')}: ${project.nai}`,
+                        project.operator && `${t('projects.fields.operator')}: ${project.operator}`,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </div>
                   )}
                   {project.description && (

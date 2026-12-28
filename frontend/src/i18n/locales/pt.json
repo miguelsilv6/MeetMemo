@@ -898,6 +898,12 @@
       "markers": {
         "titulo": "Nome do ficheiro de áudio",
         "data_exportacao": "Data e hora da exportação",
+        "nuipc": "NUIPC (a referência do inquérito)",
+        "nai": "NAI do inquérito",
+        "operadora": "Operadora do inquérito",
+        "imei": "IMEI do alvo (o do lado do alvo na chamada; se não se souber, o único IMEI da chamada)",
+        "data_hora_inicio": "Data e hora de início da chamada",
+        "direcao_chamada": "Direção da chamada para o alvo: «Emissor» ou «Receptor» (senão, a direção do registo)",
         "transcricao": "Transcrição completa (uma linha por intervenção, «Interlocutor: texto»)",
         "dados_chamada": "Tabela com os dados da chamada",
         "revisao": "Nota sobre alterações manuais («Transcrição revista manualmente: N falas alteradas…» ou «sem alterações manuais»)",
@@ -919,6 +925,9 @@
       "namePlaceholder": "Ex.: Inquérito 123/26",
       "reference": "Referência",
       "referencePlaceholder": "Ex.: NUIPC ou n.º do processo",
+      "nai": "NAI",
+      "operator": "Operadora",
+      "operatorPlaceholder": "Ex.: MEO, NOS, Vodafone",
       "description": "Descrição"
     },
     "create": {

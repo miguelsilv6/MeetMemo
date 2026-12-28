@@ -351,6 +351,11 @@ def test_projects_against_real_postgres(monkeypatch, tmp_path):
         # --- Editing details never changes the expiry ------------------------------
         edited = client.patch(f"/api/v1/projects/{pid}", json={"name": "Caso 12-A"}).json()
         assert edited["name"] == "Caso 12-A" and edited["expires_at"] == project["expires_at"]
+        edited = client.patch(f"/api/v1/projects/{pid}", json={
+            "name": "Caso 12-A", "nai": " NAI 7 ", "operator": "MEO"}).json()
+        assert (edited["nai"], edited["operator"]) == ("NAI 7", "MEO")
+        listed = client.get("/api/v1/projects").json()
+        assert any(p["uuid"] == pid and p["operator"] == "MEO" for p in listed["projects"])
 
         # --- Expiry: hidden at once, then deleted in full ---------------------------
         second_audio = os.path.join(settings.upload_dir, f"{second}.wav")

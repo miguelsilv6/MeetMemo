@@ -139,6 +139,7 @@ class ExportService:
         revision: Optional[str] = None,
         audio_hash: Optional[str] = None,
         only_lines: bool = False,
+        case: Optional[dict] = None,
     ) -> BytesIO:
         """
         Generate DOCX export with transcript only (no summary), in the
@@ -165,4 +166,5 @@ class ExportService:
             revision=revision,
             audio_hash=audio_hash,
             only_lines=only_lines,
+            case=case,
         )
