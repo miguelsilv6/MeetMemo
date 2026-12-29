@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, SyntheticEvent } from 'react';
 import {
   DndContext,
@@ -141,10 +141,20 @@ function KanbanBubble({
     data: { type: 'segment', index, speaker: segment.speaker },
     disabled: selectMode,
   });
+  const bubbleRef = useRef<HTMLDivElement | null>(null);
   const setRefs = (node: HTMLDivElement | null) => {
+    bubbleRef.current = node;
     setNodeRef(node);
     setDropRef(node);
   };
+
+  // Follows the playback: the line being heard is kept in view (not while it is edited).
+  useEffect(() => {
+    if (!isActive || editingText) return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    bubbleRef.current?.scrollIntoView?.({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when it becomes active
+  }, [isActive]);
 
   const handlePlayFromHere = (e: SyntheticEvent) => {
     e.stopPropagation();

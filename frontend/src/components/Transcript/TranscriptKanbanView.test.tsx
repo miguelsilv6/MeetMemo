@@ -27,6 +27,22 @@ function renderKanban(overrides: Partial<ComponentProps<typeof TranscriptKanbanV
 }
 
 describe('TranscriptKanbanView', () => {
+  it('scrolls the bubble being played into view', () => {
+    const scrolled: Element[] = [];
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    const { rerender, props } = renderKanban();
+    expect(scrolled).toHaveLength(0);
+
+    rerender(<TranscriptKanbanView {...props} activeSegmentIndex={1} />);
+    expect(scrolled.at(-1)?.getAttribute('data-segment-index')).toBe('1');
+    rerender(<TranscriptKanbanView {...props} activeSegmentIndex={2} />);
+    expect(scrolled.at(-1)?.getAttribute('data-segment-index')).toBe('2');
+    Element.prototype.scrollIntoView = original;
+  });
+
   it('groups segments into one column per speaker, ordered by timestamp', () => {
     renderKanban();
 
