@@ -792,6 +792,7 @@
     "users": {
       "title": "Utilizadores",
       "createTitle": "Novo utilizador",
+      "add": "Adicionar utilizador",
       "username": "Utilizador",
       "usernameHelp": "Letras, números e . _ @ - (3 a 100).",
       "displayName": "Nome",
@@ -979,7 +980,9 @@
       "body": "«{{name}}» passa para o inquérito escolhido e para o seu dono, fora de qualquer controlo.",
       "target": "Inquérito de destino",
       "choose": "Escolhe um inquérito…",
-      "submit": "Mover"
+      "submit": "Mover",
+      "confirm": "Confirmas que queres mover «{{name}}» de «{{from}}» para «{{to}}»?",
+      "confirmSubmit": "Sim, mover"
     },
     "fields": {
       "name": "Nome do inquérito",
@@ -1079,6 +1082,7 @@
       "retry": "Tentar novamente",
       "delete": "Eliminar áudio",
       "deleteNamed": "Eliminar {{name}}",
+      "moving": "Permitir mover áudios e controlos",
       "transfer": "Mover para outro inquérito",
       "transferNamed": "Mover {{name}} para outro inquérito",
       "deleteTitle": "Eliminar áudio",

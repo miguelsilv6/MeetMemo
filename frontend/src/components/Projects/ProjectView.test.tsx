@@ -403,6 +403,9 @@ describe('ProjectView', () => {
     vi.mocked(projectsApi.moveProjectAudio).mockResolvedValue(undefined);
     renderView({ canTransfer: true });
     await screen.findByText('done.wav');
+    // Only once moving is switched on.
+    expect(screen.queryByRole('button', { name: /para outro inquérito/ })).toBeNull();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Permitir mover áudios e controlos' }));
     // Not an audio still waiting to be processed.
     expect(
       screen.queryByRole('button', { name: 'Mover waiting.wav para outro inquérito' })
@@ -415,6 +418,12 @@ describe('ProjectView', () => {
     expect(within(select).getByRole('option', { name: 'Inquiry 13 (eva)' })).toBeInTheDocument();
     fireEvent.change(select, { target: { value: 'p2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Mover' }));
+    // Asked to be confirmed first.
+    expect(projectsApi.moveProjectAudio).not.toHaveBeenCalled();
+    expect(
+      screen.getByText('Confirmas que queres mover «done.wav» de «Inquiry 12» para «Inquiry 13»?')
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Sim, mover' }));
     await waitFor(() =>
       expect(projectsApi.moveProjectAudio).toHaveBeenCalledWith('p1', 'done', 'p2')
     );
