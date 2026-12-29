@@ -278,11 +278,21 @@ async def check_llm_server(
 @router.get("/audit")
 async def audit_log(
     limit: int = Query(default=100, ge=1, le=500),
+    actor: Optional[str] = Query(default=None, max_length=200),
     _admin: dict = Depends(require_admin),
     repo: AdminRepository = Depends(get_admin_repository),
 ) -> list[dict]:
-    """Settings change history, newest first."""
-    return await repo.list_audit(limit)
+    """The change history (settings, accounts, and every user's changes), newest first."""
+    return await repo.list_audit(limit, actor or None)
+
+
+@router.get("/audit/actors")
+async def audit_actors(
+    _admin: dict = Depends(require_admin),
+    repo: AdminRepository = Depends(get_admin_repository),
+) -> list[str]:
+    """Who has entries in the audit trail (to read one's alone)."""
+    return await repo.audit_actors()
 
 
 @router.get("/errors")

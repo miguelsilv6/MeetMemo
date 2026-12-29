@@ -19,6 +19,7 @@ import ExtendExpiryModal from '../Common/ExtendExpiryModal';
 import { extendProjectExpiry } from '../../services/adminApi';
 import ProjectAudioList from './ProjectAudioList';
 import ControlModal from './ControlModal';
+import TransferAudioModal from './TransferAudioModal';
 import ProjectSummaries from './ProjectSummaries';
 import ProjectUploadCard from './ProjectUploadCard';
 import NamedNumbersFields from './NamedNumbersFields';
@@ -38,6 +39,7 @@ import {
   projectExportUrl,
   retryProjectAudio,
   setProjectAudioControl,
+  setProjectMembers,
   setProjectNeverExpires,
   setProjectContacts,
   setProjectTargets,
@@ -58,6 +60,8 @@ interface ProjectViewProps {
   canExtend?: boolean;
   /** Users with unlimited tokens can make the project never expire (or expire again). */
   canSkipExpiry?: boolean;
+  /** The administrator can move audios to another project. */
+  canTransfer?: boolean;
   /** The user's tokens left, and a way to refresh it after uploads and retries. */
   tokenBalance?: number | null;
   onBalanceChange?: () => void;
@@ -74,6 +78,7 @@ export default function ProjectView({
   canUpload = true,
   canExtend = false,
   canSkipExpiry = false,
+  canTransfer = false,
   tokenBalance = null,
   onBalanceChange,
   onBack,
@@ -90,6 +95,7 @@ export default function ProjectView({
     description: '',
     nai: '',
     operator: '',
+    members: '',
     neverExpires: false,
   });
   const [targetDrafts, setTargetDrafts] = useState<TargetDraft[]>([]);
@@ -101,6 +107,8 @@ export default function ProjectView({
   const [extending, setExtending] = useState(false);
   // The control being created ('new') or edited in the dialog.
   const [controlDialog, setControlDialog] = useState<ProjectControl | 'new' | null>(null);
+  // The audio the administrator is moving to another project.
+  const [transferring, setTransferring] = useState<ProjectAudio | null>(null);
   const pollRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Audios seen failed so far: a new failure means its token came back.
@@ -149,6 +157,7 @@ export default function ProjectView({
       description: project.description ?? '',
       nai: project.nai ?? '',
       operator: project.operator ?? '',
+      members: (project.members ?? []).map((m) => m.username).join(', '),
       neverExpires: neverExpires(project.expires_at),
     });
     setTargetDrafts(toDrafts(project.targets));
@@ -176,6 +185,14 @@ export default function ProjectView({
         nai: draft.nai.trim() || null,
         operator: draft.operator.trim() || null,
       });
+      const members = draft.members
+        .split(',')
+        .map((name) => name.trim())
+        .filter(Boolean);
+      const sharedWith = (project?.members ?? []).map((m) => m.username);
+      if (project?.can_manage && members.join(',') !== sharedWith.join(',')) {
+        await setProjectMembers(projectUuid, members);
+      }
       if (project && canSkipExpiry && draft.neverExpires !== neverExpires(project.expires_at)) {
         await setProjectNeverExpires(projectUuid, draft.neverExpires);
       }
@@ -366,6 +383,17 @@ export default function ProjectView({
                   suggestions={unnamedNumbers(project.audios, [...targetDrafts, ...contactDrafts])}
                   showMissing={saveRefused}
                 />
+                {project.can_manage && (
+                  <Form.Group controlId="project-edit-members" className="mb-3">
+                    <Form.Label>{t('projects.members.label')}</Form.Label>
+                    <Form.Control
+                      value={draft.members}
+                      placeholder={t('projects.members.placeholder')}
+                      onChange={(e) => setDraft({ ...draft, members: e.target.value })}
+                    />
+                    <Form.Text>{t('projects.members.hint')}</Form.Text>
+                  </Form.Group>
+                )}
                 {canSkipExpiry && (
                   <Form.Check
                     type="switch"
@@ -397,6 +425,13 @@ export default function ProjectView({
                   {project.reference && (
                     <div className="text-muted mb-1">
                       {t('projects.fields.reference')}: {project.reference}
+                    </div>
+                  )}
+                  {!!project.members?.length && (
+                    <div className="text-muted mb-1">
+                      {t('projects.members.shown', {
+                        names: project.members.map((m) => m.username).join(', '),
+                      })}
                     </div>
                   )}
                   {(project.nai || project.operator) && (
@@ -455,14 +490,16 @@ export default function ProjectView({
                       {t('projects.export.button')}
                     </a>
                   )}
-                  <Button
-                    variant="outline-danger"
-                    size="sm"
-                    onClick={() => setPendingDelete({ kind: 'project' })}
-                  >
-                    <Trash2 size={14} className="me-1" />
-                    {t('projects.delete.button')}
-                  </Button>
+                  {project.can_manage !== false && (
+                    <Button
+                      variant="outline-danger"
+                      size="sm"
+                      onClick={() => setPendingDelete({ kind: 'project' })}
+                    >
+                      <Trash2 size={14} className="me-1" />
+                      {t('projects.delete.button')}
+                    </Button>
+                  )}
                 </div>
               </div>
             )}
@@ -551,6 +588,7 @@ export default function ProjectView({
               onOpenSummary={(audio) => onOpenAudio(project, audio, true)}
               onRetry={retry}
               onDelete={(audio) => setPendingDelete({ kind: 'audio', audio })}
+              onTransfer={canTransfer ? setTransferring : undefined}
               controls={project.controls}
               onMove={moveAudio}
               onEditControl={setControlDialog}
@@ -559,6 +597,15 @@ export default function ProjectView({
             />
           </Card.Body>
         </Card>
+
+        {transferring && (
+          <TransferAudioModal
+            projectUuid={projectUuid}
+            audio={transferring}
+            onHide={() => setTransferring(null)}
+            onMoved={load}
+          />
+        )}
 
         {controlDialog && (
           <ControlModal

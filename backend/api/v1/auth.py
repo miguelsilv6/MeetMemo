@@ -174,6 +174,7 @@ async def change_password(
     users: UserRepository = Depends(get_user_repository),
 ) -> Response:
     """Change the user's own password and sign out their other sessions."""
+    request.state.principal = principal  # for the audit trail
     if principal.user_uuid is None:
         raise HTTPException(
             status_code=403, detail="Change the administrator password in the admin panel."

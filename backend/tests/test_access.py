@@ -49,7 +49,7 @@ def test_reads_need_no_header():
 
 def test_a_temporary_password_must_be_replaced_first():
     with pytest.raises(HTTPException) as excinfo:
-        asyncio.run(get_principal(Principal("ana", ANA, must_change_password=True)))
+        asyncio.run(get_principal(None, Principal("ana", ANA, must_change_password=True)))
     assert excinfo.value.status_code == 403
 
 
@@ -165,7 +165,7 @@ def test_an_upload_is_refused_before_it_is_stored(monkeypatch, signed_in, header
         yield b"x"
 
     refusal = asyncio.run(refused_upload(
-        SimpleNamespace(method="POST", headers=headers, stream=body)))
+        SimpleNamespace(method="POST", headers=headers, stream=body, state=SimpleNamespace())))
     assert (refusal and refusal.status_code) == status
     assert refusal is None or json.loads(refusal.body)["detail"]
 

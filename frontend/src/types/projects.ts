@@ -93,6 +93,10 @@ export interface ProjectDetail extends Project {
   targets?: ProjectTarget[];
   /** Who is behind the calls' "De" and "Para" numbers. */
   contacts?: ProjectTarget[];
+  /** The users its owner gave access to it. */
+  members?: { uuid: string; username: string }[];
+  /** Its owner or the administrator: may delete it and say who else has access. */
+  can_manage?: boolean;
 }
 
 /** The AI summaries of a project's transcribed audios. */

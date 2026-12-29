@@ -13,7 +13,12 @@ import AdminPasswordForm from './AdminPasswordForm';
 import AdminAuditLog from './AdminAuditLog';
 import AdminErrorLog from './AdminErrorLog';
 import AdminUsers from './AdminUsers';
-import { AdminApiError, getAdminAudit, getAdminSettings } from '../../services/adminApi';
+import {
+  AdminApiError,
+  getAdminAudit,
+  getAdminSettings,
+  getAuditActors,
+} from '../../services/adminApi';
 import type { AdminSettingsResponse, AuditEntry, RuntimeSettings } from '../../types/admin';
 
 type Phase = 'loading' | 'ready' | 'error';
@@ -61,6 +66,9 @@ export default function AdminView({
   const [data, setData] = useState<AdminSettingsResponse | null>(null);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
   const [auditLoading, setAuditLoading] = useState(false);
+  // The audit trail of one user (or the administrator) alone; '' for everyone's.
+  const [auditActor, setAuditActor] = useState('');
+  const [auditActors, setAuditActors] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<AdminTab>(readStoredTab);
   const [tabStatus, setTabStatus] = useState<SettingsTabStatus>(NO_STATUS);
@@ -97,13 +105,24 @@ export default function AdminView({
     };
   }, [fail, loadDashboard]);
 
-  const refreshAudit = useCallback(() => {
-    setAuditLoading(true);
-    getAdminAudit()
-      .then(setAudit)
-      .catch(fail)
-      .finally(() => setAuditLoading(false));
-  }, [fail]);
+  const refreshAudit = useCallback(
+    (actor: string = auditActor) => {
+      setAuditLoading(true);
+      Promise.all([getAdminAudit(100, actor || undefined), getAuditActors()])
+        .then(([entries, actors]) => {
+          setAudit(entries);
+          setAuditActors(actors);
+        })
+        .catch(fail)
+        .finally(() => setAuditLoading(false));
+    },
+    [fail, auditActor]
+  );
+
+  const changeAuditActor = (actor: string) => {
+    setAuditActor(actor);
+    refreshAudit(actor);
+  };
 
   const selectTab = useCallback(
     (tab: AdminTab) => {
@@ -183,26 +202,33 @@ export default function AdminView({
               <AdminDocxTemplate
                 active={activeTab === 'template'}
                 onUnauthorized={showLogin}
-                onChanged={refreshAudit}
+                onChanged={() => refreshAudit()}
               />
             </div>
             <div hidden={activeTab !== 'users'}>
               <AdminUsers
-                onChanged={refreshAudit}
+                onChanged={() => refreshAudit()}
                 onUnauthorized={showLogin}
                 active={activeTab === 'users'}
               />
             </div>
             <Row hidden={activeTab !== 'security'}>
               <Col lg={6}>
-                <AdminPasswordForm onChanged={refreshAudit} onUnauthorized={showLogin} />
+                <AdminPasswordForm onChanged={() => refreshAudit()} onUnauthorized={showLogin} />
               </Col>
             </Row>
             <div hidden={activeTab !== 'errors'}>
               <AdminErrorLog active={activeTab === 'errors'} onUnauthorized={showLogin} />
             </div>
             <div hidden={activeTab !== 'audit'}>
-              <AdminAuditLog entries={audit} loading={auditLoading} onRefresh={refreshAudit} />
+              <AdminAuditLog
+                entries={audit}
+                loading={auditLoading}
+                onRefresh={() => refreshAudit()}
+                actors={auditActors}
+                actor={auditActor}
+                onActorChange={changeAuditActor}
+              />
             </div>
           </div>
         </>

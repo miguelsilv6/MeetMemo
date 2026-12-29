@@ -41,6 +41,7 @@ from repositories.project_repository import ProjectRepository
 from repositories.user_repository import UserRepository
 from services.alignment_service import AlignmentService
 from services.audio_service import AudioService
+from services.audit import audit_request
 from services.cleanup_service import CleanupService
 from services.diarization_service import DiarizationService
 from services.error_log import install_error_log_handler
@@ -375,6 +376,14 @@ app = FastAPI(
     description="Audio transcription and speaker diarization API with modular architecture",
     lifespan=lifespan
 )
+
+
+@app.middleware("http")
+async def audit_changes(request, call_next):
+    """Record who changed what in the audit trail (see services/audit.py)."""
+    response = await call_next(request)
+    await audit_request(request, response.status_code)
+    return response
 
 
 # Before the logging middleware, so what is refused is logged too.

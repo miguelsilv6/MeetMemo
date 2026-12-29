@@ -23,6 +23,9 @@ vi.mock('../../services/projectsApi', () => ({
   setProjectNeverExpires: vi.fn(),
   setProjectTargets: vi.fn(),
   setProjectContacts: vi.fn(),
+  setProjectMembers: vi.fn(),
+  listProjects: vi.fn(),
+  moveProjectAudio: vi.fn(),
   getProjectSummaries: vi
     .fn()
     .mockResolvedValue({ total: 0, summarized: 0, pending: 0, failed: 0 }),
@@ -346,6 +349,82 @@ describe('ProjectView', () => {
       expect(projectsApi.setProjectNeverExpires).toHaveBeenCalledWith('p1', true)
     );
     expect(projectsApi.updateProject).toHaveBeenCalled();
+  });
+
+  it('shares the project with other users, by username, when its owner edits it', async () => {
+    vi.mocked(projectsApi.getProject).mockResolvedValue({
+      ...project([]),
+      can_manage: true,
+      members: [{ uuid: 'u2', username: 'rui' }],
+    });
+    vi.mocked(projectsApi.updateProject).mockResolvedValue(undefined as never);
+    vi.mocked(projectsApi.setProjectMembers).mockResolvedValue([]);
+    renderView();
+    expect(await screen.findByText('Partilhado com: rui')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Edit/ }));
+    fireEvent.change(screen.getByLabelText('Partilhado com'), {
+      target: { value: 'rui, eva ,' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
+    await waitFor(() =>
+      expect(projectsApi.setProjectMembers).toHaveBeenCalledWith('p1', ['rui', 'eva'])
+    );
+  });
+
+  it('lets a user it is shared with work on it, but not delete it or share it', async () => {
+    vi.mocked(projectsApi.getProject).mockResolvedValue({ ...project([]), can_manage: false });
+    renderView();
+    await screen.findByText('Inquiry 12');
+    expect(screen.queryByRole('button', { name: /Eliminar inquérito/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Edit/ }));
+    expect(screen.queryByLabelText('Partilhado com')).toBeNull();
+  });
+
+  it('lets the administrator move a processed audio to another project', async () => {
+    vi.mocked(projectsApi.getProject).mockResolvedValue(
+      project([audio('done', 'completed'), audio('waiting', 'queued')])
+    );
+    vi.mocked(projectsApi.listProjects).mockResolvedValue({
+      projects: [
+        { ...project([]), audio_count: 0, completed_count: 0, error_count: 0 },
+        {
+          ...project([]),
+          uuid: 'p2',
+          name: 'Inquiry 13',
+          owner: 'eva',
+          audio_count: 0,
+          completed_count: 0,
+          error_count: 0,
+        },
+      ],
+      retention_days: 7,
+    });
+    vi.mocked(projectsApi.moveProjectAudio).mockResolvedValue(undefined);
+    renderView({ canTransfer: true });
+    await screen.findByText('done.wav');
+    // Not an audio still waiting to be processed.
+    expect(
+      screen.queryByRole('button', { name: 'Mover waiting.wav para outro inquérito' })
+    ).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Mover done.wav para outro inquérito' }));
+
+    const select = await screen.findByLabelText('Inquérito de destino');
+    // Not the project it is in.
+    await waitFor(() => expect(within(select).getAllByRole('option')).toHaveLength(2));
+    expect(within(select).getByRole('option', { name: 'Inquiry 13 (eva)' })).toBeInTheDocument();
+    fireEvent.change(select, { target: { value: 'p2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Mover' }));
+    await waitFor(() =>
+      expect(projectsApi.moveProjectAudio).toHaveBeenCalledWith('p1', 'done', 'p2')
+    );
+  });
+
+  it('shows no move button to users', async () => {
+    vi.mocked(projectsApi.getProject).mockResolvedValue(project([audio('done', 'completed')]));
+    renderView();
+    await screen.findByText('done.wav');
+    expect(screen.queryByRole('button', { name: /para outro inquérito/ })).toBeNull();
   });
 
   it('edits the NAI and the operator for the Word export', async () => {

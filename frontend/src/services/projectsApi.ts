@@ -39,6 +39,31 @@ export async function updateProject(uuid: string, details: ProjectDetails): Prom
   });
 }
 
+/** Give exactly these users (by username) access to the project. */
+export async function setProjectMembers(
+  uuid: string,
+  usernames: string[]
+): Promise<{ uuid: string; username: string }[]> {
+  return apiCall(`/projects/${uuid}/members`, {
+    method: 'PUT',
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ usernames }),
+  });
+}
+
+/** Move an audio to another project (the administrator only). */
+export async function moveProjectAudio(
+  uuid: string,
+  audioUuid: string,
+  targetProjectUuid: string
+): Promise<void> {
+  await apiCall(`/projects/${uuid}/audios/${audioUuid}/move`, {
+    method: 'POST',
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ project_uuid: targetProjectUuid }),
+  });
+}
+
 export async function deleteProject(uuid: string): Promise<void> {
   await apiCall<void>(`/projects/${uuid}`, { method: 'DELETE' });
 }

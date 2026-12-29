@@ -132,7 +132,7 @@ async def refused_upload(request: Request) -> Optional[JSONResponse]:
         return None
     try:
         await get_principal(
-            await get_session_principal(request, get_user_repository(), get_admin_repository())
+            request, await get_session_principal(request, get_user_repository(), get_admin_repository())
         )
         size = request.headers.get("content-length", "")
         if not size.isdigit():
@@ -179,10 +179,16 @@ async def get_session_principal(
     raise HTTPException(status_code=401, detail="Not authenticated")
 
 
-async def get_principal(principal: Principal = Depends(get_session_principal)) -> Principal:
-    """Like get_session_principal, but a user must first replace a temporary password."""
+async def get_principal(
+    request: Request, principal: Principal = Depends(get_session_principal)
+) -> Principal:
+    """
+    Like get_session_principal, but a user must first replace a temporary
+    password. Kept on the request for the audit trail (services/audit.py).
+    """
     if principal.must_change_password:
         raise HTTPException(status_code=403, detail="Password change required")
+    request.state.principal = principal
     return principal
 
 
@@ -203,15 +209,28 @@ def _parse_uuid(value) -> Optional[str]:
         return None
 
 
+async def may_open_project(principal: Principal, project: dict, repo) -> bool:
+    """Its owner, the administrator, or a user given access to it."""
+    return principal.may_access(project.get("user_uuid")) or (
+        principal.user_uuid is not None
+        and await repo.is_member(str(project["uuid"]), principal.user_uuid)
+    )
+
+
 async def get_owned_job(
     uuid: str,
     principal: Principal = Depends(get_principal),
     job_repo=Depends(get_job_repository),
+    project_repo=Depends(get_project_repository),
 ) -> dict:
-    """The job in the path, if the caller may access it; 404 otherwise."""
+    """The job in the path, if the caller may access it (or its project); 404 otherwise."""
     job_uuid = _parse_uuid(uuid)
     job = await job_repo.get(job_uuid) if job_uuid else None
-    if not job or not principal.may_access(job.get("user_uuid")):
+    if not job or not (
+        principal.may_access(job.get("user_uuid"))
+        or (job.get("project_uuid") and principal.user_uuid is not None
+            and await project_repo.is_member(str(job["project_uuid"]), principal.user_uuid))
+    ):
         raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
     return job
 
@@ -240,7 +259,7 @@ async def authorize_path(
     """
     job_uuid = request.path_params.get("uuid")
     if job_uuid is not None:
-        await get_owned_job(job_uuid, principal, job_repo)
+        await get_owned_job(job_uuid, principal, job_repo, project_repo)
     project_uuid = request.path_params.get("project_uuid")
     if project_uuid is not None:
         parsed = _parse_uuid(project_uuid)
@@ -257,6 +276,6 @@ async def get_owned_project(
 ) -> dict:
     """The project in the path, if the caller may access it; 404 otherwise."""
     project = await repo.get(str(project_uuid))
-    if not project or not principal.may_access(project.get("user_uuid")):
+    if not project or not await may_open_project(principal, project, repo):
         raise HTTPException(status_code=404, detail="Project not found")
     return project

@@ -11,6 +11,7 @@ vi.mock('../../services/adminApi', async (importOriginal) => {
     getAdminSettings: vi.fn(),
     saveAdminSettings: vi.fn(),
     getAdminAudit: vi.fn(),
+    getAuditActors: vi.fn(),
     listUsers: vi.fn(),
     changeAdminPassword: vi.fn(),
     getLlmStatus: vi.fn(),
@@ -85,6 +86,7 @@ beforeEach(() => {
   window.sessionStorage.clear();
   vi.mocked(adminApi.getAdminSettings).mockResolvedValue(settingsResponse);
   vi.mocked(adminApi.getAdminAudit).mockResolvedValue([]);
+  vi.mocked(adminApi.getAuditActors).mockResolvedValue(['admin', 'ana']);
   vi.mocked(adminApi.listUsers).mockResolvedValue([]);
   vi.mocked(adminApi.getLlmStatus).mockResolvedValue({
     url: 'http://ollama:11434',
@@ -401,6 +403,28 @@ describe('AdminView', () => {
     await waitFor(() => expect(adminApi.getAdminAudit).toHaveBeenCalledTimes(2));
     openTab('Histórico');
     expect(adminApi.getAdminAudit).toHaveBeenCalledTimes(2);
+  });
+
+  it("reads one user's changes alone, labelled in Portuguese", async () => {
+    await renderSignedIn();
+    vi.mocked(adminApi.getAdminAudit).mockResolvedValue([
+      {
+        id: 1,
+        changed_at: '2026-12-29T10:00:00Z',
+        actor: 'ana',
+        setting_key: 'request:PATCH /jobs/{uuid}',
+        old_value: null,
+        new_value: { path: '/api/v1/jobs/j1', status: 200 },
+      },
+    ]);
+    openTab('Histórico');
+    const select = await screen.findByLabelText('Ver as alterações de');
+    // Disabled while the history loads, and the users listed once it has.
+    await waitFor(() => expect(select).toBeEnabled());
+    await screen.findByRole('option', { name: 'ana' });
+    fireEvent.change(select, { target: { value: 'ana' } });
+    await waitFor(() => expect(adminApi.getAdminAudit).toHaveBeenLastCalledWith(100, 'ana'));
+    expect(await screen.findByText('Áudio renomeado')).toBeInTheDocument();
   });
 
   it('moves between tabs with the arrow keys', async () => {

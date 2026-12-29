@@ -132,9 +132,10 @@ async def create_project(
 
 
 @router.get("/projects/{project_uuid}")
-async def get_project(
+async def get_project(  # pylint: disable=too-many-arguments,too-many-positional-arguments
     project_uuid: UUID,
     request: Request,
+    principal: Principal = Depends(get_principal),
     repo: ProjectRepository = Depends(get_project_repository),
     settings: Settings = Depends(get_settings),
     records: CallRecordRepository = Depends(get_call_record_repository),
@@ -159,7 +160,10 @@ async def get_project(
             os.path.join(settings.summary_dir, f"{audio['uuid']}.txt")
         )
     return {**project, "audios": audios, "controls": await repo.controls(project_uuid),
-            "targets": targets, "contacts": contacts}
+            "targets": targets, "contacts": contacts,
+            "members": await repo.members(str(project_uuid)),
+            # Its owner or the administrator: may delete it and say who else has access.
+            "can_manage": principal.may_access(project.get("user_uuid"))}
 
 
 # What the list of a project's audios shows of each call record.
@@ -337,12 +341,83 @@ async def set_project_never_expires(  # pylint: disable=too-many-arguments,too-m
 @router.delete("/projects/{project_uuid}", status_code=204)
 async def delete_project(
     project_uuid: UUID,
+    principal: Principal = Depends(get_principal),
     repo: ProjectRepository = Depends(get_project_repository),
     service: ProjectService = Depends(get_project_service),
 ) -> Response:
-    """Delete the project and every file of every audio in it."""
-    await _project_or_404(repo, project_uuid)
+    """Delete the project and every file of every audio in it (its owner or the administrator)."""
+    await _managed_project(repo, project_uuid, principal)
     await service.delete(str(project_uuid))
+    return Response(status_code=204)
+
+
+async def _managed_project(repo: ProjectRepository, project_uuid: UUID,
+                           principal: Principal) -> dict:
+    """The project, if the caller is its owner or the administrator (not a member): else 403."""
+    project = await _project_or_404(repo, project_uuid)
+    if not principal.may_access(project.get("user_uuid")):
+        raise HTTPException(status_code=403, detail="Only the project's owner may do this.")
+    return project
+
+
+class MembersRequest(BaseModel):
+    """The usernames of the users given access to a project (all of them)."""
+
+    usernames: list[str] = Field(default_factory=list, max_length=100)
+
+
+@router.put("/projects/{project_uuid}/members")
+async def set_members(
+    project_uuid: UUID,
+    body: MembersRequest,
+    principal: Principal = Depends(get_principal),
+    repo: ProjectRepository = Depends(get_project_repository),
+    users=Depends(get_user_repository),
+) -> list[dict]:
+    """Give exactly these users access to the project (its owner or the administrator)."""
+    project = await _managed_project(repo, project_uuid, principal)
+    wanted = []
+    for username in dict.fromkeys(name.strip() for name in body.usernames if name.strip()):
+        account = await users.get_credentials(username)
+        if not account:
+            raise HTTPException(status_code=422, detail=f"There is no user «{username}».")
+        if str(account["uuid"]) != str(project["user_uuid"]):
+            wanted.append(str(account["uuid"]))
+    await repo.set_members(str(project_uuid), list(dict.fromkeys(wanted)))
+    return await repo.members(str(project_uuid))
+
+
+class MoveAudioRequest(BaseModel):
+    """The project an audio moves to."""
+
+    project_uuid: UUID
+
+
+@router.post("/projects/{project_uuid}/audios/{job_uuid}/move", status_code=204)
+async def move_audio(
+    project_uuid: UUID,
+    job_uuid: UUID,
+    body: MoveAudioRequest,
+    principal: Principal = Depends(get_principal),
+    repo: ProjectRepository = Depends(get_project_repository),
+) -> Response:
+    """
+    Move a processed audio to another project (the administrator only); it then
+    belongs to that project's owner, and leaves its control.
+    """
+    if not principal.is_admin:
+        raise HTTPException(status_code=403, detail="Only the administrator may move audios.")
+    job = next((j for j in await repo.jobs(project_uuid) if str(j["uuid"]) == str(job_uuid)),
+               None)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Audio not found in this project")
+    if job["workflow_state"] not in ("completed", "error"):
+        raise HTTPException(status_code=409, detail="The audio is still being processed.")
+    if body.project_uuid == project_uuid:
+        return Response(status_code=204)
+    if not await repo.move_audio(str(job_uuid), str(project_uuid), str(body.project_uuid)):
+        raise HTTPException(status_code=404, detail="Project not found")
+    logger.info("Moved audio %s from project %s to %s", job_uuid, project_uuid, body.project_uuid)
     return Response(status_code=204)
 
 

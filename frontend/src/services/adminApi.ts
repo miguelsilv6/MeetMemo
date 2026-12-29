@@ -111,8 +111,15 @@ export function saveAdminSettings(settings: RuntimeSettings): Promise<SaveSettin
   return adminRequest('/settings', { method: 'PUT', body: settings });
 }
 
-export function getAdminAudit(limit = 100): Promise<AuditEntry[]> {
-  return adminRequest(`/audit?limit=${limit}`);
+/** The latest entries: everyone's, or `actor`'s alone. */
+export function getAdminAudit(limit = 100, actor?: string): Promise<AuditEntry[]> {
+  const who = actor ? `&actor=${encodeURIComponent(actor)}` : '';
+  return adminRequest(`/audit?limit=${limit}${who}`);
+}
+
+/** Who has entries in the audit trail. */
+export function getAuditActors(): Promise<string[]> {
+  return adminRequest('/audit/actors');
 }
 
 export function changeAdminPassword(currentPassword: string, newPassword: string): Promise<void> {

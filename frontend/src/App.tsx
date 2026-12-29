@@ -520,6 +520,7 @@ function App() {
             canUpload={!me?.is_admin}
             canExtend={!!me?.is_admin}
             canSkipExpiry={!!me?.unlimited_tokens}
+            canTransfer={!!me?.is_admin}
             tokenBalance={me ? availableTokens(me) : null}
             onBalanceChange={refreshSession}
             onBack={openProjects}
