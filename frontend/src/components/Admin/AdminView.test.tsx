@@ -418,9 +418,11 @@ describe('AdminView', () => {
       },
     ]);
     openTab('Histórico');
-    fireEvent.change(await screen.findByLabelText('Ver as alterações de'), {
-      target: { value: 'ana' },
-    });
+    const select = await screen.findByLabelText('Ver as alterações de');
+    // Disabled while the history loads, and the users listed once it has.
+    await waitFor(() => expect(select).toBeEnabled());
+    await screen.findByRole('option', { name: 'ana' });
+    fireEvent.change(select, { target: { value: 'ana' } });
     await waitFor(() => expect(adminApi.getAdminAudit).toHaveBeenLastCalledWith(100, 'ana'));
     expect(await screen.findByText('Áudio renomeado')).toBeInTheDocument();
   });
