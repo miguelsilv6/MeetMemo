@@ -87,13 +87,18 @@ async def search(
     principal: Principal = Depends(get_principal),
     settings: Settings = Depends(get_settings),
 ) -> dict:
-    """Search the caller's transcripts (everyone's for the administrator), newest first."""
+    """
+    Search the caller's transcripts and those of the projects shared with them
+    (everyone's for the administrator), newest first.
+    """
     async with get_db() as conn:
         jobs = await conn.fetch(
             """SELECT j.uuid, j.file_name, j.project_uuid, p.name AS project_name
                FROM jobs j LEFT JOIN projects p ON p.uuid = j.project_uuid
                WHERE j.workflow_state = 'completed'
-                 AND ($1::uuid IS NULL OR j.user_uuid = $1::uuid)
+                 AND ($1::uuid IS NULL OR j.user_uuid = $1::uuid
+                      OR j.project_uuid IN (SELECT project_uuid FROM project_members
+                                            WHERE user_uuid = $1::uuid))
                ORDER BY j.created_at DESC""",
             None if principal.is_admin else principal.user_uuid,
         )

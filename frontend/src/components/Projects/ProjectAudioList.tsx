@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Crosshair,
   FileText,
+  FolderInput,
   GripVertical,
   Pencil,
   RotateCcw,
@@ -34,6 +35,8 @@ interface ProjectAudioListProps {
   onOpenSummary?: (audio: ProjectAudio) => void;
   onRetry: (audio: ProjectAudio) => void;
   onDelete: (audio: ProjectAudio) => void;
+  /** Moves a processed audio to another project (the administrator only). */
+  onTransfer?: (audio: ProjectAudio) => void;
   /** The project's controls: each is a section of the list, and audios are dragged into one. */
   controls?: ProjectControl[];
   onMove?: (audio: ProjectAudio, controlUuid: string | null) => void;
@@ -83,6 +86,7 @@ export default function ProjectAudioList({
   onOpenSummary,
   onRetry,
   onDelete,
+  onTransfer,
   controls = [],
   onMove,
   onEditControl,
@@ -244,6 +248,17 @@ export default function ProjectAudioList({
           <Button variant="outline-secondary" size="sm" onClick={() => onRetry(audio)}>
             <RotateCcw size={14} className="me-1" />
             {t('projects.audios.retry')}
+          </Button>
+        )}
+        {onTransfer && (audio.status === 'completed' || audio.status === 'error') && (
+          <Button
+            variant="link"
+            size="sm"
+            onClick={() => onTransfer(audio)}
+            title={t('projects.audios.transfer')}
+            aria-label={t('projects.audios.transferNamed', { name: audio.file_name })}
+          >
+            <FolderInput size={16} />
           </Button>
         )}
         <Button

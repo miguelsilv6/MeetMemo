@@ -85,7 +85,9 @@ class ProjectRepository:
                    LEFT JOIN jobs j ON j.project_uuid = p.uuid
                    LEFT JOIN users u ON u.uuid = p.user_uuid
                    WHERE p.expires_at > NOW()
-                     AND ($1::uuid IS NULL OR p.user_uuid = $1::uuid)
+                     AND ($1::uuid IS NULL OR p.user_uuid = $1::uuid
+                          OR p.uuid IN (SELECT project_uuid FROM project_members
+                                        WHERE user_uuid = $1::uuid))
                    GROUP BY p.uuid, u.username
                    ORDER BY p.created_at DESC""",
                 user_uuid,
@@ -134,6 +136,51 @@ class ProjectRepository:
             done = await conn.execute(
                 f"UPDATE projects SET {column} = $2::jsonb WHERE uuid = $1 AND expires_at > NOW()",
                 uuid, json.dumps(entries),
+            )
+        return done != "UPDATE 0"
+
+    async def members(self, uuid: str) -> list[dict]:
+        """The users given access to the project: [{"uuid", "username"}], by name."""
+        async with get_db() as conn:
+            rows = await conn.fetch(
+                """SELECT u.uuid, u.username FROM project_members m
+                   JOIN users u ON u.uuid = m.user_uuid
+                   WHERE m.project_uuid = $1 ORDER BY LOWER(u.username)""",
+                uuid,
+            )
+        return [{"uuid": str(row["uuid"]), "username": row["username"]} for row in rows]
+
+    async def is_member(self, uuid: str, user_uuid: str) -> bool:
+        """Whether the user was given access to the project."""
+        async with get_db() as conn:
+            return bool(await conn.fetchval(
+                "SELECT 1 FROM project_members WHERE project_uuid = $1 AND user_uuid = $2",
+                uuid, user_uuid,
+            ))
+
+    async def set_members(self, uuid: str, user_uuids: list[str]) -> None:
+        """Give exactly these users access to the project."""
+        async with get_db() as conn:
+            async with conn.transaction():
+                await conn.execute("DELETE FROM project_members WHERE project_uuid = $1", uuid)
+                await conn.executemany(
+                    "INSERT INTO project_members (project_uuid, user_uuid) VALUES ($1, $2)",
+                    [(uuid, user_uuid) for user_uuid in user_uuids],
+                )
+
+    async def move_audio(self, job_uuid: str, source: str, target: str) -> bool:
+        """
+        Move a finished audio to another unexpired project, out of its control;
+        it then belongs to that project's owner. False if it is not in ``source``.
+        """
+        async with get_db() as conn:
+            done = await conn.execute(
+                """UPDATE jobs SET project_uuid = p.uuid, user_uuid = p.user_uuid,
+                                   control_uuid = NULL, updated_at = NOW()
+                   FROM projects p
+                   WHERE jobs.uuid = $1 AND jobs.project_uuid = $2
+                     AND p.uuid = $3 AND p.expires_at > NOW()""",
+                job_uuid, source, target,
             )
         return done != "UPDATE 0"
 

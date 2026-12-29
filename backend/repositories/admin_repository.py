@@ -138,13 +138,21 @@ class AdminRepository:
                 actor, key, json.dumps(old), json.dumps(new),
             )
 
-    async def list_audit(self, limit: int = 100) -> list[dict]:
-        """Most recent audit entries first."""
+    async def audit_actors(self) -> list[str]:
+        """Who has entries in the audit trail, by name."""
+        async with get_db() as conn:
+            rows = await conn.fetch(
+                "SELECT DISTINCT actor FROM settings_audit ORDER BY actor")
+        return [row["actor"] for row in rows]
+
+    async def list_audit(self, limit: int = 100, actor: Optional[str] = None) -> list[dict]:
+        """Most recent audit entries first: everyone's, or one actor's."""
         async with get_db() as conn:
             rows = await conn.fetch(
                 """SELECT id, changed_at, actor, setting_key, old_value, new_value
-                   FROM settings_audit ORDER BY changed_at DESC, id DESC LIMIT $1""",
-                limit,
+                   FROM settings_audit WHERE ($2::text IS NULL OR actor = $2)
+                   ORDER BY changed_at DESC, id DESC LIMIT $1""",
+                limit, actor,
             )
         return [
             {

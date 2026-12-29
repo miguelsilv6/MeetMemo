@@ -63,10 +63,10 @@ class FakeAdminRepository:
     async def record_audit(self, actor, key, old, new):
         self.audit.append((actor, key, old, new))
 
-    async def list_audit(self, limit=100):
+    async def list_audit(self, limit=100, actor=None):
         return [
             {"actor": a, "setting_key": k, "old_value": o, "new_value": n}
-            for a, k, o, n in reversed(self.audit)
+            for a, k, o, n in reversed(self.audit) if actor in (None, a)
         ][:limit]
 
 

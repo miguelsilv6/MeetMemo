@@ -1,4 +1,4 @@
-import { Button, Card, Table } from '@govtechsg/sgds-react';
+import { Button, Card, Form, Table } from '@govtechsg/sgds-react';
 import { RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { AuditEntry } from '../../types/admin';
@@ -7,7 +7,14 @@ interface AdminAuditLogProps {
   entries: AuditEntry[];
   loading: boolean;
   onRefresh: () => void;
+  /** Who has entries, to read one's alone (`actor`, '' for everyone's). */
+  actors?: string[];
+  actor?: string;
+  onActorChange?: (actor: string) => void;
 }
+
+/** Entries of the users' changes: "request:" + method + route (see backend services/audit.py). */
+const REQUEST_PREFIX = 'request:';
 
 /** Values longer than this (edited prompts) are collapsed to a preview. */
 const PREVIEW_LENGTH = 80;
@@ -34,24 +41,53 @@ function AuditValue({ value }: { value: unknown }) {
   );
 }
 
-export default function AdminAuditLog({ entries, loading, onRefresh }: AdminAuditLogProps) {
+export default function AdminAuditLog({
+  entries,
+  loading,
+  onRefresh,
+  actors = [],
+  actor = '',
+  onActorChange,
+}: AdminAuditLogProps) {
   const { t, i18n } = useTranslation();
 
   const settingLabel = (key: string) =>
-    key === 'admin_password'
-      ? t('admin.audit.passwordChanged')
-      : i18n.exists(`admin.audit.events.${key}`)
-        ? t(`admin.audit.events.${key}`)
-        : t(`admin.settings.fields.${key}.label`, { defaultValue: key });
+    key.startsWith(REQUEST_PREFIX)
+      ? t(`admin.audit.requests.${key.slice(REQUEST_PREFIX.length)}`, {
+          defaultValue: key.slice(REQUEST_PREFIX.length),
+        })
+      : key === 'admin_password'
+        ? t('admin.audit.passwordChanged')
+        : i18n.exists(`admin.audit.events.${key}`)
+          ? t(`admin.audit.events.${key}`)
+          : t(`admin.settings.fields.${key}.label`, { defaultValue: key });
 
   return (
     <Card className="mb-4">
       <Card.Header className="d-flex justify-content-between align-items-center">
         <h5 className="mb-0">{t('admin.audit.title')}</h5>
-        <Button variant="outline-secondary" size="sm" onClick={onRefresh} disabled={loading}>
-          <RefreshCw size={14} className="me-1" />
-          {t('admin.audit.refresh')}
-        </Button>
+        <div className="d-flex align-items-center gap-2">
+          {onActorChange && (
+            <Form.Select
+              size="sm"
+              aria-label={t('admin.audit.byWho')}
+              value={actor}
+              onChange={(e) => onActorChange(e.target.value)}
+              disabled={loading}
+            >
+              <option value="">{t('admin.audit.everyone')}</option>
+              {actors.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </Form.Select>
+          )}
+          <Button variant="outline-secondary" size="sm" onClick={onRefresh} disabled={loading}>
+            <RefreshCw size={14} className="me-1" />
+            {t('admin.audit.refresh')}
+          </Button>
+        </div>
       </Card.Header>
       <Card.Body>
         {entries.length === 0 ? (
