@@ -72,7 +72,10 @@ describe('AdminUsers', () => {
     const props = renderUsers();
     await screen.findByText('Ana Silva');
 
-    const submit = screen.getByRole('button', { name: /Criar utilizador/i });
+    // In a window opened by its button, not always on the page.
+    expect(screen.queryByLabelText('Utilizador')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar utilizador' }));
+    const submit = await screen.findByRole('button', { name: /Criar utilizador/i });
     fireEvent.change(screen.getByLabelText('Utilizador'), { target: { value: 'bruno' } });
     fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Bruno Costa' } });
     fireEvent.change(screen.getByLabelText('Palavra-passe temporária'), {
@@ -94,6 +97,7 @@ describe('AdminUsers', () => {
       )
     );
     expect(await screen.findByText('Utilizador bruno criado.')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByLabelText('Utilizador')).toBeNull());
     expect(props.onChanged).toHaveBeenCalled();
   });
 
@@ -260,7 +264,8 @@ describe('AdminUsers', () => {
     renderUsers();
     await screen.findByText('Ana Silva');
 
-    fireEvent.change(screen.getByLabelText('Utilizador'), { target: { value: 'rui' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar utilizador' }));
+    fireEvent.change(await screen.findByLabelText('Utilizador'), { target: { value: 'rui' } });
     fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Rui' } });
     fireEvent.change(screen.getByLabelText('Palavra-passe temporária'), {
       target: { value: 'long enough pass' },

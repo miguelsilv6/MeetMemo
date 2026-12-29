@@ -10,11 +10,13 @@ import type { ProjectAudio, ProjectSummary } from '../../types/projects';
  */
 export default function TransferAudioModal({
   projectUuid,
+  projectName,
   audio,
   onHide,
   onMoved,
 }: {
   projectUuid: string;
+  projectName: string;
   audio: ProjectAudio;
   onHide: () => void;
   onMoved: () => void;
@@ -24,6 +26,9 @@ export default function TransferAudioModal({
   const [target, setTarget] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The project is chosen, and the move asked to be confirmed.
+  const [confirming, setConfirming] = useState(false);
+  const targetName = projects?.find((p) => p.uuid === target)?.name ?? '';
 
   useEffect(() => {
     listProjects()
@@ -57,7 +62,7 @@ export default function TransferAudioModal({
           <Form.Select
             value={target}
             onChange={(e) => setTarget(e.target.value)}
-            disabled={!projects || busy}
+            disabled={!projects || busy || confirming}
           >
             <option value="">{t('projects.transfer.choose')}</option>
             {projects?.map((p) => (
@@ -67,6 +72,15 @@ export default function TransferAudioModal({
             ))}
           </Form.Select>
         </Form.Group>
+        {confirming && (
+          <p className="mt-3 mb-0 fw-semibold" role="alert">
+            {t('projects.transfer.confirm', {
+              name: audio.file_name,
+              from: projectName,
+              to: targetName,
+            })}
+          </p>
+        )}
         {error && (
           <p className="text-danger small mt-2 mb-0" role="alert">
             {error}
@@ -74,12 +88,22 @@ export default function TransferAudioModal({
         )}
       </Modal.Body>
       <Modal.Footer>
-        <Button variant="outline-secondary" onClick={onHide} disabled={busy}>
+        <Button
+          variant="outline-secondary"
+          onClick={confirming ? () => setConfirming(false) : onHide}
+          disabled={busy}
+        >
           {t('common.cancel')}
         </Button>
-        <Button variant="primary" onClick={move} disabled={!target || busy}>
-          {t('projects.transfer.submit')}
-        </Button>
+        {confirming ? (
+          <Button variant="danger" onClick={move} disabled={busy}>
+            {t('projects.transfer.confirmSubmit')}
+          </Button>
+        ) : (
+          <Button variant="primary" onClick={() => setConfirming(true)} disabled={!target}>
+            {t('projects.transfer.submit')}
+          </Button>
+        )}
       </Modal.Footer>
     </Modal>
   );

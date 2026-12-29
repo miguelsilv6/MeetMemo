@@ -601,6 +601,7 @@ export default function ProjectView({
         {transferring && (
           <TransferAudioModal
             projectUuid={projectUuid}
+            projectName={project.name}
             audio={transferring}
             onHide={() => setTransferring(null)}
             onMoved={load}

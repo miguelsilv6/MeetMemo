@@ -113,6 +113,12 @@ describe('ProjectAudioList controls', () => {
     expect(screen.queryByText(/Intercetado em|Sem data/)).toBeNull();
     expect(within(groups[2]).getByText(/Arrasta para aqui/)).toBeInTheDocument();
 
+    // Nothing moves until moving is switched on.
+    const switchOn = screen.getByRole('checkbox', { name: 'Permitir mover áudios e controlos' });
+    expect(switchOn).not.toBeChecked();
+    expect(screen.getByText('three.wav').closest('li')).toHaveAttribute('draggable', 'false');
+    fireEvent.click(switchOn);
+
     // Dragging an audio onto a section moves it there; onto its own section, nothing.
     const store: Record<string, string> = {};
     const dataTransfer = {
@@ -168,6 +174,8 @@ describe('ProjectAudioList control order and closing', () => {
 
   it('moves a control with its arrows or by dragging its title', () => {
     const { onReorderControls } = renderList();
+    expect(screen.queryByLabelText('Mover o controlo A para baixo')).toBeNull();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Permitir mover áudios e controlos' }));
     expect(screen.getByLabelText('Mover o controlo A para cima')).toBeDisabled();
     expect(screen.getByLabelText('Mover o controlo C para baixo')).toBeDisabled();
     fireEvent.click(screen.getByLabelText('Mover o controlo A para baixo'));

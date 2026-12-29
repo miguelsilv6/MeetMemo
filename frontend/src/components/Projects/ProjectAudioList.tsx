@@ -86,11 +86,11 @@ export default function ProjectAudioList({
   onOpenSummary,
   onRetry,
   onDelete,
-  onTransfer,
+  onTransfer: onTransferAudio,
   controls = [],
-  onMove,
+  onMove: onMoveAudio,
   onEditControl,
-  onReorderControls,
+  onReorderControls: onReorder,
   onNameTarget,
 }: ProjectAudioListProps) {
   const { t, i18n } = useTranslation();
@@ -101,6 +101,13 @@ export default function ProjectAudioList({
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [closed, toggleClosed] = useClosedControls();
   const [stateFilter, setStateFilter] = useState<AudioState | 'all'>('all');
+  // Audios and controls move only once this is switched on (each time the page opens),
+  // so none is moved by mistake.
+  const [moving, setMoving] = useState(false);
+  const canMove = !!onTransferAudio || (!!onMoveAudio && controls.length > 0) || !!onReorder;
+  const onTransfer = moving ? onTransferAudio : undefined;
+  const onMove = moving ? onMoveAudio : undefined;
+  const onReorderControls = moving ? onReorder : undefined;
 
   if (audios.length === 0) {
     return <p className="text-muted text-center py-4 mb-0">{t('projects.audios.empty')}</p>;
@@ -387,6 +394,17 @@ export default function ProjectAudioList({
 
   return (
     <>
+      {canMove && (
+        <div className="d-flex justify-content-end px-3 pt-3 pb-1">
+          <Form.Check
+            type="switch"
+            id="project-audios-moving"
+            checked={moving}
+            onChange={(e) => setMoving(e.target.checked)}
+            label={t('projects.audios.moving')}
+          />
+        </div>
+      )}
       {audios.length > 1 && (
         <div className="d-flex flex-wrap justify-content-end gap-3 px-3 pt-3 pb-1">
           <Form.Control

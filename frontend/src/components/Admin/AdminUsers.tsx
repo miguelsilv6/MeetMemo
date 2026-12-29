@@ -63,6 +63,7 @@ export default function AdminUsers({ onChanged, onUnauthorized, active = true }:
   /** The daily quota being edited in the tokens dialog; empty value = the default. */
   const [quotaDraft, setQuotaDraft] = useState('');
   const [creating, setCreating] = useState(false);
+  const [showCreate, setShowCreate] = useState(false);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [dialogInput, setDialogInput] = useState('');
   // The project or audio of the content dialog being extended ("project:<uuid>" / "audio:<uuid>").
@@ -157,6 +158,7 @@ export default function AdminUsers({ onChanged, onUnauthorized, active = true }:
         draftQuota
       );
       setDraft({ username: '', displayName: '', password: '', tokens: '0', dailyQuota: '' });
+      setShowCreate(false);
       await afterChange(t('admin.users.created', { username: user.username }));
     } catch (err) {
       fail(err);
@@ -300,14 +302,25 @@ export default function AdminUsers({ onChanged, onUnauthorized, active = true }:
 
   return (
     <Card className="mb-4">
-      <Card.Header>
+      <Card.Header className="d-flex justify-content-between align-items-center">
         <h5 className="mb-0 d-flex align-items-center gap-2">
           <Users size={18} />
           {t('admin.users.title')}
         </h5>
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={() => {
+            setError(null);
+            setShowCreate(true);
+          }}
+        >
+          <UserPlus size={16} className="me-2" />
+          {t('admin.users.add')}
+        </Button>
       </Card.Header>
       <Card.Body>
-        {error && (
+        {error && !showCreate && (
           <Alert show variant="danger" role="alert" onClose={() => setError(null)} dismissible>
             {error}
           </Alert>
@@ -318,88 +331,106 @@ export default function AdminUsers({ onChanged, onUnauthorized, active = true }:
           </Alert>
         )}
 
-        <Form onSubmit={handleCreate} noValidate className="mb-4">
-          <h6>{t('admin.users.createTitle')}</h6>
-          <Row>
-            <Col md={4} lg={3}>
-              <Form.Group controlId="new-user-username" className="mb-2">
-                <Form.Label>{t('admin.users.username')}</Form.Label>
-                <Form.Control
-                  value={draft.username}
-                  autoComplete="off"
-                  onChange={(e) => setDraft({ ...draft, username: e.target.value.trim() })}
-                />
-                <Form.Text className="text-muted">{t('admin.users.usernameHelp')}</Form.Text>
-              </Form.Group>
-            </Col>
-            <Col md={4} lg={3}>
-              <Form.Group controlId="new-user-name" className="mb-2">
-                <Form.Label>{t('admin.users.displayName')}</Form.Label>
-                <Form.Control
-                  value={draft.displayName}
-                  onChange={(e) => setDraft({ ...draft, displayName: e.target.value })}
-                />
-              </Form.Group>
-            </Col>
-            <Col md={4} lg={3}>
-              <Form.Group controlId="new-user-password" className="mb-2">
-                <Form.Label>{t('admin.users.temporaryPassword')}</Form.Label>
-                <Form.Control
-                  type="password"
-                  autoComplete="new-password"
-                  value={draft.password}
-                  isInvalid={passwordTooShort}
-                  onChange={(e) => setDraft({ ...draft, password: e.target.value })}
-                />
-                {passwordTooShort && (
-                  <div className="invalid-feedback d-block">
-                    {t('admin.password.tooShort', { min: MIN_PASSWORD_LENGTH })}
-                  </div>
-                )}
-              </Form.Group>
-            </Col>
-            <Col md={3} lg={2}>
-              <Form.Group controlId="new-user-tokens" className="mb-2">
-                <Form.Label>{t('admin.tokens.initial')}</Form.Label>
-                <Form.Control
-                  type="number"
-                  min={0}
-                  max={MAX_TOKEN_CHANGE}
-                  step={1}
-                  value={draft.tokens}
-                  isInvalid={!validTokens(initialTokens, 0)}
-                  onChange={(e) => setDraft({ ...draft, tokens: e.target.value })}
-                />
-              </Form.Group>
-            </Col>
-            <Col md={3} lg={2}>
-              <Form.Group controlId="new-user-daily" className="mb-2">
-                <Form.Label>{t('admin.tokens.dailyQuota')}</Form.Label>
-                <Form.Control
-                  type="number"
-                  min={0}
-                  max={MAX_TOKEN_CHANGE}
-                  step={1}
-                  value={draft.dailyQuota}
-                  placeholder={t('admin.tokens.defaultPlaceholder')}
-                  isInvalid={!validQuota(draftQuota)}
-                  aria-describedby="new-user-daily-help"
-                  onChange={(e) => setDraft({ ...draft, dailyQuota: e.target.value })}
-                />
-                <Form.Text id="new-user-daily-help" className="text-muted">
-                  {t('admin.tokens.dailyQuotaHelp')}
-                </Form.Text>
-              </Form.Group>
-            </Col>
-          </Row>
-          <div className="d-flex flex-wrap align-items-center gap-3">
-            <Button type="submit" variant="primary" disabled={!canCreate}>
-              <UserPlus size={16} className="me-2" />
-              {t('admin.users.create')}
-            </Button>
-            <small className="text-muted">{t('admin.users.createHint')}</small>
-          </div>
-        </Form>
+        <Modal show={showCreate} onHide={() => !creating && setShowCreate(false)} size="lg">
+          <Form onSubmit={handleCreate} noValidate>
+            <Modal.Header closeButton>
+              <Modal.Title>{t('admin.users.createTitle')}</Modal.Title>
+            </Modal.Header>
+            <Modal.Body>
+              {error && (
+                <Alert show variant="danger" role="alert">
+                  {error}
+                </Alert>
+              )}
+              <Row>
+                <Col md={6}>
+                  <Form.Group controlId="new-user-username" className="mb-2">
+                    <Form.Label>{t('admin.users.username')}</Form.Label>
+                    <Form.Control
+                      value={draft.username}
+                      autoComplete="off"
+                      onChange={(e) => setDraft({ ...draft, username: e.target.value.trim() })}
+                    />
+                    <Form.Text className="text-muted">{t('admin.users.usernameHelp')}</Form.Text>
+                  </Form.Group>
+                </Col>
+                <Col md={6}>
+                  <Form.Group controlId="new-user-name" className="mb-2">
+                    <Form.Label>{t('admin.users.displayName')}</Form.Label>
+                    <Form.Control
+                      value={draft.displayName}
+                      onChange={(e) => setDraft({ ...draft, displayName: e.target.value })}
+                    />
+                  </Form.Group>
+                </Col>
+                <Col md={6}>
+                  <Form.Group controlId="new-user-password" className="mb-2">
+                    <Form.Label>{t('admin.users.temporaryPassword')}</Form.Label>
+                    <Form.Control
+                      type="password"
+                      autoComplete="new-password"
+                      value={draft.password}
+                      isInvalid={passwordTooShort}
+                      onChange={(e) => setDraft({ ...draft, password: e.target.value })}
+                    />
+                    {passwordTooShort && (
+                      <div className="invalid-feedback d-block">
+                        {t('admin.password.tooShort', { min: MIN_PASSWORD_LENGTH })}
+                      </div>
+                    )}
+                  </Form.Group>
+                </Col>
+                <Col md={6}>
+                  <Form.Group controlId="new-user-tokens" className="mb-2">
+                    <Form.Label>{t('admin.tokens.initial')}</Form.Label>
+                    <Form.Control
+                      type="number"
+                      min={0}
+                      max={MAX_TOKEN_CHANGE}
+                      step={1}
+                      value={draft.tokens}
+                      isInvalid={!validTokens(initialTokens, 0)}
+                      onChange={(e) => setDraft({ ...draft, tokens: e.target.value })}
+                    />
+                  </Form.Group>
+                </Col>
+                <Col md={6}>
+                  <Form.Group controlId="new-user-daily" className="mb-2">
+                    <Form.Label>{t('admin.tokens.dailyQuota')}</Form.Label>
+                    <Form.Control
+                      type="number"
+                      min={0}
+                      max={MAX_TOKEN_CHANGE}
+                      step={1}
+                      value={draft.dailyQuota}
+                      placeholder={t('admin.tokens.defaultPlaceholder')}
+                      isInvalid={!validQuota(draftQuota)}
+                      aria-describedby="new-user-daily-help"
+                      onChange={(e) => setDraft({ ...draft, dailyQuota: e.target.value })}
+                    />
+                    <Form.Text id="new-user-daily-help" className="text-muted">
+                      {t('admin.tokens.dailyQuotaHelp')}
+                    </Form.Text>
+                  </Form.Group>
+                </Col>
+              </Row>
+              <small className="text-muted">{t('admin.users.createHint')}</small>
+            </Modal.Body>
+            <Modal.Footer>
+              <Button
+                variant="outline-secondary"
+                onClick={() => setShowCreate(false)}
+                disabled={creating}
+              >
+                {t('common.cancel')}
+              </Button>
+              <Button type="submit" variant="primary" disabled={!canCreate}>
+                <UserPlus size={16} className="me-2" />
+                {t('admin.users.create')}
+              </Button>
+            </Modal.Footer>
+          </Form>
+        </Modal>
 
         {users === null ? (
           <p className="text-muted mb-0">{t('common.loading')}</p>
