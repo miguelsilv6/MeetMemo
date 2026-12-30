@@ -544,14 +544,14 @@ describe('ProjectView', () => {
     await waitFor(() => expect(button('Remover Arlindo')).toBeInTheDocument());
   });
 
-  it('gives a target a title from its separator', async () => {
+  it('names a target of the calls only in the targets panel', async () => {
     vi.mocked(projectsApi.getProject).mockResolvedValue({
       ...project([
         audio('one', 'completed', {
           control_uuid: 'c1',
           call: {
-            caller: null,
-            callee: null,
+            caller: '913000000',
+            callee: '914000000',
             start: null,
             duration_seconds: null,
             target: '351913000000',
@@ -563,10 +563,22 @@ describe('ProjectView', () => {
     });
     vi.mocked(projectsApi.setProjectTargets).mockResolvedValue([]);
     renderView();
-    fireEvent.click(await screen.findByRole('button', { name: 'Título do alvo 913000000' }));
-    const input = screen.getByRole('textbox', { name: 'Título do alvo 913000000' });
+    const panel = within(await screen.findByTestId('project-targets'));
+    // Suggested with the targets, not with the people of the calls too.
+    const suggested = (scope: typeof panel) =>
+      scope.getAllByRole('button', { name: /Dar um nome/ }).map((b) => b.textContent);
+    expect(suggested(panel)).toEqual(['913000000 · 1 chamada']);
+    expect(suggested(within(screen.getByTestId('project-contacts')))).toEqual([
+      '914000000 · 1 chamada',
+    ]);
+    // The separator of its audios only shows it.
+    const separator = screen.getByText(/Alvo 913000000/).closest('div') as HTMLElement;
+    expect(within(separator).queryByRole('button')).toBeNull();
+
+    fireEvent.click(panel.getByRole('button', { name: 'Dar um nome ao número 913000000' }));
+    const input = panel.getByRole('textbox', { name: 'Nome' });
     fireEvent.change(input, { target: { value: ' Bruno ' } });
-    fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
+    fireEvent.click(panel.getByRole('button', { name: /^Guardar/ }));
     await waitFor(() =>
       expect(projectsApi.setProjectTargets).toHaveBeenCalledWith('p1', [
         { name: 'Arlindo', numbers: ['912000000'] },
