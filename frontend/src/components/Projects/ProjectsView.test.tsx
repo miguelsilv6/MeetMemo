@@ -77,7 +77,7 @@ describe('ProjectsView', () => {
     fireEvent.change(screen.getByLabelText('Nome do inquérito'), {
       target: { value: '  Case 13 ' },
     });
-    fireEvent.change(screen.getByLabelText('Referência'), { target: { value: ' ' } });
+    fireEvent.change(screen.getByLabelText('NUIPC'), { target: { value: ' ' } });
     fireEvent.click(submit);
 
     await waitFor(() => expect(onOpen).toHaveBeenCalledWith('new'));

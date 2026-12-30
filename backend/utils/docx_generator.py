@@ -156,7 +156,7 @@ def generate_project_summaries_docx(
 
     Args:
         title: The project's name
-        reference: The project's reference, if any
+        reference: The project's NUIPC, if any
         generated_on: Formatted timestamp string
         calls: One per audio, in order: "file_name", "product", "caller",
             "callee", "start" and "summary" (Markdown), None when unknown
@@ -167,7 +167,7 @@ def generate_project_summaries_docx(
     document = Document()
     document.add_heading(xml_safe(f"Resumos: {title}"), level=1)
     if reference:
-        document.add_paragraph(xml_safe(f"Referência: {reference}"))
+        document.add_paragraph(xml_safe(f"NUIPC: {reference}"))
     document.add_paragraph().add_run(f"Gerado em {generated_on}").italic = True
 
     for call in calls:

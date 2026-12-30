@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { DragEvent } from 'react';
+import type { CSSProperties, DragEvent } from 'react';
 import { Badge, Button, Form, ProgressBar } from '@govtechsg/sgds-react';
 import {
   ArrowDown,
@@ -8,8 +8,10 @@ import {
   ChevronRight,
   Crosshair,
   FileText,
+  Folder,
   FolderInput,
   GripVertical,
+  Move,
   Pencil,
   RotateCcw,
   Sparkles,
@@ -23,6 +25,7 @@ import { formatDateTime } from '../../utils/projectDates';
 import { AUDIO_SORTS, matchesSearch, sortAudios, useAudioSort } from '../../utils/audioSort';
 import type { AudioSort } from '../../utils/audioSort';
 import { useClosedControls } from '../../utils/closedControls';
+import { SPEAKER_PALETTE } from '../../utils/speakerColors';
 import EtaText from '../Common/EtaText';
 import { formatCallDuration, nationalNumber } from '../../utils/callRecord';
 
@@ -37,9 +40,9 @@ interface ProjectAudioListProps {
   onDelete: (audio: ProjectAudio) => void;
   /** Moves a processed audio to another project (the administrator only). */
   onTransfer?: (audio: ProjectAudio) => void;
-  /** The project's controls: each is a section of the list, and audios are dragged into one. */
+  /** The project's controls: each is a section of the list, and audios are moved into one. */
   controls?: ProjectControl[];
-  onMove?: (audio: ProjectAudio, controlUuid: string | null) => void;
+  onMove?: (audios: ProjectAudio[], controlUuid: string | null) => Promise<void>;
   onEditControl?: (control: ProjectControl) => void;
   /** Called with every control, in the order the user moved them to. */
   onReorderControls?: (controlUuids: string[]) => void;
@@ -101,19 +104,46 @@ export default function ProjectAudioList({
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [closed, toggleClosed] = useClosedControls();
   const [stateFilter, setStateFilter] = useState<AudioState | 'all'>('all');
-  // Audios and controls move only once this is switched on (each time the page opens),
+  // Audios and controls move only while organizing (each time the page opens, not at first),
   // so none is moved by mistake.
   const [moving, setMoving] = useState(false);
-  const canMove = !!onTransferAudio || (!!onMoveAudio && controls.length > 0) || !!onReorder;
+  const [selected, setSelected] = useState<string[]>([]);
+  // Where the selected audios go: a control, 'none', or '' while not chosen.
+  const [destination, setDestination] = useState('');
+  const [busy, setBusy] = useState(false);
+  const canMove = !!onTransferAudio || (!!onMoveAudio && controls.length > 0);
   const onTransfer = moving ? onTransferAudio : undefined;
   const onMove = moving ? onMoveAudio : undefined;
   const onReorderControls = moving ? onReorder : undefined;
 
-  if (audios.length === 0) {
+  if (audios.length === 0 && controls.length === 0) {
     return <p className="text-muted text-center py-4 mb-0">{t('projects.audios.empty')}</p>;
   }
 
   const draggable = !!onMove && controls.length > 0;
+
+  const stopMoving = () => {
+    setMoving(false);
+    setSelected([]);
+    setDestination('');
+  };
+
+  const setAllSelected = (items: ProjectAudio[], on: boolean) => {
+    const uuids = items.map((a) => a.uuid);
+    setSelected((now) => [...now.filter((u) => !uuids.includes(u)), ...(on ? uuids : [])]);
+  };
+
+  /** Moves the audios that are not already in that control. */
+  const moveTo = async (items: ProjectAudio[], target: string | null) => {
+    const moved = items.filter((a) => (a.control_uuid ?? null) !== target);
+    if (busy) return;
+    setBusy(true);
+    if (moved.length) await onMove?.(moved, target);
+    setBusy(false);
+    setSelected([]);
+    setDestination('');
+  };
+
   const renderAudio = (audio: ProjectAudio) => (
     <li
       key={audio.uuid}
@@ -131,11 +161,20 @@ export default function ProjectAudioList({
     >
       <div className="project-audio-name">
         {draggable && (
-          <GripVertical
-            size={14}
-            className="project-audio-grip text-muted me-1"
-            aria-hidden="true"
-          />
+          <>
+            <GripVertical
+              size={14}
+              className="project-audio-grip text-muted me-1"
+              aria-hidden="true"
+            />
+            <Form.Check
+              id={`project-audio-select-${audio.uuid}`}
+              className="me-2 mb-0"
+              checked={selected.includes(audio.uuid)}
+              onChange={(e) => setAllSelected([audio], e.target.checked)}
+              aria-label={t('projects.organize.select', { name: audio.file_name })}
+            />
+          </>
         )}
         {audio.status === 'completed' ? (
           <Button
@@ -233,52 +272,59 @@ export default function ProjectAudioList({
           <small className="d-block text-danger mt-1">{audio.error_message}</small>
         )}
       </div>
-      <div className="project-audio-actions">
-        {audio.status === 'completed' &&
-          (audio.has_summary && onOpenSummary ? (
+      {/* While organizing it only has the move to another project. */}
+      {(!moving || onTransfer) && (
+        <div className="project-audio-actions">
+          {!moving &&
+            audio.status === 'completed' &&
+            (audio.has_summary && onOpenSummary ? (
+              <Button
+                variant="outline-primary"
+                size="sm"
+                className="btn-ai"
+                onClick={() => onOpenSummary(audio)}
+              >
+                <Sparkles size={14} className="me-1" />
+                {t('projects.audios.openSummary')}
+              </Button>
+            ) : (
+              <Button variant="outline-primary" size="sm" onClick={() => onOpen(audio)}>
+                <FileText size={14} className="me-1" />
+                {t('projects.audios.open')}
+              </Button>
+            ))}
+          {!moving && audio.status === 'error' && (
+            <Button variant="outline-secondary" size="sm" onClick={() => onRetry(audio)}>
+              <RotateCcw size={14} className="me-1" />
+              {t('projects.audios.retry')}
+            </Button>
+          )}
+          {onTransfer && (audio.status === 'completed' || audio.status === 'error') && (
             <Button
-              variant="outline-primary"
+              variant="outline-secondary"
               size="sm"
-              className="btn-ai"
-              onClick={() => onOpenSummary(audio)}
+              onClick={() => onTransfer(audio)}
+              title={t('projects.audios.transfer')}
+              aria-label={t('projects.audios.transferNamed', { name: audio.file_name })}
             >
-              <Sparkles size={14} className="me-1" />
-              {t('projects.audios.openSummary')}
+              <FolderInput size={14} className="me-1" />
+              {t('projects.audios.transferShort')}
             </Button>
-          ) : (
-            <Button variant="outline-primary" size="sm" onClick={() => onOpen(audio)}>
-              <FileText size={14} className="me-1" />
-              {t('projects.audios.open')}
+          )}
+          {!moving && (
+            <Button
+              variant="link"
+              size="sm"
+              className="text-danger"
+              onClick={() => onDelete(audio)}
+              title={t('projects.audios.delete')}
+              aria-label={t('projects.audios.deleteNamed', { name: audio.file_name })}
+            >
+              <Trash2 size={16} />
             </Button>
-          ))}
-        {audio.status === 'error' && (
-          <Button variant="outline-secondary" size="sm" onClick={() => onRetry(audio)}>
-            <RotateCcw size={14} className="me-1" />
-            {t('projects.audios.retry')}
-          </Button>
-        )}
-        {onTransfer && (audio.status === 'completed' || audio.status === 'error') && (
-          <Button
-            variant="link"
-            size="sm"
-            onClick={() => onTransfer(audio)}
-            title={t('projects.audios.transfer')}
-            aria-label={t('projects.audios.transferNamed', { name: audio.file_name })}
-          >
-            <FolderInput size={16} />
-          </Button>
-        )}
-        <Button
-          variant="link"
-          size="sm"
-          className="text-danger"
-          onClick={() => onDelete(audio)}
-          title={t('projects.audios.delete')}
-          aria-label={t('projects.audios.deleteNamed', { name: audio.file_name })}
-        >
-          <Trash2 size={16} />
-        </Button>
-      </div>
+          )}
+        </div>
+      )}
     </li>
   );
 
@@ -302,8 +348,17 @@ export default function ProjectAudioList({
           title: t('projects.controls.none'),
           audios: sorted.filter((a) => !a.control_uuid || !known.has(a.control_uuid)),
         },
-      ]
+      ].filter((group) => group.control || group.audios.length > 0 || draggable)
     : [{ key: 'all', control: null, title: null, audios: sorted }];
+
+  // Only what the list shows: an audio hidden by the filters is not moved unseen.
+  const chosen = sorted.filter((a) => selected.includes(a.uuid));
+  // Each control's color, by creation: it stays the same when they are reordered.
+  const byCreation = [...controls].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const colorOf = (control: ProjectControl | null) =>
+    control
+      ? SPEAKER_PALETTE[byCreation.indexOf(control) % SPEAKER_PALETTE.length].bg
+      : 'var(--mm-border-strong)';
 
   const canReorder = !!onReorderControls && controls.length > 1;
   const isClosed = (group: AudioGroup) => !!group.control && closed.includes(group.key);
@@ -347,8 +402,9 @@ export default function ProjectAudioList({
               return;
             }
             const audio = audios.find((a) => a.uuid === e.dataTransfer.getData(DRAG_TYPE));
-            const target = group.control?.uuid ?? null;
-            if (audio && (audio.control_uuid ?? null) !== target) onMove?.(audio, target);
+            // Dragging one of the selected audios takes them all.
+            if (audio)
+              moveTo(chosen.includes(audio) ? chosen : [audio], group.control?.uuid ?? null);
           },
         }
       : {};
@@ -392,17 +448,48 @@ export default function ProjectAudioList({
     });
   };
 
+  const columns = (
+    <ul className="list-group list-group-flush project-audio-list">
+      <li className="list-group-item project-audio-item project-audio-header" aria-hidden="true">
+        <div className="project-audio-name">{t('projects.audios.columns.audio')}</div>
+        <div className="project-audio-party">{t('callRecord.fields.caller')}</div>
+        <div className="project-audio-party">{t('callRecord.fields.callee')}</div>
+        <div className="project-audio-call">{t('projects.audios.columns.call')}</div>
+        <div className="project-audio-duration">{t('projects.audios.columns.duration')}</div>
+        <div className="project-audio-product">{t('projects.audios.columns.product')}</div>
+        <div className="project-audio-date">{t('projects.audios.columns.imported')}</div>
+        <div className="project-audio-language">{t('projects.audios.columns.language')}</div>
+        <div className="project-audio-status">{t('projects.audios.columns.status')}</div>
+        {(!moving || onTransfer) && <div className="project-audio-actions" />}
+      </li>
+    </ul>
+  );
+
   return (
     <>
       {canMove && (
-        <div className="d-flex justify-content-end px-3 pt-3 pb-1">
-          <Form.Check
-            type="switch"
-            id="project-audios-moving"
-            checked={moving}
-            onChange={(e) => setMoving(e.target.checked)}
-            label={t('projects.audios.moving')}
-          />
+        <div className="px-3 pt-3">
+          {moving ? (
+            <div className="project-organize" role="status">
+              <Move size={18} className="flex-shrink-0 mt-1" aria-hidden />
+              <div className="flex-grow-1">
+                <strong>{t('projects.organize.title')}</strong>
+                <ul className="small mb-0 ps-3">
+                  {draggable && <li>{t('projects.organize.audiosHint')}</li>}
+                  {canReorder && <li>{t('projects.organize.controlsHint')}</li>}
+                  {onTransfer && <li>{t('projects.organize.transferHint')}</li>}
+                </ul>
+              </div>
+              <Button variant="primary" size="sm" className="flex-shrink-0" onClick={stopMoving}>
+                {t('projects.organize.done')}
+              </Button>
+            </div>
+          ) : (
+            <Button variant="outline-primary" size="sm" onClick={() => setMoving(true)}>
+              <Move size={14} className="me-1" />
+              {t('projects.organize.start')}
+            </Button>
+          )}
         </div>
       )}
       {audios.length > 1 && (
@@ -457,32 +544,23 @@ export default function ProjectAudioList({
           </div>
         </div>
       )}
-      <ul className="list-group list-group-flush project-audio-list">
-        <li className="list-group-item project-audio-item project-audio-header" aria-hidden="true">
-          <div className="project-audio-name">{t('projects.audios.columns.audio')}</div>
-          <div className="project-audio-party">{t('callRecord.fields.caller')}</div>
-          <div className="project-audio-party">{t('callRecord.fields.callee')}</div>
-          <div className="project-audio-call">{t('projects.audios.columns.call')}</div>
-          <div className="project-audio-duration">{t('projects.audios.columns.duration')}</div>
-          <div className="project-audio-product">{t('projects.audios.columns.product')}</div>
-          <div className="project-audio-date">{t('projects.audios.columns.imported')}</div>
-          <div className="project-audio-language">{t('projects.audios.columns.language')}</div>
-          <div className="project-audio-status">{t('projects.audios.columns.status')}</div>
-          <div className="project-audio-actions" />
-        </li>
-      </ul>
       {groups.map((group, place) => (
         <section
           key={group.key}
           data-testid="audio-group"
-          className={
-            dropTarget === group.key ? 'project-audio-section drop-target' : 'project-audio-section'
-          }
+          className={[
+            'project-audio-section',
+            group.title && 'project-control-section',
+            dropTarget === group.key && 'drop-target',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+          style={{ '--control-color': colorOf(group.control) } as CSSProperties}
           {...dropProps(group)}
         >
           {group.title && (
             <div
-              className="project-audio-group d-flex align-items-center gap-2 px-3 pt-3 pb-1"
+              className="project-audio-group d-flex flex-wrap align-items-center gap-2 px-3 py-2"
               draggable={!!group.control && canReorder}
               onDragStart={(e: DragEvent) => {
                 e.dataTransfer.setData(CONTROL_DRAG_TYPE, group.key);
@@ -508,13 +586,26 @@ export default function ProjectAudioList({
                     ) : (
                       <ChevronDown size={16} className="me-1" aria-hidden />
                     )}
+                    <Folder size={16} className="project-control-icon me-1" aria-hidden />
                     {group.title}
                   </button>
                 ) : (
                   group.title
                 )}{' '}
-                <small className="text-muted fw-normal">({group.audios.length})</small>
+                <small className="project-control-count">
+                  {t('projects.audios.title', { count: group.audios.length })}
+                </small>
               </h6>
+              {draggable && group.audios.length > 0 && !isClosed(group) && (
+                <Form.Check
+                  id={`project-group-select-${group.key}`}
+                  className="mb-0 small"
+                  checked={group.audios.every((a) => selected.includes(a.uuid))}
+                  onChange={(e) => setAllSelected(group.audios, e.target.checked)}
+                  label={t('projects.organize.selectAll')}
+                  aria-label={t('projects.organize.selectAllOf', { name: group.title })}
+                />
+              )}
               {group.control && onEditControl && (
                 <Button
                   variant="link"
@@ -532,16 +623,17 @@ export default function ProjectAudioList({
                 ([-1, 1] as const).map((step) => (
                   <Button
                     key={step}
-                    variant="link"
+                    variant="outline-secondary"
                     size="sm"
-                    className="p-0"
+                    className="py-0"
                     disabled={!controls[place + step]}
                     onClick={() => moveControl(group.key, place + step)}
                     aria-label={t(`projects.controls.${step < 0 ? 'moveUp' : 'moveDown'}`, {
                       name: group.title,
                     })}
                   >
-                    {step < 0 ? <ArrowUp size={14} /> : <ArrowDown size={14} />}
+                    {step < 0 ? <ArrowUp size={14} /> : <ArrowDown size={14} />}{' '}
+                    {t(`projects.organize.${step < 0 ? 'up' : 'down'}`)}
                   </Button>
                 ))}
             </div>
@@ -550,14 +642,62 @@ export default function ProjectAudioList({
             <>
               {group.audios.length === 0 && (
                 <p className="small text-muted px-3 py-2 mb-0">
-                  {!filtering ? t('projects.controls.dropHere') : t('projects.audios.filter.none')}
+                  {filtering
+                    ? t('projects.audios.filter.none')
+                    : t(`projects.controls.${draggable ? 'dropHere' : 'empty'}`)}
                 </p>
               )}
-              {group.control ? byTarget(group) : list(group.key, group.audios)}
+              {/* One scroll for the titles and the rows, so the columns stay lined up. */}
+              {group.audios.length > 0 && (
+                <div className="project-audio-scroll">
+                  {columns}
+                  {group.control ? byTarget(group) : list(group.key, group.audios)}
+                </div>
+              )}
             </>
           )}
         </section>
       ))}
+      {chosen.length > 0 && draggable && (
+        <div className="project-move-bar">
+          <strong role="status">{t('projects.organize.selected', { count: chosen.length })}</strong>
+          <Form.Label htmlFor="project-move-destination" className="mb-0">
+            {t('projects.organize.destination')}
+          </Form.Label>
+          <Form.Select
+            id="project-move-destination"
+            size="sm"
+            className="w-auto"
+            value={destination}
+            disabled={busy}
+            onChange={(e) => setDestination(e.target.value)}
+          >
+            <option value="">{t('projects.organize.choose')}</option>
+            {controls.map((c) => (
+              <option key={c.uuid} value={c.uuid}>
+                {c.name}
+              </option>
+            ))}
+            <option value="none">{t('projects.controls.none')}</option>
+          </Form.Select>
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={!destination || busy}
+            onClick={() => moveTo(chosen, destination === 'none' ? null : destination)}
+          >
+            {t('projects.organize.move')}
+          </Button>
+          <Button
+            variant="outline-secondary"
+            size="sm"
+            disabled={busy}
+            onClick={() => setSelected([])}
+          >
+            {t('projects.organize.clear')}
+          </Button>
+        </div>
+      )}
     </>
   );
 }

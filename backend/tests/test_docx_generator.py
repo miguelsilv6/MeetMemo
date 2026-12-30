@@ -109,11 +109,11 @@ def test_project_summaries_have_the_call_data_and_formatted_summaries():
          "summary": None},
     ]
 
-    document = Document(generate_project_summaries_docx("Caso 1", "NUIPC 1/26", "hoje", calls))
+    document = Document(generate_project_summaries_docx("Caso 1", "1/26", "hoje", calls))
 
     assert [(p.style.name, p.text) for p in document.paragraphs] == [
         ("Heading 1", "Resumos: Caso 1"),
-        ("Normal", "Referência: NUIPC 1/26"),
+        ("Normal", "NUIPC: 1/26"),
         ("Normal", "Gerado em hoje"),
         ("Heading 2", "Produto n.º 123"),
         ("Normal", "De: 912345678 (Rui)\nPara: —\nData e hora: 17-11-2026 20:31:50"),

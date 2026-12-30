@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import ProjectAudioList from './ProjectAudioList';
 import type { ProjectAudio } from '../../types/projects';
 
@@ -65,8 +65,8 @@ describe('ProjectAudioList controls', () => {
     target_product_number: null,
   });
 
-  it('shows a section per control, by interception day, and moves dragged audios', () => {
-    const onMove = vi.fn();
+  it('shows a section per control, by interception day, and moves dragged audios', async () => {
+    const onMove = vi.fn().mockResolvedValue(undefined);
     const onEditControl = vi.fn();
     const controls = [
       { uuid: 'c1', name: 'Alvo A', created_at: '2026-11-01T00:00:00Z' },
@@ -111,13 +111,12 @@ describe('ProjectAudioList controls', () => {
     // In the order chosen, with no separator by day.
     expect(groups[0]).toHaveTextContent(/one\.wav.*two\.wav/);
     expect(screen.queryByText(/Intercetado em|Sem data/)).toBeNull();
-    expect(within(groups[2]).getByText(/Arrasta para aqui/)).toBeInTheDocument();
+    expect(within(groups[2]).getByText('Este controlo ainda não tem áudios.')).toBeInTheDocument();
 
     // Nothing moves until moving is switched on.
-    const switchOn = screen.getByRole('checkbox', { name: 'Permitir mover áudios e controlos' });
-    expect(switchOn).not.toBeChecked();
     expect(screen.getByText('three.wav').closest('li')).toHaveAttribute('draggable', 'false');
-    fireEvent.click(switchOn);
+    fireEvent.click(screen.getByRole('button', { name: 'Organizar áudios e controlos' }));
+    expect(within(groups[2]).getByText(/Arrasta para aqui/)).toBeInTheDocument();
 
     // Dragging an audio onto a section moves it there; onto its own section, nothing.
     const store: Record<string, string> = {};
@@ -135,16 +134,78 @@ describe('ProjectAudioList controls', () => {
     fireEvent.dragOver(groups[2], { dataTransfer });
     expect(groups[2]).toHaveClass('drop-target');
     fireEvent.drop(groups[2], { dataTransfer });
-    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ uuid: 'a3' }), 'c3');
+    expect(onMove).toHaveBeenCalledWith([expect.objectContaining({ uuid: 'a3' })], 'c3');
+    await act(async () => {});
     fireEvent.dragStart(row('one.wav'), { dataTransfer });
     fireEvent.drop(groups[3], { dataTransfer });
-    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ uuid: 'a1' }), null);
+    expect(onMove).toHaveBeenLastCalledWith([expect.objectContaining({ uuid: 'a1' })], null);
+    await act(async () => {});
     fireEvent.dragStart(row('four.wav'), { dataTransfer });
     fireEvent.drop(groups[1], { dataTransfer });
     expect(onMove).toHaveBeenCalledTimes(2);
 
     fireEvent.click(screen.getByLabelText('Editar o controlo Alvo B'));
     expect(onEditControl).toHaveBeenCalledWith(controls[1]);
+  });
+});
+
+describe('ProjectAudioList organizing', () => {
+  const controls = [
+    { uuid: 'c1', name: 'Alvo A', created_at: '2026-11-01T00:00:00Z' },
+    { uuid: 'c2', name: 'Alvo B', created_at: '2026-11-02T00:00:00Z' },
+  ];
+  const renderList = (audios: ProjectAudio[]) => {
+    const onMove = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ProjectAudioList
+        audios={audios}
+        controls={controls}
+        onOpen={vi.fn()}
+        onRetry={vi.fn()}
+        onDelete={vi.fn()}
+        onMove={onMove}
+      />
+    );
+    return onMove;
+  };
+
+  it('moves the selected audios to the control chosen, except those hidden or already in it', async () => {
+    const onMove = renderList([
+      audio({ uuid: 'a1', file_name: 'one.wav', control_uuid: 'c1' }),
+      audio({ uuid: 'a2', file_name: 'two.wav', control_uuid: null }),
+      audio({ uuid: 'a3', file_name: 'three.wav', control_uuid: null }),
+      audio({ uuid: 'a4', file_name: 'other.wav', control_uuid: null }),
+    ]);
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Organizar áudios e controlos' }));
+    // Nothing is deleted by mistake while organizing.
+    expect(screen.queryByRole('button', { name: /^Eliminar/ })).toBeNull();
+    expect(screen.queryByLabelText('Mover para')).toBeNull();
+
+    fireEvent.click(screen.getByLabelText('Selecionar todos os áudios de Sem controlo'));
+    fireEvent.click(screen.getByLabelText('Selecionar one.wav'));
+    expect(screen.getByText('4 áudios selecionados')).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Selecionar three.wav'));
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'one' } });
+    expect(screen.getByText('1 áudio selecionado')).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } });
+
+    expect(screen.getByRole('button', { name: 'Mover' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Mover para'), { target: { value: 'c1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Mover' }));
+    await waitFor(() => expect(screen.queryByLabelText('Mover para')).toBeNull());
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove.mock.calls[0][0].map((a: ProjectAudio) => a.uuid)).toEqual(['a2', 'a4']);
+    expect(onMove.mock.calls[0][1]).toBe('c1');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Concluir' }));
+    expect(screen.queryByRole('checkbox')).toBeNull();
+  });
+
+  it('shows the controls of an inquiry still without audios', () => {
+    renderList([]);
+    expect(screen.getAllByText('Este controlo ainda não tem áudios.')).toHaveLength(2);
+    expect(screen.queryByText('Sem controlo')).toBeNull();
   });
 });
 
@@ -175,7 +236,7 @@ describe('ProjectAudioList control order and closing', () => {
   it('moves a control with its arrows or by dragging its title', () => {
     const { onReorderControls } = renderList();
     expect(screen.queryByLabelText('Mover o controlo A para baixo')).toBeNull();
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Permitir mover áudios e controlos' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Organizar áudios e controlos' }));
     expect(screen.getByLabelText('Mover o controlo A para cima')).toBeDisabled();
     expect(screen.getByLabelText('Mover o controlo C para baixo')).toBeDisabled();
     fireEvent.click(screen.getByLabelText('Mover o controlo A para baixo'));

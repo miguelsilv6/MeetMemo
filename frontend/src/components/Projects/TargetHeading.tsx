@@ -58,7 +58,7 @@ export default function TargetHeading({ target, title, count, onSave }: TargetHe
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => e.key === 'Escape' && setDraft(null)}
           />
-          <Button type="submit" size="sm" disabled={saving}>
+          <Button type="submit" variant="primary" size="sm" disabled={saving}>
             {t('common.save')}
           </Button>
           <Button variant="outline-secondary" size="sm" onClick={() => setDraft(null)}>
