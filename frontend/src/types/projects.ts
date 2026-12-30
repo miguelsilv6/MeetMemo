@@ -3,9 +3,10 @@
 export interface Project {
   uuid: string;
   name: string;
+  /** The NUIPC. */
   reference: string | null;
   description: string | null;
-  /** For the Word export (its NUIPC is the reference). */
+  /** For the Word export, with the NUIPC (`reference`). */
   nai?: string | null;
   operator?: string | null;
   created_at: string;

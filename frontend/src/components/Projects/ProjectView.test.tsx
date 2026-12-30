@@ -24,6 +24,7 @@ vi.mock('../../services/projectsApi', () => ({
   setProjectTargets: vi.fn(),
   setProjectContacts: vi.fn(),
   setProjectMembers: vi.fn(),
+  setProjectAudioControl: vi.fn(),
   listProjects: vi.fn(),
   moveProjectAudio: vi.fn(),
   getProjectSummaries: vi
@@ -50,7 +51,7 @@ function project(audios: ProjectAudio[]): ProjectDetail {
   return {
     uuid: 'p1',
     name: 'Inquiry 12',
-    reference: 'NUIPC 1/26',
+    reference: '1/26',
     description: 'Calls seized on 26/09',
     created_at: '2026-09-27T10:00:00Z',
     expires_at: new Date(Date.now() + 7 * 24 * 3600 * 1000 - 60_000).toISOString(),
@@ -104,7 +105,7 @@ describe('ProjectView', () => {
     renderView();
 
     expect(await screen.findByText('Inquiry 12')).toBeInTheDocument();
-    expect(screen.getByText('Referência: NUIPC 1/26')).toBeInTheDocument();
+    expect(screen.getByText('1/26', { selector: 'dd' })).toBeInTheDocument();
     expect(screen.getByText('Calls seized on 26/09')).toBeInTheDocument();
     expect(
       screen.getByText(/serão eliminados automaticamente em .* \(daqui a 7 dias\)/)
@@ -341,7 +342,7 @@ describe('ProjectView', () => {
 
     // Only inside "Editar", not next to the expiry notice.
     expect(screen.queryByRole('checkbox', { name: /Não expira/ })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /Edit/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Editar dados' }));
     fireEvent.click(screen.getByRole('checkbox', { name: /Não expira/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
 
@@ -351,25 +352,68 @@ describe('ProjectView', () => {
     expect(projectsApi.updateProject).toHaveBeenCalled();
   });
 
-  it('shares the project with other users, by username, when its owner edits it', async () => {
-    vi.mocked(projectsApi.getProject).mockResolvedValue({
-      ...project([]),
-      can_manage: true,
-      members: [{ uuid: 'u2', username: 'rui' }],
-    });
-    vi.mocked(projectsApi.updateProject).mockResolvedValue(undefined as never);
-    vi.mocked(projectsApi.setProjectMembers).mockResolvedValue([]);
+  it('shares the project with one user at a time, and takes the access away', async () => {
+    const shared = (...names: string[]) => names.map((n) => ({ uuid: n, username: n }));
+    const now = (...names: string[]) =>
+      vi
+        .mocked(projectsApi.getProject)
+        .mockResolvedValue({ ...project([]), can_manage: true, members: shared(...names) });
+    now('rui');
     renderView();
-    expect(await screen.findByText('Partilhado com: rui')).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Partilhar' }));
+    const input = screen.getByLabelText('Adicionar utilizador');
+    const add = (name: string) => {
+      fireEvent.change(input, { target: { value: name } });
+      fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }));
+    };
 
-    fireEvent.click(screen.getByRole('button', { name: /Edit/ }));
-    fireEvent.change(screen.getByLabelText('Partilhado com'), {
-      target: { value: 'rui, eva ,' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
-    await waitFor(() =>
-      expect(projectsApi.setProjectMembers).toHaveBeenCalledWith('p1', ['rui', 'eva'])
+    add('Rui');
+    expect(screen.getByText('«Rui» já tem acesso.')).toBeInTheDocument();
+    expect(projectsApi.setProjectMembers).not.toHaveBeenCalled();
+
+    vi.mocked(projectsApi.setProjectMembers).mockRejectedValueOnce(
+      Object.assign(new Error('There is no user'), { status: 422 })
     );
+    add('ninguem');
+    expect(await screen.findByText(/Não existe nenhum utilizador «ninguem»/)).toBeInTheDocument();
+    expect(input).toHaveValue('ninguem');
+
+    // The owner is left out by the server.
+    vi.mocked(projectsApi.setProjectMembers).mockResolvedValueOnce(shared('rui'));
+    add('dono');
+    expect(await screen.findByText(/«dono» é o dono do inquérito/)).toBeInTheDocument();
+
+    // Someone else was given access meanwhile: kept.
+    now('rui', 'ana');
+    vi.mocked(projectsApi.setProjectMembers).mockResolvedValueOnce(shared('ana', 'eva', 'rui'));
+    add(' eva ');
+    await waitFor(() => expect(input).toHaveValue(''));
+    expect(projectsApi.setProjectMembers).toHaveBeenLastCalledWith('p1', ['rui', 'ana', 'eva']);
+
+    vi.mocked(projectsApi.setProjectMembers).mockResolvedValueOnce(shared('ana'));
+    fireEvent.click(screen.getByRole('button', { name: 'Retirar o acesso a rui' }));
+    await waitFor(() =>
+      expect(projectsApi.setProjectMembers).toHaveBeenLastCalledWith('p1', ['ana'])
+    );
+  });
+
+  it('moves the selected audios to a control', async () => {
+    vi.mocked(projectsApi.getProject).mockResolvedValue({
+      ...project([audio('one', 'completed'), audio('two', 'completed')]),
+      controls: [{ uuid: 'c1', name: 'Alvo A', created_at: '2026-09-27T10:00:00Z' }],
+    });
+    renderView();
+    fireEvent.click(await screen.findByRole('button', { name: 'Organizar áudios e controlos' }));
+    fireEvent.click(screen.getByLabelText('Selecionar todos os áudios de Sem controlo'));
+    fireEvent.change(screen.getByLabelText('Mover para'), { target: { value: 'c1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Mover' }));
+    await waitFor(() =>
+      expect(vi.mocked(projectsApi.setProjectAudioControl).mock.calls).toEqual([
+        ['p1', 'one', 'c1'],
+        ['p1', 'two', 'c1'],
+      ])
+    );
+    await waitFor(() => expect(screen.queryByLabelText('Mover para')).toBeNull());
   });
 
   it('lets a user it is shared with work on it, but not delete it or share it', async () => {
@@ -377,8 +421,8 @@ describe('ProjectView', () => {
     renderView();
     await screen.findByText('Inquiry 12');
     expect(screen.queryByRole('button', { name: /Eliminar inquérito/ })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /Edit/ }));
-    expect(screen.queryByLabelText('Partilhado com')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Editar dados' }));
+    expect(screen.queryByRole('button', { name: 'Partilhar' })).toBeNull();
   });
 
   it('lets the administrator move a processed audio to another project', async () => {
@@ -405,7 +449,7 @@ describe('ProjectView', () => {
     await screen.findByText('done.wav');
     // Only once moving is switched on.
     expect(screen.queryByRole('button', { name: /para outro inquérito/ })).toBeNull();
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Permitir mover áudios e controlos' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Organizar áudios e controlos' }));
     // Not an audio still waiting to be processed.
     expect(
       screen.queryByRole('button', { name: 'Mover waiting.wav para outro inquérito' })
@@ -436,13 +480,14 @@ describe('ProjectView', () => {
     expect(screen.queryByRole('button', { name: /para outro inquérito/ })).toBeNull();
   });
 
-  it('edits the NAI and the operator for the Word export', async () => {
+  it('edits the NUIPC, the NAI and the operator for the Word export', async () => {
     vi.mocked(projectsApi.getProject).mockResolvedValue(project([]));
     vi.mocked(projectsApi.updateProject).mockResolvedValue(undefined as never);
     renderView();
     await screen.findByText('Inquiry 12');
 
-    fireEvent.click(screen.getByRole('button', { name: /Edit/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Editar dados' }));
+    fireEvent.change(screen.getByLabelText('NUIPC'), { target: { value: '2/26' } });
     fireEvent.change(screen.getByLabelText('NAI'), { target: { value: ' 7/26 ' } });
     fireEvent.change(screen.getByLabelText('Operadora'), { target: { value: 'MEO' } });
     fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
@@ -450,42 +495,53 @@ describe('ProjectView', () => {
     await waitFor(() =>
       expect(projectsApi.updateProject).toHaveBeenCalledWith(
         'p1',
-        expect.objectContaining({ nai: '7/26', operator: 'MEO' })
+        expect.objectContaining({ reference: '2/26', nai: '7/26', operator: 'MEO' })
       )
     );
   });
 
-  it('names target numbers in the edit form and shows the targets', async () => {
-    vi.mocked(projectsApi.getProject).mockResolvedValue({
-      ...project([]),
-      targets: [{ name: 'Arlindo', numbers: ['912000000'] }],
-    });
-    vi.mocked(projectsApi.updateProject).mockResolvedValue(undefined as never);
+  it('adds, edits and removes targets, each saved on its own', async () => {
+    const arlindo = { name: 'Arlindo', numbers: ['912000000'] };
+    vi.mocked(projectsApi.getProject).mockResolvedValue({ ...project([]), targets: [arlindo] });
     vi.mocked(projectsApi.setProjectTargets).mockResolvedValue([]);
     renderView();
-    expect(await screen.findByTestId('project-targets')).toHaveTextContent('Arlindo: 912000000');
+    const panel = await screen.findByTestId('project-targets');
+    expect(panel).toHaveTextContent('Arlindo912000000');
+    const button = (name: string | RegExp) => within(panel).getByRole('button', { name });
+    const field = (name: string) => within(panel).getByRole('textbox', { name });
 
-    fireEvent.click(screen.getByRole('button', { name: /Edit/ }));
-    expect(screen.getByRole('button', { name: 'Remover o número 912000000' })).toBeInTheDocument();
-    fireEvent.change(screen.getByRole('textbox', { name: 'Números do alvo 1' }), {
-      target: { value: '913000000' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Adicionar alvo' }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Nome do alvo 2' }), {
-      target: { value: ' Bruno ' },
-    });
-    fireEvent.change(screen.getByRole('textbox', { name: 'Números do alvo 2' }), {
-      target: { value: '914000000, 915000000' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Adicionar alvo' })); // left empty
-    fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
-
+    fireEvent.click(button('Editar Arlindo'));
+    fireEvent.change(field('Números de telefone'), { target: { value: '913000000' } });
+    fireEvent.click(button(/^Guardar/));
     await waitFor(() =>
-      expect(projectsApi.setProjectTargets).toHaveBeenCalledWith('p1', [
+      expect(projectsApi.setProjectTargets).toHaveBeenLastCalledWith('p1', [
         { name: 'Arlindo', numbers: ['912000000', '913000000'] },
+      ])
+    );
+    await waitFor(() => expect(within(panel).queryByRole('textbox')).toBeNull());
+
+    fireEvent.click(button('Adicionar alvo'));
+    fireEvent.change(field('Nome'), { target: { value: ' Bruno ' } });
+    fireEvent.change(field('Números de telefone'), { target: { value: '914000000, 915000000' } });
+    fireEvent.click(button(/^Guardar/));
+    await waitFor(() =>
+      expect(projectsApi.setProjectTargets).toHaveBeenLastCalledWith('p1', [
+        arlindo,
         { name: 'Bruno', numbers: ['914000000', '915000000'] },
       ])
     );
+    await waitFor(() => expect(within(panel).queryByRole('textbox')).toBeNull());
+
+    // Removed only once confirmed; not saved: it says why, and stays.
+    vi.mocked(projectsApi.setProjectTargets).mockClear();
+    fireEvent.click(button('Remover Arlindo'));
+    expect(projectsApi.setProjectTargets).not.toHaveBeenCalled();
+    vi.mocked(projectsApi.setProjectTargets).mockRejectedValueOnce(new Error('sem ligação'));
+    fireEvent.click(button('Remover'));
+    expect(await within(panel).findByText('sem ligação')).toBeInTheDocument();
+    fireEvent.click(button('Remover'));
+    await waitFor(() => expect(projectsApi.setProjectTargets).toHaveBeenLastCalledWith('p1', []));
+    await waitFor(() => expect(button('Remover Arlindo')).toBeInTheDocument());
   });
 
   it('gives a target a title from its separator', async () => {
@@ -520,84 +576,62 @@ describe('ProjectView', () => {
     await waitFor(() => expect(input).not.toBeInTheDocument());
   });
 
-  it('names the De and Para numbers with the inquiry’s contacts', async () => {
-    vi.mocked(projectsApi.getProject).mockResolvedValue({
-      ...project([]),
-      contacts: [{ name: 'Carla', numbers: ['912052349'] }],
-    });
-    vi.mocked(projectsApi.updateProject).mockResolvedValue(undefined as never);
-    vi.mocked(projectsApi.setProjectContacts).mockResolvedValue([]);
-    renderView();
-    expect(await screen.findByTestId('project-contacts')).toHaveTextContent('Carla: 912052349');
-
-    fireEvent.click(screen.getByRole('button', { name: /Edit/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Adicionar interlocutor' }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Nome do interlocutor 2' }), {
-      target: { value: 'Rui' },
-    });
-    fireEvent.change(screen.getByRole('textbox', { name: 'Números do interlocutor 2' }), {
-      target: { value: '913000000' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
-
-    await waitFor(() =>
-      expect(projectsApi.setProjectContacts).toHaveBeenCalledWith('p1', [
-        { name: 'Carla', numbers: ['912052349'] },
-        { name: 'Rui', numbers: ['913000000'] },
-      ])
-    );
-    expect(projectsApi.setProjectTargets).not.toHaveBeenCalled();
-  });
-
-  it('manages the contacts: suggests, checks and removes', async () => {
+  it('names the numbers of the calls: suggests, checks and keeps what others saved', async () => {
     const call = (caller: string, callee: string) => ({
       call: { caller, callee, start: null, duration_seconds: null },
     });
-    vi.mocked(projectsApi.getProject).mockResolvedValue({
+    const carla = { name: 'Carla', numbers: ['912052349', '910000000'] };
+    const data = {
       ...project([
         audio('one', 'completed', call('351912052349', '913000000')),
         audio('two', 'completed', call('914000000', '351913000000')),
       ]),
-      contacts: [{ name: 'Carla', numbers: ['912052349', '910000000'] }],
-    });
-    vi.mocked(projectsApi.updateProject).mockResolvedValue(undefined as never);
+      contacts: [carla],
+    };
+    vi.mocked(projectsApi.getProject).mockResolvedValue(data);
     vi.mocked(projectsApi.setProjectContacts).mockResolvedValue([]);
     renderView();
-    fireEvent.click(await screen.findByRole('button', { name: /Edit/ }));
 
     // The numbers without a name, the most frequent first; one click starts an entry.
     expect(
-      screen.getAllByRole('button', { name: /Dar um nome/ }).map((b) => b.textContent)
+      (await screen.findAllByRole('button', { name: /Dar um nome/ })).map((b) => b.textContent)
     ).toEqual(['913000000 · 2 chamadas', '914000000 · 1 chamada']);
     fireEvent.click(screen.getByRole('button', { name: 'Dar um nome ao número 913000000' }));
-    const name = screen.getByRole('textbox', { name: 'Nome do interlocutor 2' });
+    const name = screen.getByRole('textbox', { name: 'Nome' });
     expect(name).toHaveFocus();
     expect(screen.queryByText('Falta o nome.')).not.toBeInTheDocument();
 
-    // Incomplete or repeated: pointed out, and nothing is saved or dropped.
+    // Incomplete or repeated: pointed out, and nothing is saved.
     const save = () => fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
     save();
     expect(screen.getByText('Falta o nome.')).toBeInTheDocument();
     fireEvent.change(name, { target: { value: 'carla' } });
-    expect(screen.getAllByText(/Este nome está repetido/)).toHaveLength(2);
+    expect(screen.getByText(/Este nome está repetido/)).toBeInTheDocument();
     save();
-    expect(screen.getByText(/Não foi guardado/)).toBeInTheDocument();
-    expect(projectsApi.updateProject).not.toHaveBeenCalled();
+    expect(projectsApi.setProjectContacts).not.toHaveBeenCalled();
     fireEvent.change(name, { target: { value: 'Rui' } });
 
+    // While typing an entry, a suggestion joins it.
+    fireEvent.click(screen.getByRole('button', { name: 'Juntar o número 914000000' }));
     // A pasted column is several numbers; one is another's (with 351), so it is removed.
-    fireEvent.paste(screen.getByRole('textbox', { name: 'Números do interlocutor 2' }), {
+    fireEvent.paste(screen.getByRole('textbox', { name: 'Números de telefone' }), {
       clipboardData: { getData: () => '915000000\n351910000000' },
     });
     expect(screen.getByText('O número 351910000000 já está noutro nome.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Remover o número 351910000000' }));
+
+    const eva = { name: 'Eva', numbers: ['916000000'] };
+    vi.mocked(projectsApi.getProject).mockResolvedValue({ ...data, contacts: [carla, eva] });
     save();
     await waitFor(() =>
       expect(projectsApi.setProjectContacts).toHaveBeenCalledWith('p1', [
-        { name: 'Carla', numbers: ['912052349', '910000000'] },
-        { name: 'Rui', numbers: ['913000000', '915000000'] },
+        carla,
+        eva,
+        { name: 'Rui', numbers: ['913000000', '914000000', '915000000'] },
       ])
     );
+    expect(projectsApi.setProjectTargets).not.toHaveBeenCalled();
+    expect(projectsApi.updateProject).not.toHaveBeenCalled();
   });
 
   it('explains that an expired project is gone', async () => {

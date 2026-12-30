@@ -1,4 +1,4 @@
-// The inquiry's targets as its edit form holds them.
+// The inquiry's targets and contacts, as they are edited.
 
 import type { ProjectAudio, ProjectTarget } from '../types/projects';
 import { nationalNumber } from './callRecord';
@@ -22,16 +22,6 @@ export function splitNumbers(text: string): string[] {
     .split(/[\n,;]+/)
     .map((n) => n.trim())
     .filter(Boolean);
-}
-
-/** The targets to save, once no row has a problem: empty rows are left out. */
-export function fromDrafts(drafts: TargetDraft[]): ProjectTarget[] {
-  return drafts
-    .map((draft) => ({
-      name: draft.name.trim(),
-      numbers: splitNumbers(draft.numbers),
-    }))
-    .filter((target) => target.name && target.numbers.length > 0);
 }
 
 /**
@@ -67,11 +57,10 @@ export interface DraftProblem {
   missing: boolean;
 }
 
-/** What is wrong with a row, as the server would see it; null if nothing (or it is empty). */
+/** What is wrong with a row, as the server would see it; null if nothing. */
 export function draftProblem(drafts: TargetDraft[], index: number): DraftProblem | null {
   const name = drafts[index].name.trim();
   const numbers = splitNumbers(drafts[index].numbers);
-  if (!name && numbers.length === 0) return null;
   const others = drafts.filter((_, i) => i !== index);
   if (name && others.some((d) => d.name.trim().toLowerCase() === name.toLowerCase())) {
     return { key: 'duplicateName', missing: false };

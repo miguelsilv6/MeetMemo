@@ -127,6 +127,46 @@ describe('AudioWaveform', () => {
     const left = Array.from({ length: 20 }, () => ({ min: -0.8, max: 0.8 }));
     const right = Array.from({ length: 20 }, () => ({ min: 0, max: 0 }));
 
+    it("draws each speaker's colour only on their own channel's lane", () => {
+      // The colours painted, with the lane (its top) they were painted on.
+      const painted: [string, number][] = [];
+      let top = 0;
+      const ctx = {
+        fillStyle: '',
+        globalAlpha: 1,
+        translate: (_x: number, y: number) => (top = y),
+        fillRect: () => painted.push([ctx.fillStyle, top]),
+      };
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+        new Proxy(ctx, {
+          get: (target, key) => Reflect.get(target, key) ?? (() => {}),
+        }) as unknown as CanvasRenderingContext2D
+      );
+      const lanesOf = (color: string) =>
+        new Set(painted.filter(([c]) => c === color).map((p) => p[1]));
+      const speakerSpans = [
+        { start: 0, end: 60, color: 'blue', channel: 0 },
+        { start: 40, end: 100, color: 'orange', channel: 1 },
+        { start: 0, end: 10, color: 'green' },
+      ];
+      const { unmount } = renderWaveform({
+        channelPeaks: [left, right],
+        layout: 'split',
+        laneHeight: 64,
+        speakerSpans,
+      });
+      expect(lanesOf('blue')).toEqual(new Set([0]));
+      expect(lanesOf('orange')).toEqual(new Set([70]));
+      // Whose channel is not known: on both.
+      expect(lanesOf('green')).toEqual(new Set([0, 70]));
+      unmount();
+
+      // Mixed into one lane, every speaker is on it.
+      painted.length = 0;
+      renderWaveform({ channelPeaks: [left, right], layout: 'combined', speakerSpans });
+      expect(painted.map(([c]) => c)).toEqual(expect.arrayContaining(['blue', 'orange', 'green']));
+    });
+
     it('draws one lane per channel in the split layout', () => {
       renderWaveform({ channelPeaks: [left, right], layout: 'split' });
       const canvas = screen.getByRole('slider');

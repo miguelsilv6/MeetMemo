@@ -947,7 +947,7 @@
       "markers": {
         "titulo": "Nome do ficheiro de áudio",
         "data_exportacao": "Data e hora da exportação",
-        "nuipc": "NUIPC (a referência do inquérito)",
+        "nuipc": "NUIPC do inquérito",
         "nai": "NAI do inquérito",
         "operadora": "Operadora do inquérito",
         "imei": "IMEI do alvo (o do lado do alvo na chamada; se não se souber, o único IMEI da chamada)",
@@ -970,10 +970,20 @@
     "uploadHint": "Tens vários áudios do mesmo caso?",
     "uploadHintButton": "Cria um inquérito",
     "members": {
-      "label": "Partilhado com",
-      "placeholder": "Nomes de utilizador, separados por vírgulas",
-      "hint": "Estes utilizadores veem e trabalham no inquérito e nos seus áudios; só tu (ou o administrador) o eliminas ou mudas quem tem acesso.",
-      "shown": "Partilhado com: {{names}}"
+      "share": "Partilhar",
+      "title": "Partilhar inquérito",
+      "hint": "Quem adicionares vê e trabalha no inquérito e nos seus áudios. Só tu (ou o administrador) o podes eliminar ou mudar quem tem acesso.",
+      "add": "Adicionar utilizador",
+      "placeholder": "Nome de utilizador",
+      "submit": "Adicionar",
+      "list": "Quem tem acesso",
+      "none": "Ainda não está partilhado com ninguém.",
+      "remove": "Retirar acesso",
+      "removeNamed": "Retirar o acesso a {{name}}",
+      "already": "«{{name}}» já tem acesso.",
+      "owner": "«{{name}}» é o dono do inquérito: já tem acesso.",
+      "unknown": "Não existe nenhum utilizador «{{name}}». Confirma o nome com que essa pessoa entra na aplicação.",
+      "shown": "Partilhado com"
     },
     "transfer": {
       "title": "Mover para outro inquérito",
@@ -987,8 +997,8 @@
     "fields": {
       "name": "Nome do inquérito",
       "namePlaceholder": "Ex.: Inquérito 123/26",
-      "reference": "Referência",
-      "referencePlaceholder": "Ex.: NUIPC ou n.º do processo",
+      "reference": "NUIPC",
+      "referencePlaceholder": "Ex.: 123/26.4PBLSB",
       "nai": "NAI",
       "operator": "Operadora",
       "operatorPlaceholder": "Ex.: MEO, NOS, Vodafone",
@@ -1082,7 +1092,6 @@
       "retry": "Tentar novamente",
       "delete": "Eliminar áudio",
       "deleteNamed": "Eliminar {{name}}",
-      "moving": "Permitir mover áudios e controlos",
       "transfer": "Mover para outro inquérito",
       "transferNamed": "Mover {{name}} para outro inquérito",
       "deleteTitle": "Eliminar áudio",
@@ -1095,7 +1104,8 @@
         "imported": "Importado em",
         "language": "Idioma",
         "status": "Estado"
-      }
+      },
+      "transferShort": "Outro inquérito…"
     },
     "delete": {
       "button": "Eliminar inquérito",
@@ -1123,30 +1133,21 @@
     },
     "targets": {
       "title": "Alvos",
-      "help": "Associa a cada nome o que aparece no campo \"Alvo\" dos dados da chamada (Enter ou vírgula depois de cada um; também podes colar vários). Esses áudios passam a mostrar o nome.",
-      "name": "Nome do alvo {{index}}",
-      "namePlaceholder": "Nome",
-      "numbers": "Números do alvo {{index}}",
-      "numbersPlaceholder": "Ex.: 912345678",
-      "remove": "Remover o alvo {{index}}",
+      "help": "O nome aparece nos áudios em que o número é o «Alvo» da chamada.",
+      "namePlaceholder": "Ex.: nome do alvo",
       "add": "Adicionar alvo",
       "search": "Pesquisar alvos"
     },
     "contacts": {
       "title": "Interlocutores",
-      "help": "Associa a cada nome os seus números (Enter ou vírgula depois de cada um; também podes colar vários). Nos dados da chamada, o \"De\" e o \"Para\" passam a mostrar o nome.",
-      "name": "Nome do interlocutor {{index}}",
-      "namePlaceholder": "Nome",
-      "numbers": "Números do interlocutor {{index}}",
-      "numbersPlaceholder": "Ex.: 912345678",
-      "remove": "Remover o interlocutor {{index}}",
+      "help": "O nome aparece junto do número, no «De» e no «Para» das chamadas.",
+      "namePlaceholder": "Ex.: Carla Silva",
       "add": "Adicionar interlocutor",
       "search": "Pesquisar interlocutores"
     },
     "namedNumbers": {
-      "another": "Outro número",
       "removeNumber": "Remover o número {{number}}",
-      "suggestions": "Números das chamadas ainda sem nome (clica para adicionar):",
+      "suggestions": "Números das chamadas ainda sem nome (clica num para lhe dar um nome):",
       "nameNumber": "Dar um nome ao número {{number}}",
       "calls_zero": "{{count}} chamadas",
       "calls_one": "{{count}} chamada",
@@ -1155,7 +1156,16 @@
       "noNumbers": "Falta pelo menos um número.",
       "duplicateName": "Este nome está repetido: junta os números num só.",
       "duplicateNumber": "O número {{number}} já está noutro nome.",
-      "fix": "Não foi guardado: corrige os alvos ou interlocutores assinalados a vermelho."
+      "name": "Nome",
+      "numbers": "Números de telefone",
+      "numbersPlaceholder": "Ex.: 912345678",
+      "addNumber": "Adicionar número",
+      "remove": "Remover",
+      "editNamed": "Editar {{name}}",
+      "removeNamed": "Remover {{name}}",
+      "confirmRemove": "Remover «{{name}}»? As chamadas voltam a mostrar só o número.",
+      "suggestionsEditing": "Números das chamadas ainda sem nome (clica para juntar a este nome):",
+      "useNumber": "Juntar o número {{number}}"
     },
     "controls": {
       "create": "Criar controlo",
@@ -1173,14 +1183,15 @@
       "duplicate": "Já existe um controlo com esse nome neste inquérito.",
       "delete": "Eliminar controlo",
       "deleteBody": "Eliminar o controlo «{{name}}»? Os áudios não são eliminados: ficam no inquérito, sem controlo.",
-      "dropHere": "Arrasta para aqui os áudios deste controlo.",
+      "dropHere": "Arrasta para aqui os áudios deste controlo, ou seleciona-os e escolhe «Mover para».",
       "none": "Sem controlo",
       "uploadLabel": "Controlo",
       "target": "Alvo {{target}}",
       "addTitle": "Adicionar título",
       "titleOf": "Título do alvo {{target}}",
       "titlePlaceholder": "Ex.: nome do alvo",
-      "noTarget": "Sem alvo"
+      "noTarget": "Sem alvo",
+      "empty": "Este controlo ainda não tem áudios."
     },
     "summaries": {
       "generate": "Resumir todos ({{missing}})",
@@ -1188,6 +1199,27 @@
       "failed": "Resumos que falharam: {{failed}}",
       "download": "Resumos em Word",
       "downloadHint": "N.º de produto, De, Para, data e hora e resumo de cada áudio, sem as transcrições"
+    },
+    "editDetails": "Editar dados",
+    "organize": {
+      "start": "Organizar áudios e controlos",
+      "title": "Estás a organizar",
+      "done": "Concluir",
+      "audiosHint": "Para mudar áudios de controlo: seleciona-os e escolhe o destino na barra que aparece em baixo, ou arrasta-os para o controlo.",
+      "controlsHint": "Para mudar a ordem dos controlos: usa «Subir» e «Descer», ou arrasta-os pelo título.",
+      "transferHint": "Para passar um áudio para outro inquérito: usa «Outro inquérito…» na linha dele.",
+      "select": "Selecionar {{name}}",
+      "selectAll": "Selecionar todos",
+      "selectAllOf": "Selecionar todos os áudios de {{name}}",
+      "selected_zero": "{{count}} áudios selecionados",
+      "selected_one": "{{count}} áudio selecionado",
+      "selected_other": "{{count}} áudios selecionados",
+      "destination": "Mover para",
+      "choose": "Escolhe o destino…",
+      "move": "Mover",
+      "clear": "Limpar seleção",
+      "up": "Subir",
+      "down": "Descer"
     }
   },
   "auth": {

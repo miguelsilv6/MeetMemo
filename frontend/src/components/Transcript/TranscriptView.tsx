@@ -25,6 +25,7 @@ import SaveStatus, { SaveStatusBadge } from './SaveStatus';
 import type { SaveState } from '../../hooks/useTranscriptSaver';
 import AudioPlayer from './AudioPlayer';
 import { getSpeakerColor } from '../../utils/speakerColors';
+import { speakerChannel } from '../../utils/speakerChannel';
 import type { AudioPlayerHandle } from './AudioPlayer';
 import { formatTime } from '../../utils/timeFormat';
 import { findActiveSegmentIndex } from '../../utils/activeSegment';
@@ -207,6 +208,7 @@ export default function TranscriptView({
         start: s.start,
         end: s.end,
         color: getSpeakerColor(s.speaker).bg,
+        channel: speakerChannel(s.speaker, transcript?.language_detection?.channels),
       })),
     [transcript]
   );

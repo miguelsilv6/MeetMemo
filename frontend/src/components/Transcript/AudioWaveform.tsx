@@ -19,6 +19,8 @@ export interface SpeakerSpan {
   start: number;
   end: number;
   color: string;
+  /** The channel they are on, when known: with a lane per channel, only that one is coloured. */
+  channel?: number;
 }
 
 /** A marked instant drawn over the waveform (a cue point). */
@@ -172,6 +174,7 @@ export default function AudioWaveform({
 
       // Each speaker's stretch redrawn in their colour (faint until played).
       for (const s of speakerSpans) {
+        if (isSplit && s.channel !== undefined && s.channel !== index) continue;
         const x0 = ((Math.max(s.start, viewStart) - viewStart) / span) * CANVAS_WIDTH;
         const x1 = ((Math.min(s.end, end) - viewStart) / span) * CANVAS_WIDTH;
         if (!(x1 > x0)) continue;

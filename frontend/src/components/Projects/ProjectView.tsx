@@ -5,13 +5,12 @@ import {
   ArrowLeft,
   CalendarClock,
   Clock,
-  Crosshair,
   FolderPlus,
   PackageOpen,
   Pencil,
   Server,
   Trash2,
-  User,
+  UserPlus,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import ErrorAlert from '../Common/ErrorAlert';
@@ -22,15 +21,9 @@ import ControlModal from './ControlModal';
 import TransferAudioModal from './TransferAudioModal';
 import ProjectSummaries from './ProjectSummaries';
 import ProjectUploadCard from './ProjectUploadCard';
-import NamedNumbersFields from './NamedNumbersFields';
-import {
-  draftProblem,
-  fromDrafts,
-  toDrafts,
-  unnamedNumbers,
-  withTargetName,
-} from '../../utils/projectTargets';
-import type { TargetDraft } from '../../utils/projectTargets';
+import NamedNumbersPanel from './NamedNumbersPanel';
+import ShareModal from './ShareModal';
+import { toDrafts, unnamedNumbers, withTargetName } from '../../utils/projectTargets';
 import {
   deleteProject,
   deleteProjectAudio,
@@ -39,7 +32,6 @@ import {
   projectExportUrl,
   retryProjectAudio,
   setProjectAudioControl,
-  setProjectMembers,
   setProjectNeverExpires,
   setProjectContacts,
   setProjectTargets,
@@ -47,7 +39,12 @@ import {
 } from '../../services/projectsApi';
 import { daysUntil, expiresSoon, formatDateTime, neverExpires } from '../../utils/projectDates';
 import type { ApiError } from '../../types/api';
-import type { ProjectAudio, ProjectControl, ProjectDetail } from '../../types/projects';
+import type {
+  ProjectAudio,
+  ProjectControl,
+  ProjectDetail,
+  ProjectTarget,
+} from '../../types/projects';
 
 /** How often the page refreshes while audios are queued or processing. */
 export const PROJECT_POLL_MS = 3000;
@@ -95,13 +92,9 @@ export default function ProjectView({
     description: '',
     nai: '',
     operator: '',
-    members: '',
     neverExpires: false,
   });
-  const [targetDrafts, setTargetDrafts] = useState<TargetDraft[]>([]);
-  const [contactDrafts, setContactDrafts] = useState<TargetDraft[]>([]);
-  // Saving was tried with names or numbers to correct.
-  const [saveRefused, setSaveRefused] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   const [busy, setBusy] = useState(false);
   const [extending, setExtending] = useState(false);
@@ -157,26 +150,14 @@ export default function ProjectView({
       description: project.description ?? '',
       nai: project.nai ?? '',
       operator: project.operator ?? '',
-      members: (project.members ?? []).map((m) => m.username).join(', '),
       neverExpires: neverExpires(project.expires_at),
     });
-    setTargetDrafts(toDrafts(project.targets));
-    setContactDrafts(toDrafts(project.contacts));
-    setSaveRefused(false);
     setEditing(true);
   };
-
-  const draftsWrong = [targetDrafts, contactDrafts].some((drafts) =>
-    drafts.some((_, index) => draftProblem(drafts, index))
-  );
 
   const saveDetails = async (e: FormEvent) => {
     e.preventDefault();
     if (!draft.name.trim()) return;
-    if (draftsWrong) {
-      setSaveRefused(true);
-      return;
-    }
     try {
       await updateProject(projectUuid, {
         name: draft.name.trim(),
@@ -185,24 +166,8 @@ export default function ProjectView({
         nai: draft.nai.trim() || null,
         operator: draft.operator.trim() || null,
       });
-      const members = draft.members
-        .split(',')
-        .map((name) => name.trim())
-        .filter(Boolean);
-      const sharedWith = (project?.members ?? []).map((m) => m.username);
-      if (project?.can_manage && members.join(',') !== sharedWith.join(',')) {
-        await setProjectMembers(projectUuid, members);
-      }
       if (project && canSkipExpiry && draft.neverExpires !== neverExpires(project.expires_at)) {
         await setProjectNeverExpires(projectUuid, draft.neverExpires);
-      }
-      const targets = fromDrafts(targetDrafts);
-      if (JSON.stringify(targets) !== JSON.stringify(project?.targets ?? [])) {
-        await setProjectTargets(projectUuid, targets);
-      }
-      const contacts = fromDrafts(contactDrafts);
-      if (JSON.stringify(contacts) !== JSON.stringify(project?.contacts ?? [])) {
-        await setProjectContacts(projectUuid, contacts);
       }
       setEditing(false);
       await load();
@@ -221,13 +186,15 @@ export default function ProjectView({
     }
   };
 
-  const moveAudio = async (audio: ProjectAudio, controlUuid: string | null) => {
+  const moveAudios = async (audios: ProjectAudio[], controlUuid: string | null) => {
     try {
-      await setProjectAudioControl(projectUuid, audio.uuid, controlUuid);
-      await load();
+      for (const audio of audios) {
+        await setProjectAudioControl(projectUuid, audio.uuid, controlUuid);
+      }
     } catch (err) {
       setError((err as Error).message);
     }
+    await load();
   };
 
   const reorderControls = async (controlUuids: string[]) => {
@@ -239,15 +206,24 @@ export default function ProjectView({
     await load();
   };
 
+  const saveNamedNumbers = async (
+    kind: 'targets' | 'contacts',
+    change: (current: ProjectTarget[]) => ProjectTarget[]
+  ) => {
+    // The list as it is now, not as when the page was loaded: all of it is saved.
+    const current = (await getProject(projectUuid))[kind] ?? [];
+    const save = kind === 'targets' ? setProjectTargets : setProjectContacts;
+    await save(projectUuid, change(current));
+    await load();
+  };
+
   const nameTarget = async (target: string, name: string) => {
     try {
-      // The targets as they are now, not as when the page was loaded: all are saved.
-      const { targets = [] } = await getProject(projectUuid);
-      await setProjectTargets(projectUuid, withTargetName(targets, target, name));
+      await saveNamedNumbers('targets', (targets) => withTargetName(targets, target, name));
     } catch (err) {
       setError((err as Error).message);
+      await load();
     }
-    await load();
   };
 
   const confirmDelete = async () => {
@@ -316,7 +292,7 @@ export default function ProjectView({
             {editing ? (
               <Form onSubmit={saveDetails}>
                 <Row>
-                  <Col md={7}>
+                  <Col>
                     <Form.Group controlId="project-edit-name" className="mb-3">
                       <Form.Label>{t('projects.fields.name')}</Form.Label>
                       <Form.Control
@@ -327,19 +303,20 @@ export default function ProjectView({
                       />
                     </Form.Group>
                   </Col>
-                  <Col md={5}>
+                </Row>
+                <Row>
+                  <Col md={4}>
                     <Form.Group controlId="project-edit-reference" className="mb-3">
                       <Form.Label>{t('projects.fields.reference')}</Form.Label>
                       <Form.Control
                         value={draft.reference}
                         maxLength={100}
+                        placeholder={t('projects.fields.referencePlaceholder')}
                         onChange={(e) => setDraft({ ...draft, reference: e.target.value })}
                       />
                     </Form.Group>
                   </Col>
-                </Row>
-                <Row>
-                  <Col md={6}>
+                  <Col md={4}>
                     <Form.Group controlId="project-edit-nai" className="mb-3">
                       <Form.Label>{t('projects.fields.nai')}</Form.Label>
                       <Form.Control
@@ -349,7 +326,7 @@ export default function ProjectView({
                       />
                     </Form.Group>
                   </Col>
-                  <Col md={6}>
+                  <Col md={4}>
                     <Form.Group controlId="project-edit-operator" className="mb-3">
                       <Form.Label>{t('projects.fields.operator')}</Form.Label>
                       <Form.Control
@@ -371,29 +348,6 @@ export default function ProjectView({
                     onChange={(e) => setDraft({ ...draft, description: e.target.value })}
                   />
                 </Form.Group>
-                <NamedNumbersFields
-                  value={targetDrafts}
-                  onChange={setTargetDrafts}
-                  showMissing={saveRefused}
-                />
-                <NamedNumbersFields
-                  kind="contacts"
-                  value={contactDrafts}
-                  onChange={setContactDrafts}
-                  suggestions={unnamedNumbers(project.audios, [...targetDrafts, ...contactDrafts])}
-                  showMissing={saveRefused}
-                />
-                {project.can_manage && (
-                  <Form.Group controlId="project-edit-members" className="mb-3">
-                    <Form.Label>{t('projects.members.label')}</Form.Label>
-                    <Form.Control
-                      value={draft.members}
-                      placeholder={t('projects.members.placeholder')}
-                      onChange={(e) => setDraft({ ...draft, members: e.target.value })}
-                    />
-                    <Form.Text>{t('projects.members.hint')}</Form.Text>
-                  </Form.Group>
-                )}
                 {canSkipExpiry && (
                   <Form.Check
                     type="switch"
@@ -403,11 +357,6 @@ export default function ProjectView({
                     onChange={(e) => setDraft({ ...draft, neverExpires: e.target.checked })}
                     label={t('projects.create.neverExpires')}
                   />
-                )}
-                {saveRefused && draftsWrong && (
-                  <p className="text-danger small" role="alert">
-                    {t('projects.namedNumbers.fix')}
-                  </p>
                 )}
                 <div className="d-flex gap-2">
                   <Button type="submit" variant="primary" disabled={!draft.name.trim()}>
@@ -422,50 +371,25 @@ export default function ProjectView({
               <div className="d-flex flex-wrap justify-content-between gap-3">
                 <div>
                   <h2 className="h4 mb-1">{project.name}</h2>
-                  {project.reference && (
-                    <div className="text-muted mb-1">
-                      {t('projects.fields.reference')}: {project.reference}
-                    </div>
-                  )}
-                  {!!project.members?.length && (
-                    <div className="text-muted mb-1">
-                      {t('projects.members.shown', {
-                        names: project.members.map((m) => m.username).join(', '),
-                      })}
-                    </div>
-                  )}
-                  {(project.nai || project.operator) && (
-                    <div className="text-muted mb-1">
-                      {[
-                        project.nai && `${t('projects.fields.nai')}: ${project.nai}`,
-                        project.operator && `${t('projects.fields.operator')}: ${project.operator}`,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </div>
-                  )}
+                  <dl className="project-details mb-1">
+                    {(['reference', 'nai', 'operator'] as const).map(
+                      (field) =>
+                        project[field] && (
+                          <div key={field}>
+                            <dt>{t(`projects.fields.${field}`)}</dt>
+                            <dd>{project[field]}</dd>
+                          </div>
+                        )
+                    )}
+                    {!!project.members?.length && (
+                      <div>
+                        <dt>{t('projects.members.shown')}</dt>
+                        <dd>{project.members.map((m) => m.username).join(', ')}</dd>
+                      </div>
+                    )}
+                  </dl>
                   {project.description && (
                     <p className="mb-1 project-description">{project.description}</p>
-                  )}
-                  {!!project.targets?.length && (
-                    <ul className="list-unstyled small mb-1" data-testid="project-targets">
-                      {project.targets.map((target) => (
-                        <li key={target.name}>
-                          <Crosshair size={12} className="me-1 text-muted" aria-hidden />
-                          <strong>{target.name}</strong>: {target.numbers.join(', ')}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {!!project.contacts?.length && (
-                    <ul className="list-unstyled small mb-1" data-testid="project-contacts">
-                      {project.contacts.map((contact) => (
-                        <li key={contact.name}>
-                          <User size={12} className="me-1 text-muted" aria-hidden />
-                          <strong>{contact.name}</strong>: {contact.numbers.join(', ')}
-                        </li>
-                      ))}
-                    </ul>
                   )}
                   <small className="text-muted">
                     {t('projects.list.created', {
@@ -473,11 +397,17 @@ export default function ProjectView({
                     })}
                   </small>
                 </div>
-                <div className="d-flex align-items-start gap-2">
+                <div className="d-flex flex-wrap align-items-start gap-2">
                   <Button variant="outline-secondary" size="sm" onClick={startEditing}>
                     <Pencil size={14} className="me-1" />
-                    {t('common.edit')}
+                    {t('projects.editDetails')}
                   </Button>
+                  {project.can_manage && (
+                    <Button variant="outline-secondary" size="sm" onClick={() => setSharing(true)}>
+                      <UserPlus size={14} className="me-1" />
+                      {t('projects.members.share')}
+                    </Button>
+                  )}
                   {/* While an audio is being processed the server refuses to export. */}
                   {!active && (
                     <a
@@ -549,6 +479,31 @@ export default function ProjectView({
           </Card.Body>
         </Card>
 
+        <Card className="mb-4">
+          <Card.Body>
+            <Row className="g-4">
+              <Col lg={6}>
+                <NamedNumbersPanel
+                  kind="targets"
+                  entries={project.targets ?? []}
+                  onSave={(change) => saveNamedNumbers('targets', change)}
+                />
+              </Col>
+              <Col lg={6}>
+                <NamedNumbersPanel
+                  kind="contacts"
+                  entries={project.contacts ?? []}
+                  suggestions={unnamedNumbers(
+                    project.audios,
+                    toDrafts([...(project.targets ?? []), ...(project.contacts ?? [])])
+                  )}
+                  onSave={(change) => saveNamedNumbers('contacts', change)}
+                />
+              </Col>
+            </Row>
+          </Card.Body>
+        </Card>
+
         {canUpload && (
           <ProjectUploadCard
             projectUuid={projectUuid}
@@ -590,13 +545,22 @@ export default function ProjectView({
               onDelete={(audio) => setPendingDelete({ kind: 'audio', audio })}
               onTransfer={canTransfer ? setTransferring : undefined}
               controls={project.controls}
-              onMove={moveAudio}
+              onMove={moveAudios}
               onEditControl={setControlDialog}
               onReorderControls={reorderControls}
               onNameTarget={nameTarget}
             />
           </Card.Body>
         </Card>
+
+        {sharing && (
+          <ShareModal
+            projectUuid={projectUuid}
+            members={project.members ?? []}
+            onHide={() => setSharing(false)}
+            onChanged={load}
+          />
+        )}
 
         {transferring && (
           <TransferAudioModal

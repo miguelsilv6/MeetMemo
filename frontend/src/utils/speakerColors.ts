@@ -10,7 +10,7 @@ export interface SpeakerColor {
 // Eight hues far apart from one another, so speakers are told apart in the
 // transcript and on the waveform even in calls with many of them; each is dark
 // enough for white text (contrast of at least 4.5:1).
-const SPEAKER_PALETTE: SpeakerColor[] = [
+export const SPEAKER_PALETTE: SpeakerColor[] = [
   { bg: '#1c64d6', text: '#fff' }, // blue
   { bg: '#c2410c', text: '#fff' }, // orange
   { bg: '#237032', text: '#fff' }, // green
