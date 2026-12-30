@@ -23,7 +23,7 @@ import ProjectSummaries from './ProjectSummaries';
 import ProjectUploadCard from './ProjectUploadCard';
 import NamedNumbersPanel from './NamedNumbersPanel';
 import ShareModal from './ShareModal';
-import { toDrafts, unnamedNumbers, withTargetName } from '../../utils/projectTargets';
+import { unnamedNumbers } from '../../utils/projectTargets';
 import {
   deleteProject,
   deleteProjectAudio,
@@ -215,15 +215,6 @@ export default function ProjectView({
     const save = kind === 'targets' ? setProjectTargets : setProjectContacts;
     await save(projectUuid, change(current));
     await load();
-  };
-
-  const nameTarget = async (target: string, name: string) => {
-    try {
-      await saveNamedNumbers('targets', (targets) => withTargetName(targets, target, name));
-    } catch (err) {
-      setError((err as Error).message);
-      await load();
-    }
   };
 
   const confirmDelete = async () => {
@@ -486,6 +477,7 @@ export default function ProjectView({
                 <NamedNumbersPanel
                   kind="targets"
                   entries={project.targets ?? []}
+                  suggestions={unnamedNumbers(project, 'targets')}
                   onSave={(change) => saveNamedNumbers('targets', change)}
                 />
               </Col>
@@ -493,10 +485,7 @@ export default function ProjectView({
                 <NamedNumbersPanel
                   kind="contacts"
                   entries={project.contacts ?? []}
-                  suggestions={unnamedNumbers(
-                    project.audios,
-                    toDrafts([...(project.targets ?? []), ...(project.contacts ?? [])])
-                  )}
+                  suggestions={unnamedNumbers(project, 'contacts')}
                   onSave={(change) => saveNamedNumbers('contacts', change)}
                 />
               </Col>
@@ -548,7 +537,6 @@ export default function ProjectView({
               onMove={moveAudios}
               onEditControl={setControlDialog}
               onReorderControls={reorderControls}
-              onNameTarget={nameTarget}
             />
           </Card.Body>
         </Card>

@@ -1187,9 +1187,6 @@
       "none": "Sem controlo",
       "uploadLabel": "Controlo",
       "target": "Alvo {{target}}",
-      "addTitle": "Adicionar título",
-      "titleOf": "Título do alvo {{target}}",
-      "titlePlaceholder": "Ex.: nome do alvo",
       "noTarget": "Sem alvo",
       "empty": "Este controlo ainda não tem áudios."
     },

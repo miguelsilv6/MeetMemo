@@ -1,6 +1,6 @@
 // The inquiry's targets and contacts, as they are edited.
 
-import type { ProjectAudio, ProjectTarget } from '../types/projects';
+import type { ProjectDetail, ProjectTarget } from '../types/projects';
 import { nationalNumber } from './callRecord';
 
 /** A name as edited: one number per line (what follows the last line break is being typed). */
@@ -22,31 +22,6 @@ export function splitNumbers(text: string): string[] {
     .split(/[\n,;]+/)
     .map((n) => n.trim())
     .filter(Boolean);
-}
-
-/**
- * The targets once `number` (with or without 351) is called `name`: it leaves
- * the target it was in, and joins the one with that name if there is one.
- * An empty name only takes it out; a target left without numbers goes.
- */
-export function withTargetName(
-  targets: ProjectTarget[],
-  number: string,
-  name: string
-): ProjectTarget[] {
-  const wanted = nationalNumber(number);
-  const rest = targets
-    .map((target) => ({
-      ...target,
-      numbers: target.numbers.filter((n) => nationalNumber(n) !== wanted),
-    }))
-    .filter((target) => target.numbers.length > 0);
-  if (!name) return rest;
-  const same = rest.find((target) => target.name.toLowerCase() === name.toLowerCase());
-  if (!same) return [...rest, { name, numbers: [number] }];
-  return rest.map((target) =>
-    target === same ? { ...target, numbers: [...target.numbers, number] } : target
-  );
 }
 
 /** Why a row cannot be saved: a text key, and the number it is about. */
@@ -78,12 +53,28 @@ export interface UnnamedNumber {
   count: number;
 }
 
-/** The "De" and "Para" numbers of the calls that no row has, the most frequent first. */
-export function unnamedNumbers(audios: ProjectAudio[], drafts: TargetDraft[]): UnnamedNumber[] {
-  const named = new Set(drafts.flatMap((d) => splitNumbers(d.numbers).map(nationalNumber)));
+/**
+ * The numbers of the calls still to be named, the most frequent first: each
+ * "Alvo" for the targets, "De" and "Para" for the contacts (a number that is
+ * an "Alvo" is only named with the targets).
+ */
+export function unnamedNumbers(
+  { audios, targets = [], contacts = [] }: Pick<ProjectDetail, 'audios' | 'targets' | 'contacts'>,
+  kind: 'targets' | 'contacts'
+): UnnamedNumber[] {
+  const named = new Set(
+    (kind === 'targets'
+      ? targets.flatMap((target) => target.numbers)
+      : [
+          ...[...targets, ...contacts].flatMap((entry) => entry.numbers),
+          ...audios.map(({ call }) => call?.target),
+        ]
+    ).map(nationalNumber)
+  );
   const counts = new Map<string, number>();
   for (const { call } of audios) {
-    for (const value of new Set([call?.caller, call?.callee].map(nationalNumber))) {
+    const numbers = kind === 'targets' ? [call?.target] : [call?.caller, call?.callee];
+    for (const value of new Set(numbers.map(nationalNumber))) {
       if (value && /^\+?\d+$/.test(value) && !named.has(value)) {
         counts.set(value, (counts.get(value) ?? 0) + 1);
       }
