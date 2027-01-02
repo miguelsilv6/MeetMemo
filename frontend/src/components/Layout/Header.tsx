@@ -1,5 +1,13 @@
 import { Badge, Button, Container } from '@govtechsg/sgds-react';
-import { FileText, FolderOpen, KeyRound, LogOut, Shield, UserRound } from 'lucide-react';
+import {
+  FileText,
+  FolderOpen,
+  KeyRound,
+  LogOut,
+  PackageOpen,
+  Shield,
+  UserRound,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import ActivityButton from './ActivityButton';
 import ThemeToggle from '../ThemeToggle';
@@ -15,6 +23,9 @@ interface HeaderProps {
   /** Open the list of transcriptions; the button is hidden without it. */
   onOpenTranscriptions?: () => void;
   transcriptionsActive?: boolean;
+  /** Open the import page; the button is hidden without it. */
+  onOpenImport?: () => void;
+  importActive?: boolean;
   /** The signed-in user or administrator; no account controls without it. */
   me?: Me | null;
   onChangePassword?: () => void;
@@ -27,6 +38,8 @@ export default function Header({
   projectsActive,
   onOpenTranscriptions,
   transcriptionsActive,
+  onOpenImport,
+  importActive,
   me = null,
   onChangePassword,
   onLogout,
@@ -67,6 +80,19 @@ export default function Header({
               >
                 <FolderOpen size={16} className="me-1" />
                 <span>{t('projects.nav')}</span>
+              </Button>
+            )}
+            {onOpenImport && (
+              <Button
+                variant={importActive ? 'primary' : 'outline-primary'}
+                size="sm"
+                onClick={onOpenImport}
+                aria-current={importActive ? 'page' : undefined}
+                aria-label={t('importPage.nav')}
+                className="header-projects-button"
+              >
+                <PackageOpen size={16} className="me-1" />
+                <span>{t('importPage.nav')}</span>
               </Button>
             )}
             {me && <ActivityButton />}

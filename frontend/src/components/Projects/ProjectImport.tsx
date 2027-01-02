@@ -10,7 +10,7 @@ import type { ImportedProject } from '../../types/projects';
 interface ProjectImportProps {
   /** What the package holds: a whole project, or one transcribed audio. */
   kind?: 'projects' | 'transcriptions';
-  onImported: () => void;
+  onImported?: () => void;
   onOpen: (uuid: string, name: string) => void;
 }
 
@@ -45,7 +45,7 @@ export default function ProjectImport({
     setImported(null);
     try {
       setImported(await (kind === 'projects' ? importProject : importTranscription)(file));
-      onImported();
+      onImported?.();
     } catch (err) {
       const { status, message } = err as ApiError;
       setError(status === 422 ? t(`${kind}.import.refused`, { reason: message }) : message);

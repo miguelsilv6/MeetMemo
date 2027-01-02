@@ -20,6 +20,7 @@ import { availableTokens } from './utils/tokens';
 import { isForbiddenRoute, routeAfterSignIn } from './utils/signInRoute';
 import useHashRoute, {
   ADMIN_ROUTE,
+  IMPORT_ROUTE,
   PROJECTS_ROUTE,
   TRANSCRIPTIONS_ROUTE,
   isProjectsRoute,
@@ -48,6 +49,7 @@ import TranscriptView from './components/Transcript/TranscriptView';
 import SummaryView from './components/Summary/SummaryView';
 import LoginView from './components/Auth/LoginView';
 import ChangePasswordForm from './components/Auth/ChangePasswordForm';
+import ImportView from './components/Projects/ImportView';
 import ProjectsView from './components/Projects/ProjectsView';
 import ProjectView from './components/Projects/ProjectView';
 
@@ -93,7 +95,7 @@ function App() {
 
   const refreshSession = session.refresh;
 
-  // The admin panel is the administrator's; a user who opens it goes back to the app.
+  // Who opens a page that is not theirs goes back to the app.
   const forbidden = isForbiddenRoute(signedIn ? me : null, route);
   useEffect(() => {
     if (forbidden) window.location.hash = '';
@@ -107,6 +109,7 @@ function App() {
   };
   const projectsRoute = isProjectsRoute(route);
   const transcriptionsRoute = route === TRANSCRIPTIONS_ROUTE;
+  const importRoute = route === IMPORT_ROUTE;
   const openProjectUuid = parseProjectRoute(route);
 
   // Backend health check
@@ -357,8 +360,8 @@ function App() {
     window.location.hash = PROJECTS_ROUTE;
   };
 
-  // Open an audio of the transcriptions page, leaving whatever was open before.
-  const leaveTranscriptions = () => {
+  // Open an audio from another page, leaving whatever was open before.
+  const leavePage = () => {
     setOpenedFromProject(null);
     window.location.hash = '';
   };
@@ -488,11 +491,19 @@ function App() {
               }
         }
         transcriptionsActive={transcriptionsRoute}
+        onOpenImport={
+          me?.is_admin
+            ? undefined
+            : () => {
+                window.location.hash = IMPORT_ROUTE;
+              }
+        }
+        importActive={importRoute}
         me={route === ADMIN_ROUTE ? null : me}
         onChangePassword={() => setShowPasswordModal(true)}
         onLogout={handleLogout}
       />
-      {route !== ADMIN_ROUTE && !projectsRoute && !transcriptionsRoute && (
+      {route !== ADMIN_ROUTE && !projectsRoute && !transcriptionsRoute && !importRoute && (
         <WorkflowSteps currentStep={currentStep} />
       )}
 
@@ -535,6 +546,18 @@ function App() {
               window.location.hash = projectRoute(uuid);
             }}
           />
+        ) : importRoute && !me?.is_admin ? (
+          <ImportView
+            canImportTranscriptions={!!me?.unlimited_tokens}
+            onTranscriptionImported={fetchRecentJobs}
+            onOpenProject={(uuid) => {
+              window.location.hash = projectRoute(uuid);
+            }}
+            onOpenTranscription={(uuid, filename) => {
+              leavePage();
+              handleLoadJob({ uuid, filename, status_code: 200 });
+            }}
+          />
         ) : transcriptionsRoute ? (
           <>
             <ErrorAlert error={error} onClose={() => setError(null)} />
@@ -543,12 +566,12 @@ function App() {
               recentJobs={recentJobs}
               loadingJobs={loadingJobs}
               handleLoadJob={(job) => {
-                leaveTranscriptions();
+                leavePage();
                 handleLoadJob(job);
               }}
               handleDeleteJob={handleDeleteJob}
               handleViewSummary={(job) => {
-                leaveTranscriptions();
+                leavePage();
                 handleViewRecentSummary(job);
               }}
             />
@@ -596,15 +619,6 @@ function App() {
                 maxUploadMb={maxUploadMb}
                 onUploadLimit={applyUploadLimit}
                 onOpenProjects={openProjects}
-                importActions={
-                  me?.unlimited_tokens
-                    ? {
-                        onImported: fetchRecentJobs,
-                        onOpen: (uuid, filename) =>
-                          handleLoadJob({ uuid, filename, status_code: 200 }),
-                      }
-                    : undefined
-                }
                 canUpload={!me?.is_admin}
                 tokenBalance={me ? availableTokens(me) : null}
               />
