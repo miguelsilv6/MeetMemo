@@ -64,7 +64,8 @@ interface TranscriptViewProps {
   transcript: Transcript | null;
   selectedFile: SelectedFile;
   jobId: string | null;
-  handleEditSpeakers: () => void;
+  /** Opens the speakers' names, on one of them if given. */
+  handleEditSpeakers: (speaker?: string) => void;
   handleEditText: (segment: TranscriptSegmentType, index: number) => void;
   handleMoveSegmentSpeaker: (index: number, newSpeaker: string) => void;
   /** Moves a segment before/after another one (Kanban drag between bubbles). */
@@ -193,6 +194,7 @@ export default function TranscriptView({
   const [displayMode, setDisplayMode] = useState<TranscriptDisplayMode>('kanban');
   const [selecting, setSelectMode] = useState(false);
   const selectMode = selecting && !readOnly;
+  const renameSpeaker = readOnly || selectMode ? undefined : handleEditSpeakers;
   const [finding, setFinding] = useState(false);
   const [selectedIndices, setSelectedIndices] = useState<Set<number>>(new Set());
   const [bulkMoveTarget, setBulkMoveTarget] = useState('');
@@ -495,7 +497,7 @@ export default function TranscriptView({
                 <Button
                   variant="outline-primary"
                   size="sm"
-                  onClick={handleEditSpeakers}
+                  onClick={() => handleEditSpeakers()}
                   disabled={readOnly}
                 >
                   <Users size={16} className="me-1" />
@@ -666,6 +668,7 @@ export default function TranscriptView({
                       onEditingIndexChange={handleEditingIndexChange}
                       onPlaySegment={handlePlaySegment}
                       onMarkReviewed={handleMarkReviewed}
+                      onRenameSpeaker={renameSpeaker}
                       readOnly={readOnly}
                     />
                     {goToStart}
@@ -695,6 +698,7 @@ export default function TranscriptView({
                         readOnly={readOnly}
                         speakers={speakers}
                         onChangeSpeaker={handleMoveSegmentSpeaker}
+                        onRenameSpeaker={renameSpeaker}
                         onMergeIntoPrevious={
                           handleMergeSegmentInto &&
                           transcript.segments?.[index - 1]?.speaker === segment.speaker
@@ -740,6 +744,7 @@ export default function TranscriptView({
             retranscribeLanguage={retranscribeLanguage}
             onReprocess={handleReprocess}
             onFileRenamed={onFileRenamed}
+            onRenameSpeaker={renameSpeaker}
             privileged={privileged}
           />
         </Col>

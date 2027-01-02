@@ -68,6 +68,8 @@ interface TranscriptKanbanViewProps {
   onPlaySegment?: (segment: TranscriptSegmentType) => void;
   /** Confirms a line flagged for review as right (a click on its review mark). */
   onMarkReviewed?: (index: number) => void;
+  /** Opens the speakers' names on one of them (a double click on its column's name). */
+  onRenameSpeaker?: (speaker: string) => void;
   /** Nothing can be changed (the transcription is concluded): only read and played. */
   readOnly?: boolean;
 }
@@ -342,12 +344,14 @@ function KanbanColumnHeader({
   count,
   selectMode,
   onRequestRemoveSpeaker,
+  onRename,
   style,
 }: {
   speaker: string;
   count: number;
   selectMode: boolean;
   onRequestRemoveSpeaker: (speaker: string) => void;
+  onRename?: (speaker: string) => void;
   style: CSSProperties;
 }) {
   const { t } = useTranslation();
@@ -359,7 +363,8 @@ function KanbanColumnHeader({
       style={{ ...style, borderBottomColor: color.bg }}
     >
       <Badge
-        title={speaker}
+        title={onRename ? `${speaker}. ${t('transcript.renameHint')}` : speaker}
+        onDoubleClick={onRename && (() => onRename(speaker))}
         className="text-truncate"
         style={{ backgroundColor: color.bg, color: color.text, maxWidth: '100%' }}
       >
@@ -494,6 +499,7 @@ export default function TranscriptKanbanView({
   onEditingIndexChange,
   onPlaySegment,
   onMarkReviewed,
+  onRenameSpeaker,
   readOnly = false,
 }: TranscriptKanbanViewProps) {
   const { t } = useTranslation();
@@ -631,6 +637,8 @@ export default function TranscriptKanbanView({
               count={segmentCountBySpeaker.get(speaker) ?? 0}
               selectMode={selectMode || readOnly}
               onRequestRemoveSpeaker={handleRequestRemoveSpeaker}
+              // A column still without lines has no name to edit there.
+              onRename={segmentCountBySpeaker.has(speaker) ? onRenameSpeaker : undefined}
               style={{ gridColumn: column + 1, gridRow: 1 }}
             />
           ))}

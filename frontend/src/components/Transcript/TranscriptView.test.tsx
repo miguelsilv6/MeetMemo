@@ -374,9 +374,41 @@ describe('TranscriptView', () => {
 
   it('gives a line to the other speaker with one click on its name', () => {
     const { props } = renderView();
-    fireEvent.click(screen.getAllByTitle('Passar esta fala para SPEAKER_01')[0]);
+    fireEvent.click(screen.getAllByTitle(/^Passar esta fala para SPEAKER_01/)[0]);
     expect(props.handleMoveSegmentSpeaker).toHaveBeenCalledWith(0, 'SPEAKER_01');
   });
+
+  it.each([true, false])(
+    'opens the names on the speaker double clicked, leaving the line as it is (list: %s)',
+    async (list) => {
+      const { props } = renderView({}, { list });
+      await screen.findByText('Hi there');
+      vi.useFakeTimers();
+      // In the lines or the columns, and in the information beside them.
+      const names = screen
+        .getAllByText('SPEAKER_01')
+        .filter((el) => el.title.includes('Duplo clique para editar o nome'));
+      expect(names).toHaveLength(2);
+      for (const name of names) {
+        fireEvent.click(name, { detail: 1 });
+        fireEvent.click(name, { detail: 2 });
+        fireEvent.doubleClick(name);
+      }
+      vi.advanceTimersByTime(1000);
+      expect(vi.mocked(props.handleEditSpeakers).mock.calls).toEqual([
+        ['SPEAKER_01'],
+        ['SPEAKER_01'],
+      ]);
+      expect(props.handleMoveSegmentSpeaker).not.toHaveBeenCalled();
+
+      if (list) {
+        fireEvent.click(names[0], { detail: 1 });
+        vi.advanceTimersByTime(1000);
+        expect(props.handleMoveSegmentSpeaker).toHaveBeenCalledWith(1, 'SPEAKER_00');
+      }
+      vi.useRealTimers();
+    }
+  );
 
   it('joins a line to the one above only when the same speaker says both', () => {
     const handleMergeSegmentInto = vi.fn();

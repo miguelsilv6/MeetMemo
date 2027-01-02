@@ -4,6 +4,7 @@ import AdminUsers from './AdminUsers';
 import * as adminApi from '../../services/adminApi';
 import type { AdminUser } from '../../types/admin';
 import { formatDateTime } from '../../utils/projectDates';
+import { toLocalInput } from '../../utils/expiryDates';
 
 vi.mock('../../services/adminApi', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../services/adminApi')>();
@@ -176,16 +177,18 @@ describe('AdminUsers', () => {
     // Each one says when it is deleted, and can be kept longer right there.
     const audioItem = screen.getByRole('link', { name: 'call.wav' }).closest('li') as HTMLElement;
     expect(audioItem).toHaveTextContent(/expira em/);
+    // Ahead of today, whenever this runs, and within the year allowed.
+    const later = toLocalInput(Date.now() + 30 * 24 * 3600 * 1000);
     vi.mocked(adminApi.extendJobExpiry).mockResolvedValue({ expires_at: '2027-01-01T10:00:00Z' });
     fireEvent.click(within(audioItem).getByText('Prolongar'));
     fireEvent.change(within(audioItem).getByLabelText('Nova data de expiração'), {
-      target: { value: '2026-12-31T23:00' },
+      target: { value: later },
     });
     fireEvent.click(within(audioItem).getByText('Guardar nova data'));
     await waitFor(() =>
       expect(adminApi.extendJobExpiry).toHaveBeenCalledWith(
         'j1',
-        new Date('2026-12-31T23:00').toISOString()
+        new Date(later).toISOString()
       )
     );
     expect(

@@ -480,7 +480,7 @@ describe('ProjectView', () => {
     expect(screen.queryByRole('button', { name: /para outro inquérito/ })).toBeNull();
   });
 
-  it('edits the NUIPC, the NAI and the operator for the Word export', async () => {
+  it('edits the NUIPC and the NAI for the Word export', async () => {
     vi.mocked(projectsApi.getProject).mockResolvedValue(project([]));
     vi.mocked(projectsApi.updateProject).mockResolvedValue(undefined as never);
     renderView();
@@ -489,13 +489,13 @@ describe('ProjectView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Editar dados' }));
     fireEvent.change(screen.getByLabelText('NUIPC'), { target: { value: '2/26' } });
     fireEvent.change(screen.getByLabelText('NAI'), { target: { value: ' 7/26 ' } });
-    fireEvent.change(screen.getByLabelText('Operadora'), { target: { value: 'MEO' } });
+    expect(screen.queryByLabelText('Operadora')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
 
     await waitFor(() =>
       expect(projectsApi.updateProject).toHaveBeenCalledWith(
         'p1',
-        expect.objectContaining({ reference: '2/26', nai: '7/26', operator: 'MEO' })
+        expect.objectContaining({ reference: '2/26', nai: '7/26' })
       )
     );
   });

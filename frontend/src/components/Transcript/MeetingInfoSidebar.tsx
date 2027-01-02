@@ -48,6 +48,8 @@ interface MeetingInfoSidebarProps {
   privileged?: boolean;
   /** After the audio's file name was changed. */
   onFileRenamed?: (name: string) => void;
+  /** Opens the speakers' names on one of them (a double click on it). */
+  onRenameSpeaker?: (speaker: string) => void;
 }
 
 export default function MeetingInfoSidebar({
@@ -64,6 +66,7 @@ export default function MeetingInfoSidebar({
   onReprocess,
   privileged = false,
   onFileRenamed,
+  onRenameSpeaker,
 }: MeetingInfoSidebarProps) {
   const { t } = useTranslation();
   const [showRetranscribe, setShowRetranscribe] = useState(false);
@@ -91,7 +94,8 @@ export default function MeetingInfoSidebar({
           [...new Set(transcript.segments.map((s) => s.speaker))].map((speaker) => (
             <Badge
               key={speaker}
-              title={speaker}
+              title={onRenameSpeaker ? `${speaker}. ${t('transcript.renameHint')}` : speaker}
+              onDoubleClick={onRenameSpeaker && (() => onRenameSpeaker(speaker))}
               className="text-truncate"
               style={{
                 backgroundColor: getSpeakerColor(speaker).bg,

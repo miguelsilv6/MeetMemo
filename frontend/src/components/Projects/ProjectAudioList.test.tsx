@@ -349,6 +349,39 @@ describe('ProjectAudioList states', () => {
   });
 });
 
+describe('ProjectAudioList targets', () => {
+  it('filters by each saved target, until it is removed', () => {
+    const call = (target_name: string | null) => ({
+      call: { caller: null, callee: null, start: null, duration_seconds: null, target_name },
+    });
+    const list = (names: string[]) => (
+      <ProjectAudioList
+        audios={[
+          audio({ uuid: 'a1', file_name: 'um.wav', ...call('Arlindo') }),
+          audio({ uuid: 'a2', file_name: 'dois.wav', ...call('Bruno') }),
+          audio({ uuid: 'a3', file_name: 'tres.wav', ...call(null) }),
+        ]}
+        targets={names.map((name) => ({ name, numbers: ['912000000'] }))}
+        onOpen={vi.fn()}
+        onRetry={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+    const { rerender } = render(list(['Arlindo', 'Bruno']));
+    const filter = screen.getByLabelText('Alvo');
+    expect(
+      within(filter)
+        .getAllByRole('option')
+        .map((o) => o.textContent)
+    ).toEqual(['Todos', 'Arlindo (1)', 'Bruno (1)']);
+    fireEvent.change(filter, { target: { value: 'Bruno' } });
+    expect(screen.getAllByText(/\.wav$/).map((el) => el.textContent)).toEqual(['dois.wav']);
+
+    rerender(list(['Arlindo']));
+    expect(screen.getAllByText(/\.wav$/)).toHaveLength(3);
+  });
+});
+
 describe('ProjectAudioList AI summary', () => {
   it('marks an audio with an AI summary and opens it from the button', () => {
     const onOpen = vi.fn();

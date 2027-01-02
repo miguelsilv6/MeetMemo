@@ -70,7 +70,6 @@ def call_names(summary: dict, targets: list[dict], contacts: list[dict]) -> dict
 CASE_FIELDS = (
     ("NUIPC", "nuipc"),
     ("NAI", "nai"),
-    ("Operadora", "operadora"),
     ("IMEI", "imei"),
     ("Data e hora de início", "data_hora_inicio"),
     ("Direção da chamada", "direcao_chamada"),
@@ -80,8 +79,8 @@ CASE_FIELDS = (
 def case_values(project: Optional[dict], summary: Optional[dict],
                 targets: Optional[list[dict]] = None) -> dict[str, str]:
     """
-    The inquiry's values for the export: the project's NUIPC (its reference),
-    NAI and operator, and from the call the target's IMEI, the start and
+    The inquiry's values for the export: the project's NUIPC (its reference)
+    and NAI, and from the call the target's IMEI, the start and
     whether the target was the caller ("Emissor") or the callee ("Receptor").
     """
     project, summary = project or {}, summary or {}
@@ -98,7 +97,6 @@ def case_values(project: Optional[dict], summary: Optional[dict],
     values = {
         "nuipc": project.get("reference"),
         "nai": project.get("nai"),
-        "operadora": project.get("operator"),
         # Without knowing the target's side, its IMEI is the only one the record has.
         "imei": summary.get(f"{side}_imei") if side else (known[0] if len(known) == 1 else None),
         "data_hora_inicio": summary.get("start"),
