@@ -186,10 +186,7 @@ describe('AdminUsers', () => {
     });
     fireEvent.click(within(audioItem).getByText('Guardar nova data'));
     await waitFor(() =>
-      expect(adminApi.extendJobExpiry).toHaveBeenCalledWith(
-        'j1',
-        new Date(later).toISOString()
-      )
+      expect(adminApi.extendJobExpiry).toHaveBeenCalledWith('j1', new Date(later).toISOString())
     );
     expect(
       await within(audioItem).findByText(new RegExp(formatDateTime('2027-01-01T10:00:00Z', 'pt')))
