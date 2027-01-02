@@ -166,6 +166,7 @@ function App() {
   const {
     editingSpeakers,
     setEditingSpeakers,
+    focusedSpeaker,
     showEditSpeakersModal,
     handleEditSpeakers,
     handleSaveSpeakers,
@@ -710,6 +711,7 @@ function App() {
         onHide={handleCancelEditSpeakers}
         editingSpeakers={editingSpeakers}
         setEditingSpeakers={setEditingSpeakers}
+        focusedSpeaker={focusedSpeaker}
         handleSaveSpeakers={handleSaveSpeakers}
         beforeSummary={speakerNamesBeforeSummary}
         onSkip={handleSkipSpeakers}

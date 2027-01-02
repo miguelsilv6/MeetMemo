@@ -223,7 +223,7 @@ def test_the_inquiry_markers_hold_the_project_and_the_target_side():
 
     call = {"caller": "351912052349", "callee": "+351915592482", "caller_imei": "111",
             "callee_imei": "222", "start": "17-11-2026 20:31:50", "direction": "Desconhecido"}
-    project = {"reference": "NUIPC 1/26", "nai": "NAI 7", "operator": "MEO"}
+    project = {"reference": "NUIPC 1/26", "nai": "NAI 7"}
     targets = [{"name": "Alvo", "numbers": ["915 592 482"]}]
 
     def build(document):
@@ -233,7 +233,7 @@ def test_the_inquiry_markers_hold_the_project_and_the_target_side():
     filled = fill_template(_template(build), "escuta.wav", "hoje", TRANSCRIPT, call,
                            case=case_values(project, call, targets))
     assert Document(filled).paragraphs[0].text == (
-        "NUIPC 1/26|NAI 7|MEO|222|17-11-2026 20:31:50|Receptor|hoje")
+        "NUIPC 1/26|NAI 7||222|17-11-2026 20:31:50|Receptor|hoje")
     # The target calling; and, not knowing its side, the record's own direction.
     assert case_values(None, call, [{"name": "A", "numbers": ["912052349"]}])["direcao_chamada"] \
         == "Emissor"
@@ -248,6 +248,6 @@ def test_the_inquiry_markers_hold_the_project_and_the_target_side():
 def test_the_built_in_layout_shows_the_inquiry():
     document = Document(generate_transcript_docx(
         "escuta.wav", TRANSCRIPT, "hoje", SimpleNamespace(timezone="UTC"),
-        case={"nuipc": "NUIPC 1/26", "operadora": "MEO"}))
+        case={"nuipc": "NUIPC 1/26", "nai": "NAI 7"}))
     texts = [p.text for p in document.paragraphs]
-    assert "NUIPC: NUIPC 1/26" in texts and "Operadora: MEO" in texts
+    assert "NUIPC: NUIPC 1/26" in texts and "NAI: NAI 7" in texts

@@ -387,8 +387,8 @@ def test_the_word_template_is_checked_kept_audited_and_removed(client, repo):
     login(client)
     first = client.get("/api/v1/admin/docx-template").json()
     assert first["template"] is None
-    assert first["markers"][:11] == ["titulo", "data_exportacao", "revisao", "nuipc", "nai",
-                                     "operadora", "imei", "data_hora_inicio", "direcao_chamada",
+    assert first["markers"][:10] == ["titulo", "data_exportacao", "revisao", "nuipc", "nai",
+                                     "imei", "data_hora_inicio", "direcao_chamada",
                                      "transcricao", "dados_chamada"]
     assert "caller_imei" in first["markers"]
 

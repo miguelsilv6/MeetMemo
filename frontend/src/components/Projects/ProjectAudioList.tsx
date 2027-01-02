@@ -18,7 +18,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { ProjectAudio, ProjectControl } from '../../types/projects';
+import type { ProjectAudio, ProjectControl, ProjectTarget } from '../../types/projects';
 import DetectedLanguage from '../Common/DetectedLanguage';
 import { formatDateTime } from '../../utils/projectDates';
 import { AUDIO_SORTS, matchesSearch, sortAudios, useAudioSort } from '../../utils/audioSort';
@@ -41,6 +41,8 @@ interface ProjectAudioListProps {
   onTransfer?: (audio: ProjectAudio) => void;
   /** The project's controls: each is a section of the list, and audios are moved into one. */
   controls?: ProjectControl[];
+  /** The project's saved targets, to filter the audios by. */
+  targets?: ProjectTarget[];
   onMove?: (audios: ProjectAudio[], controlUuid: string | null) => Promise<void>;
   onEditControl?: (control: ProjectControl) => void;
   /** Called with every control, in the order the user moved them to. */
@@ -88,6 +90,7 @@ export default function ProjectAudioList({
   onDelete,
   onTransfer: onTransferAudio,
   controls = [],
+  targets = [],
   onMove: onMoveAudio,
   onEditControl,
   onReorderControls: onReorder,
@@ -100,6 +103,10 @@ export default function ProjectAudioList({
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [closed, toggleClosed] = useClosedControls();
   const [stateFilter, setStateFilter] = useState<AudioState | 'all'>('all');
+  // A target's name; '' for all.
+  const [chosenTarget, setTargetFilter] = useState('');
+  // One renamed or removed meanwhile no longer filters.
+  const targetFilter = targets.some((target) => target.name === chosenTarget) ? chosenTarget : '';
   // Audios and controls move only while organizing (each time the page opens, not at first),
   // so none is moved by mistake.
   const [moving, setMoving] = useState(false);
@@ -326,9 +333,12 @@ export default function ProjectAudioList({
 
   // By control (when the project has any), then by the day each call was intercepted.
   const sorted = sortAudios(audios, sort).filter(
-    (a) => (stateFilter === 'all' || audioState(a) === stateFilter) && matchesSearch(a, search)
+    (a) =>
+      (stateFilter === 'all' || audioState(a) === stateFilter) &&
+      (!targetFilter || a.call?.target_name === targetFilter) &&
+      matchesSearch(a, search)
   );
-  const filtering = stateFilter !== 'all' || !!search.trim();
+  const filtering = stateFilter !== 'all' || !!targetFilter || !!search.trim();
   const known = new Set(controls.map((c) => c.uuid));
   const groups: AudioGroup[] = controls.length
     ? [
@@ -490,6 +500,30 @@ export default function ProjectAudioList({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
+          {targets.length > 0 && (
+            <div className="d-flex align-items-center gap-2">
+              <Form.Label
+                htmlFor="project-audios-target"
+                className="mb-0 small text-muted text-nowrap"
+              >
+                {t('projects.audios.filter.target')}
+              </Form.Label>
+              <Form.Select
+                id="project-audios-target"
+                size="sm"
+                className="project-audio-search"
+                value={targetFilter}
+                onChange={(e) => setTargetFilter(e.target.value)}
+              >
+                <option value="">{t('projects.audios.filter.all')}</option>
+                {targets.map(({ name }) => (
+                  <option key={name} value={name}>
+                    {name} ({audios.filter((a) => a.call?.target_name === name).length})
+                  </option>
+                ))}
+              </Form.Select>
+            </div>
+          )}
           <div className="d-flex align-items-center gap-2">
             <Form.Label
               htmlFor="project-audios-state"

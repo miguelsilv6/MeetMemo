@@ -41,11 +41,16 @@ interface TranscriptSegmentProps {
   /** The transcript's speakers, and how to say this line is another one's (a click on its name). */
   speakers?: string[];
   onChangeSpeaker?: (index: number, speaker: string) => void;
+  /** Opens the speakers' names on this one (a double click on its name). */
+  onRenameSpeaker?: (speaker: string) => void;
   /** Joins this line to the end of the one above, by the same speaker. */
   onMergeIntoPrevious?: (index: number) => void;
   /** Nothing can be changed (the transcription is concluded): only read and played. */
   readOnly?: boolean;
 }
+
+/** How long a click on a speaker's name waits to see if it is a double click. */
+const DOUBLE_CLICK_MS = 300;
 
 export default function TranscriptSegment({
   segment,
@@ -67,6 +72,7 @@ export default function TranscriptSegment({
   onMarkReviewed,
   speakers = [],
   onChangeSpeaker,
+  onRenameSpeaker,
   onMergeIntoPrevious,
   readOnly = false,
 }: TranscriptSegmentProps) {
@@ -76,6 +82,19 @@ export default function TranscriptSegment({
   const review = reviewHint(segment, t);
   const [choosingSpeaker, setChoosingSpeaker] = useState(false);
   const otherSpeakers = speakers.filter((s) => s !== segment.speaker);
+  // A click on the name waits for a second one, so a double click changes nothing in the line.
+  const nameClick = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(nameClick.current), []);
+  const changeSpeaker = () => {
+    if (otherSpeakers.length === 1) onChangeSpeaker?.(index, otherSpeakers[0]);
+    else setChoosingSpeaker(true);
+  };
+  const renameSpeaker = (e: SyntheticEvent) => {
+    e.stopPropagation();
+    clearTimeout(nameClick.current);
+    onRenameSpeaker?.(segment.speaker);
+  };
+  const renameHint = onRenameSpeaker && t('transcript.renameHint');
   const [localEditing, setLocalEditing] = useState(false);
   const editingText = editingIndex !== undefined ? editingIndex === index : localEditing;
   // Opens the editor on a line (this one, or the next/previous after Tab), or closes it (null).
@@ -177,23 +196,35 @@ export default function TranscriptSegment({
               type="button"
               className="badge border-0"
               style={speakerStyle}
-              title={
+              title={[
                 otherSpeakers.length === 1
                   ? t('transcript.changeSpeakerTo', { speaker: otherSpeakers[0] })
-                  : t('transcript.changeSpeaker')
-              }
+                  : t('transcript.changeSpeaker'),
+                renameHint,
+              ]
+                .filter(Boolean)
+                .join('. ')}
               onClick={(e) => {
                 e.stopPropagation();
-                if (otherSpeakers.length === 1) onChangeSpeaker(index, otherSpeakers[0]);
-                else setChoosingSpeaker(true);
+                clearTimeout(nameClick.current);
+                // From the keyboard (no click count) there is no double click to wait for.
+                if (!onRenameSpeaker || e.detail === 0) changeSpeaker();
+                else if (e.detail === 1)
+                  nameClick.current = setTimeout(changeSpeaker, DOUBLE_CLICK_MS);
               }}
-              onDoubleClick={(e) => e.stopPropagation()}
+              onDoubleClick={renameSpeaker}
               onKeyDown={(e) => e.stopPropagation()}
             >
               {segment.speaker}
             </button>
           ) : (
-            <Badge style={speakerStyle}>{segment.speaker}</Badge>
+            <Badge
+              style={speakerStyle}
+              title={renameHint}
+              onDoubleClick={onRenameSpeaker && renameSpeaker}
+            >
+              {segment.speaker}
+            </Badge>
           )}
           {review &&
             (onMarkReviewed && !selectMode && !readOnly ? (

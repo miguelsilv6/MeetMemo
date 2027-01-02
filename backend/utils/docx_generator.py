@@ -86,7 +86,7 @@ def generate_transcript_docx(
             if note:
                 subtitle.add_run(f"\n{note}").italic = True
         # Those of the call are in its table below.
-        for label, key in CASE_FIELDS[:3]:
+        for label, key in CASE_FIELDS[:2]:
             if (case or {}).get(key):
                 document.add_paragraph().add_run(f"{label}: ").bold = True
                 document.paragraphs[-1].add_run(xml_safe(case[key]))

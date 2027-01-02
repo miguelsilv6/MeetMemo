@@ -105,7 +105,7 @@ class ProjectService:
 
     async def create(  # pylint: disable=too-many-arguments,too-many-positional-arguments
         self, name: str, reference: Optional[str], description: Optional[str], user_uuid: str,
-        never_expires: bool = False, nai: Optional[str] = None, operator: Optional[str] = None,
+        never_expires: bool = False, nai: Optional[str] = None,
     ) -> dict:
         """
         Create a user's project; its expiry date is fixed now, from the admin
@@ -115,7 +115,7 @@ class ProjectService:
         project = await self.repo.create(
             str(uuid_lib.uuid4()), name, reference, description,
             runtime.project_retention_days, user_uuid,
-            NEVER_EXPIRES if never_expires else None, nai, operator,
+            NEVER_EXPIRES if never_expires else None, nai,
         )
         logger.info(
             "Created project %s, expiring %s", project["uuid"], project["expires_at"].isoformat()

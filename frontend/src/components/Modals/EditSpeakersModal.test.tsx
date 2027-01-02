@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import EditSpeakersModal from './EditSpeakersModal';
 
 function renderModal(overrides: Partial<ComponentProps<typeof EditSpeakersModal>> = {}) {
@@ -22,6 +22,13 @@ describe('EditSpeakersModal', () => {
 
     expect(screen.getByLabelText('SPEAKER_00')).toHaveValue('SPEAKER_00');
     expect(screen.getByLabelText('SPEAKER_01')).toHaveValue('Ana');
+  });
+
+  it('opens with the chosen speaker selected', async () => {
+    renderModal({ focusedSpeaker: 'SPEAKER_01' });
+    const input = screen.getByLabelText<HTMLInputElement>('SPEAKER_01');
+    await waitFor(() => expect(input).toHaveFocus());
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 'Ana'.length]);
   });
 
   it('renames a speaker as the user types', () => {

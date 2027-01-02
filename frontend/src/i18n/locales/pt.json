@@ -151,6 +151,7 @@
     "undo": "Desfazer última alteração",
     "redo": "Refazer",
     "find": "Localizar e substituir",
+    "renameHint": "Duplo clique para editar o nome",
     "changeSpeaker": "Mudar o interlocutor desta fala",
     "changeSpeakerTo": "Passar esta fala para {{speaker}}",
     "mergeIntoPrevious": "Juntar à fala anterior",
@@ -211,7 +212,7 @@
       "possibly_unsupported": "Pode ser um idioma que o modelo não reconhece (ex.: crioulo). Confirma o idioma e a transcrição com o áudio."
     },
     "speakers": "Interlocutores",
-    "speakerHint": "Os interlocutores só são nomeados manualmente. Usa \"Editar Interlocutores\" para substituir uma etiqueta por um nome.",
+    "speakerHint": "Os interlocutores só são nomeados manualmente. Usa \"Editar Interlocutores\", ou faz duplo clique num nome, para substituir uma etiqueta por um nome.",
     "nextSteps": "Próximos Passos",
     "generatingSummary": "A gerar...",
     "generateSummary": "Gerar Resumo com IA",
@@ -949,7 +950,6 @@
         "data_exportacao": "Data e hora da exportação",
         "nuipc": "NUIPC do inquérito",
         "nai": "NAI do inquérito",
-        "operadora": "Operadora do inquérito",
         "imei": "IMEI do alvo (o do lado do alvo na chamada; se não se souber, o único IMEI da chamada)",
         "data_hora_inicio": "Data e hora de início da chamada",
         "direcao_chamada": "Direção da chamada para o alvo: «Emissor» ou «Receptor» (senão, a direção do registo)",
@@ -1000,8 +1000,6 @@
       "reference": "NUIPC",
       "referencePlaceholder": "Ex.: 123/26.4PBLSB",
       "nai": "NAI",
-      "operator": "Operadora",
-      "operatorPlaceholder": "Ex.: MEO, NOS, Vodafone",
       "description": "Descrição"
     },
     "create": {
@@ -1079,6 +1077,7 @@
       },
       "filter": {
         "label": "Estado",
+        "target": "Alvo",
         "all": "Todos",
         "none": "Nenhum áudio corresponde aos filtros."
       },

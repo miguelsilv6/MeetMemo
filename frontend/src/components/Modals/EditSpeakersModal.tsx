@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { Alert, Modal, Button, Form } from '@govtechsg/sgds-react';
 import { Users } from 'lucide-react';
@@ -9,6 +10,8 @@ interface EditSpeakersModalProps {
   onHide: () => void;
   editingSpeakers: SpeakerMapping;
   setEditingSpeakers: Dispatch<SetStateAction<SpeakerMapping>>;
+  /** The speaker whose name is selected when it opens. */
+  focusedSpeaker?: string;
   handleSaveSpeakers: () => void;
   /** Opened before the AI summary: says so, and offers to go on without renaming. */
   beforeSummary?: boolean;
@@ -25,14 +28,21 @@ export default function EditSpeakersModal({
   onHide,
   editingSpeakers,
   setEditingSpeakers,
+  focusedSpeaker,
   handleSaveSpeakers,
   beforeSummary = false,
   onSkip,
 }: EditSpeakersModalProps) {
   const { t } = useTranslation();
+  const focusedInput = useRef<HTMLInputElement>(null);
+  // Once open: the dialog takes the focus itself while opening.
+  const selectFocused = () => {
+    focusedInput.current?.focus();
+    focusedInput.current?.select();
+  };
 
   return (
-    <Modal show={show} onHide={onHide} size="lg">
+    <Modal show={show} onHide={onHide} onEntered={selectFocused} size="lg">
       <Modal.Header closeButton>
         <Modal.Title>
           <Users size={20} className="me-2" />
@@ -56,6 +66,7 @@ export default function EditSpeakersModal({
             <Form.Label>{speaker}</Form.Label>
             <Form.Control
               type="text"
+              ref={speaker === focusedSpeaker ? focusedInput : undefined}
               value={editingSpeakers[speaker]}
               onChange={(e) =>
                 setEditingSpeakers({

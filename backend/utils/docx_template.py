@@ -226,6 +226,7 @@ def fill_template(  # pylint: disable=too-many-arguments,too-many-positional-arg
     """
     document = Document(BytesIO(content))
     values = {key: "" for _, key in FIELDS + CASE_FIELDS}
+    values["operadora"] = ""  # no longer a marker, but templates may still have it
     values.update(call_record_values(call_record))
     values.update(case or {})
     values.update({"titulo": meeting_title or "", "data_exportacao": generated_on,

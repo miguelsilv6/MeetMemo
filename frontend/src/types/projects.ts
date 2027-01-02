@@ -8,7 +8,6 @@ export interface Project {
   description: string | null;
   /** For the Word export, with the NUIPC (`reference`). */
   nai?: string | null;
-  operator?: string | null;
   created_at: string;
   /** Fixed at creation; the project and all its files are deleted then. */
   expires_at: string;
@@ -124,7 +123,6 @@ export interface ProjectDetails {
   reference: string | null;
   description: string | null;
   nai?: string | null;
-  operator?: string | null;
   /** Only for users with unlimited tokens. */
   never_expires?: boolean;
 }

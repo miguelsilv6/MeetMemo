@@ -16,7 +16,7 @@ RESUMABLE_STATES = ("uploaded", "transcribed", "diarized")
 # the server stopped mid-step, and the audio goes back to where it was.
 INTERRUPTED_STATES = {"transcribing": "uploaded", "diarizing": "transcribed", "aligning": "diarized"}
 
-_PROJECT_COLUMNS = ("uuid, name, reference, description, nai, operator, created_at, expires_at,"
+_PROJECT_COLUMNS = ("uuid, name, reference, description, nai, created_at, expires_at,"
                     " user_uuid")
 
 # The lists of names and their phone numbers a project keeps, by kind (their column).
@@ -49,18 +49,17 @@ class ProjectRepository:
         user_uuid: str,
         expires_at: Optional[datetime] = None,
         nai: Optional[str] = None,
-        operator: Optional[str] = None,
     ) -> dict:
         """Create a project that expires `retention_days` from now, or at `expires_at`."""
         async with get_db() as conn:
             row = await conn.fetchrow(
                 f"""INSERT INTO projects (uuid, name, reference, description, expires_at,
-                                          user_uuid, nai, operator)
+                                          user_uuid, nai)
                     VALUES ($1, $2, $3, $4,
-                            COALESCE($7::timestamptz, NOW() + INTERVAL '1 day' * $5), $6, $8, $9)
+                            COALESCE($7::timestamptz, NOW() + INTERVAL '1 day' * $5), $6, $8)
                     RETURNING {_PROJECT_COLUMNS}""",
                 uuid, name, reference, description, retention_days, user_uuid, expires_at,
-                nai, operator,
+                nai,
             )
         return dict(row)
 
@@ -71,7 +70,7 @@ class ProjectRepository:
         """
         async with get_db() as conn:
             rows = await conn.fetch(
-                """SELECT p.uuid, p.name, p.reference, p.description, p.nai, p.operator,
+                """SELECT p.uuid, p.name, p.reference, p.description, p.nai,
                           p.created_at, p.expires_at,
                           p.user_uuid, u.username AS owner,
                           COUNT(j.uuid) AS audio_count,
@@ -106,16 +105,16 @@ class ProjectRepository:
 
     async def update(  # pylint: disable=too-many-arguments,too-many-positional-arguments
         self, uuid: str, name: str, reference: Optional[str], description: Optional[str],
-        nai: Optional[str] = None, operator: Optional[str] = None,
+        nai: Optional[str] = None,
     ) -> Optional[dict]:
         """Change a project's details (not its expiry date: see set_expiry)."""
         async with get_db() as conn:
             row = await conn.fetchrow(
                 f"""UPDATE projects SET name = $2, reference = $3, description = $4,
-                                        nai = $5, operator = $6
+                                        nai = $5
                     WHERE uuid = $1 AND expires_at > NOW()
                     RETURNING {_PROJECT_COLUMNS}""",
-                uuid, name, reference, description, nai, operator,
+                uuid, name, reference, description, nai,
             )
         return dict(row) if row else None
 

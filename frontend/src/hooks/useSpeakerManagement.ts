@@ -21,15 +21,17 @@ export default function useSpeakerManagement(
   const { t } = useTranslation();
   const [editingSpeakers, setEditingSpeakers] = useState<SpeakerMapping>({});
   const [showEditSpeakersModal, setShowEditSpeakersModal] = useState(false);
+  // Whose name the editor opens on, when it was opened from a name.
+  const [focusedSpeaker, setFocusedSpeaker] = useState<string | undefined>();
   // The step waiting for the names, when the editor was opened before one.
   const nextStepRef = useRef<(() => void) | null>(null);
   const [beforeNextStep, setBeforeNextStep] = useState(false);
 
-  // Open edit speakers modal
-  const handleEditSpeakers = () => {
+  // Open edit speakers modal, on a speaker's name if given
+  const handleEditSpeakers = (speaker?: string) => {
     nextStepRef.current = null;
     setBeforeNextStep(false);
-    openEditor();
+    openEditor(speaker);
   };
 
   // Ask for the speakers' names before `next` (it runs after saving or skipping).
@@ -63,7 +65,7 @@ export default function useSpeakerManagement(
   };
 
   // Fill the editor with the transcript's speakers and show it; false if there are none.
-  const openEditor = (): boolean => {
+  const openEditor = (speaker?: string): boolean => {
     if (!transcript?.segments) return false;
 
     // Get unique speakers
@@ -74,6 +76,7 @@ export default function useSpeakerManagement(
     });
 
     setEditingSpeakers(speakerMap);
+    setFocusedSpeaker(speaker);
     setShowEditSpeakersModal(true);
     return true;
   };
@@ -119,6 +122,7 @@ export default function useSpeakerManagement(
   return {
     editingSpeakers,
     setEditingSpeakers,
+    focusedSpeaker,
     showEditSpeakersModal,
     setShowEditSpeakersModal,
     handleEditSpeakers,
