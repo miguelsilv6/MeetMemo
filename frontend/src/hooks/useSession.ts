@@ -44,6 +44,8 @@ export default function useSession() {
   }, []);
 
   const signedIn = useCallback((me: Me) => {
+    // Also here, for a session that replaces another without signing out.
+    clearPages();
     setState({ status: 'signedIn', me });
   }, []);
 
