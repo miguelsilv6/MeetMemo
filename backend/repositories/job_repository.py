@@ -19,6 +19,7 @@ from database import (
     get_job_by_hash,
     get_jobs_count,
     get_transcription_data,
+    get_transcription_language,
     save_diarization_data,
     save_transcription_data,
     set_audio_seconds,
@@ -172,6 +173,10 @@ class JobRepository:
             Transcription data or None if not found
         """
         return await get_transcription_data(uuid)
+
+    async def get_language(self, uuid: str) -> dict:
+        """The transcription's language, its probability and how it was detected."""
+        return await get_transcription_language(uuid)
 
     async def get_diarization(self, uuid: str) -> Optional[dict]:
         """

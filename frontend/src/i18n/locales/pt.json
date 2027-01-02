@@ -134,7 +134,6 @@
     },
     "editSpeakers": "Editar Interlocutores",
     "placeholder": "A transcrição vai aparecer aqui depois do processamento",
-    "loadingKanban": "A carregar vista Kanban…",
     "currentlyPlaying": "A reproduzir atualmente",
     "playFromHere": "Reproduzir a partir daqui",
     "originalTimes": "original {{start}} – {{end}}",

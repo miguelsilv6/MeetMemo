@@ -3,6 +3,7 @@ import { UNAUTHORIZED_EVENT } from '../services/api';
 import { getMe, logout } from '../services/authApi';
 import type { ApiError } from '../types/api';
 import type { Me } from '../types/auth';
+import { clearPages } from '../utils/pageCache';
 
 export type SessionState =
   | { status: 'loading' }
@@ -16,6 +17,11 @@ export type SessionState =
  */
 export default function useSession() {
   const [state, setState] = useState<SessionState>({ status: 'loading' });
+
+  // Whatever ended the session, the next one starts without its pages.
+  useEffect(() => {
+    if (state.status === 'signedOut') clearPages();
+  }, [state.status]);
 
   const refresh = useCallback(async () => {
     try {
@@ -37,7 +43,11 @@ export default function useSession() {
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
   }, []);
 
-  const signedIn = useCallback((me: Me) => setState({ status: 'signedIn', me }), []);
+  const signedIn = useCallback((me: Me) => {
+    // Also here, for an answer that arrived after the last session ended.
+    clearPages();
+    setState({ status: 'signedIn', me });
+  }, []);
 
   const signOut = useCallback(async () => {
     try {

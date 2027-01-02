@@ -1,4 +1,4 @@
-import { useContext } from 'react';
+import { Fragment, useContext } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TranscriptSegment } from '../../types/api';
@@ -59,7 +59,7 @@ export default function SegmentText({
         if (!doubtful && !onSeek) return <span key={i}>{spelled(end - text.length, end)}</span>;
         const leading = text.match(/^\s*/)?.[0] ?? '';
         return (
-          <span key={i}>
+          <Fragment key={i}>
             {leading}
             <span
               className={`${doubtful ? 'low-confidence-word' : ''} ${onSeek ? 'segment-word' : ''}`}
@@ -82,7 +82,7 @@ export default function SegmentText({
             >
               {spelled(end - text.length + leading.length, end)}
             </span>
-          </span>
+          </Fragment>
         );
       })}
     </>

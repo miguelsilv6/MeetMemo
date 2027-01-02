@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect, useMemo, lazy, Suspense } from 'react';
+import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { trackCutKey } from '../../utils/segmentCut';
 import { Row, Col, Card, Button, ButtonGroup, Modal, Form } from '@govtechsg/sgds-react';
 import {
@@ -20,6 +20,8 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import TranscriptSegment from './TranscriptSegment';
+import TranscriptKanbanView from './TranscriptKanbanView';
+import useStableHandler from '../../hooks/useStableHandler';
 import MeetingInfoSidebar from './MeetingInfoSidebar';
 import SaveStatus, { SaveStatusBadge } from './SaveStatus';
 import type { SaveState } from '../../hooks/useTranscriptSaver';
@@ -49,16 +51,12 @@ import type {
 
 type TranscriptDisplayMode = 'list' | 'kanban';
 
-/** Runs something when it is rendered: next to a lazy view, once that one has loaded. */
+/** Runs something once it, and the lines rendered before it, are on the page. */
 function OnMount({ run }: { run: () => void }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- once
   useEffect(run, []);
   return null;
 }
-
-// Pulls in @dnd-kit/core; only fetched once the user actually switches to the
-// Kanban view instead of bloating the initial transcript-view bundle.
-const TranscriptKanbanView = lazy(() => import('./TranscriptKanbanView'));
 
 interface TranscriptViewProps {
   transcript: Transcript | null;
@@ -194,7 +192,17 @@ export default function TranscriptView({
   const [displayMode, setDisplayMode] = useState<TranscriptDisplayMode>('kanban');
   const [selecting, setSelectMode] = useState(false);
   const selectMode = selecting && !readOnly;
-  const renameSpeaker = readOnly || selectMode ? undefined : handleEditSpeakers;
+  // The lines are memoized: with the same handlers, only those that changed are rendered.
+  const editText = useStableHandler(handleEditText);
+  const updateText = useStableHandler(handleUpdateSegmentText);
+  const moveToSpeaker = useStableHandler(handleMoveSegmentSpeaker);
+  const insertAfter = useStableHandler(handleInsertSegmentAfter);
+  const requestSplit = useStableHandler(handleRequestSplitSegment);
+  const markReviewed = useStableHandler(handleMarkReviewed);
+  const mergeIntoPrevious = useStableHandler(
+    handleMergeSegmentInto && ((index: number) => handleMergeSegmentInto(index, index - 1))
+  );
+  const renameSpeaker = useStableHandler(readOnly || selectMode ? undefined : handleEditSpeakers);
   const [finding, setFinding] = useState(false);
   const [selectedIndices, setSelectedIndices] = useState<Set<number>>(new Set());
   const [bulkMoveTarget, setBulkMoveTarget] = useState('');
@@ -215,6 +223,8 @@ export default function TranscriptView({
     [transcript]
   );
 
+  // A new list with each transcript: it also has the lines rendered again when an edit
+  // gives the speakers other colours.
   const speakers = useMemo(
     () => [...new Set((transcript?.segments ?? []).map((s) => s.speaker))],
     [transcript]
@@ -634,32 +644,22 @@ export default function TranscriptView({
             <Card.Body>
               {transcript && transcript.segments ? (
                 displayMode === 'kanban' ? (
-                  <Suspense
-                    fallback={
-                      <div className="text-center text-muted py-5">
-                        <span
-                          className="spinner-border spinner-border-sm me-2"
-                          role="status"
-                          aria-hidden="true"
-                        ></span>
-                        {t('transcript.loadingKanban')}
-                      </div>
-                    }
-                  >
+                  <>
                     <TranscriptKanbanView
                       segments={transcript.segments}
                       displayTextByIndex={displayTextByIndex}
                       activeSegmentIndex={activeSegmentIndex}
-                      handleEditText={handleEditText}
+                      allAtOnce={startAt !== undefined}
+                      handleEditText={editText}
                       onSeekToSegment={handleSeekToSegment}
                       onMoveSegmentSpeaker={handleMoveSegmentSpeaker}
                       onMoveSegmentTo={handleMoveSegmentTo}
                       onMergeSegmentInto={handleMergeSegmentInto}
-                      onUpdateText={handleUpdateSegmentText}
+                      onUpdateText={updateText}
                       onBulkMoveSegments={handleBulkMoveSegments}
                       onDeleteSegments={handleDeleteSegments}
-                      onInsertSegmentAfter={handleInsertSegmentAfter}
-                      onSplitSegment={handleRequestSplitSegment}
+                      onInsertSegmentAfter={insertAfter}
+                      onSplitSegment={requestSplit}
                       onRequestDeleteSegment={setPendingDeleteIndex}
                       selectMode={selectMode}
                       selectedIndices={selectedIndices}
@@ -667,12 +667,12 @@ export default function TranscriptView({
                       editingIndex={readOnly ? null : editingIndex}
                       onEditingIndexChange={handleEditingIndexChange}
                       onPlaySegment={handlePlaySegment}
-                      onMarkReviewed={handleMarkReviewed}
+                      onMarkReviewed={markReviewed}
                       onRenameSpeaker={renameSpeaker}
                       readOnly={readOnly}
                     />
                     {goToStart}
-                  </Suspense>
+                  </>
                 ) : (
                   <div className="transcript-content">
                     {transcript.segments.map((segment, index) => (
@@ -681,28 +681,27 @@ export default function TranscriptView({
                         segment={segment}
                         displayText={displayTextByIndex?.[index]}
                         index={index}
-                        handleEditText={handleEditText}
-                        onUpdateText={handleUpdateSegmentText}
+                        handleEditText={editText}
+                        onUpdateText={updateText}
                         isActive={index === activeSegmentIndex}
                         onSeekToSegment={handleSeekToSegment}
-                        onInsertSegmentAfter={handleInsertSegmentAfter}
-                        onSplitSegment={handleRequestSplitSegment}
+                        onInsertSegmentAfter={insertAfter}
+                        onSplitSegment={requestSplit}
                         onDeleteSegment={setPendingDeleteIndex}
                         selectMode={selectMode}
                         isSelected={selectedIndices.has(index)}
                         onToggleSelect={handleToggleSelect}
-                        editingIndex={readOnly ? null : editingIndex}
+                        editingIndex={!readOnly && editingIndex === index ? index : null}
                         onEditingIndexChange={handleEditingIndexChange}
                         onPlaySegment={handlePlaySegment}
-                        onMarkReviewed={handleMarkReviewed}
+                        onMarkReviewed={markReviewed}
                         readOnly={readOnly}
                         speakers={speakers}
-                        onChangeSpeaker={handleMoveSegmentSpeaker}
+                        onChangeSpeaker={moveToSpeaker}
                         onRenameSpeaker={renameSpeaker}
                         onMergeIntoPrevious={
-                          handleMergeSegmentInto &&
                           transcript.segments?.[index - 1]?.speaker === segment.speaker
-                            ? (i) => handleMergeSegmentInto(i, i - 1)
+                            ? mergeIntoPrevious
                             : undefined
                         }
                       />

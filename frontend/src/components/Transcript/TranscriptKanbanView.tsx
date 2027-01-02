@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, SyntheticEvent } from 'react';
 import {
   DndContext,
@@ -26,11 +26,6 @@ import { altClickCut } from '../../utils/segmentCut';
 import { reviewHint } from '../../utils/wordConfidence';
 import InlineTextEditor from './InlineTextEditor';
 import type { TranscriptSegment as TranscriptSegmentType } from '../../types/api';
-
-interface IndexedSegment {
-  segment: TranscriptSegmentType;
-  index: number;
-}
 
 interface TranscriptKanbanViewProps {
   segments: TranscriptSegmentType[];
@@ -72,16 +67,25 @@ interface TranscriptKanbanViewProps {
   onRenameSpeaker?: (speaker: string) => void;
   /** Nothing can be changed (the transcription is concluded): only read and played. */
   readOnly?: boolean;
+  /** Every line on the first render, not the first ones and then the rest: one is about to be scrolled to. */
+  allAtOnce?: boolean;
 }
 
 const MIN_COLUMN_WIDTH_PX = 220;
 const ADD_COLUMN_WIDTH_PX = 200;
+// Lines on the page as soon as a transcript opens (more than fit the screen); the rest follow.
+const FIRST_LINES = 30;
+// Require a small drag distance before activating, so a plain click
+// (play-from-here / edit) is never swallowed as a drag gesture. Kept the same
+// object on every render: a new one makes dnd-kit render every line again.
+const SENSOR_OPTIONS = { activationConstraint: { distance: 8 } };
 // Grid row 1 holds the sticky column headers; transcript rows start at 2.
 const FIRST_CONTENT_ROW = 2;
 
 /** A single draggable speech bubble, with its time and actions underneath. */
-function KanbanBubble({
-  indexed,
+const KanbanBubble = memo(function KanbanBubble({
+  segment,
+  index,
   displayText,
   isActive,
   isMergeTarget = false,
@@ -100,7 +104,8 @@ function KanbanBubble({
   onMarkReviewed,
   readOnly,
 }: {
-  indexed: IndexedSegment;
+  segment: TranscriptSegmentType;
+  index: number;
   displayText?: string;
   isActive: boolean;
   /** A dragged line would be merged into this one if dropped now. */
@@ -121,7 +126,6 @@ function KanbanBubble({
   readOnly: boolean;
 }) {
   const { t } = useTranslation();
-  const { segment, index } = indexed;
   // The whole line, or some of its words, to check against the audio.
   const review = reviewHint(segment, t);
   // Its text being edited right in the bubble (double click): it does not drag meanwhile.
@@ -336,7 +340,7 @@ function KanbanBubble({
       </div>
     </div>
   );
-}
+});
 
 /** Sticky header cell naming a speaker column, with its bubble count and remove action. */
 function KanbanColumnHeader({
@@ -501,6 +505,7 @@ export default function TranscriptKanbanView({
   onMarkReviewed,
   onRenameSpeaker,
   readOnly = false,
+  allAtOnce = false,
 }: TranscriptKanbanViewProps) {
   const { t } = useTranslation();
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
@@ -511,15 +516,10 @@ export default function TranscriptKanbanView({
   const [extraSpeakers, setExtraSpeakers] = useState<string[]>([]);
   const [removingSpeaker, setRemovingSpeaker] = useState<string | null>(null);
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      // Require a small drag distance before activating, so a plain click
-      // (play-from-here / edit) is never swallowed as a drag gesture.
-      activationConstraint: { distance: 8 },
-    })
-  );
+  const sensors = useSensors(useSensor(PointerSensor, SENSOR_OPTIONS));
 
   const rows = useMemo(() => buildKanbanRows(segments), [segments]);
+  const shownRows = useDeferredValue(rows.length, allAtOnce ? rows.length : FIRST_LINES);
 
   // Columns in order of who speaks first, so the conversation starts on the left.
   const dataSpeakers = useMemo(
@@ -662,7 +662,7 @@ export default function TranscriptKanbanView({
             />
           ))}
 
-          {rows.map((row, position) => {
+          {rows.slice(0, shownRows).map((row, position) => {
             const gridRow = FIRST_CONTENT_ROW + position;
             if (row.kind === 'silence') {
               return (
@@ -683,7 +683,8 @@ export default function TranscriptKanbanView({
                 style={{ gridColumn: speakers.indexOf(segment.speaker) + 1, gridRow }}
               >
                 <KanbanBubble
-                  indexed={{ segment, index: row.index }}
+                  segment={segment}
+                  index={row.index}
                   displayText={displayTextByIndex?.[row.index]}
                   isActive={row.index === activeSegmentIndex}
                   isMergeTarget={
@@ -700,7 +701,10 @@ export default function TranscriptKanbanView({
                   selectMode={selectMode}
                   isSelected={selectedIndices.has(row.index)}
                   onToggleSelect={onToggleSelect}
-                  editingIndex={editingIndex}
+                  // Only the line edited changes, not all of them.
+                  editingIndex={
+                    editingIndex === undefined || editingIndex === row.index ? editingIndex : null
+                  }
                   onEditingIndexChange={onEditingIndexChange}
                   onPlaySegment={onPlaySegment}
                   onMarkReviewed={onMarkReviewed}

@@ -72,14 +72,19 @@ export default function useJobHistory(
   // Fetch recent jobs on mount (only after backend is ready).
   // fetchRecentJobs sets a loading flag synchronously so the spinner shows
   // immediately; this one-shot data fetch is an intentional effect.
+  // The list stays on screen while it is refreshed, so it is emptied when the
+  // session changes: nobody sees another account's.
   useEffect(() => {
-    if (!backendReady) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount with an immediate loading indicator
+    setRecentJobs([]);
+    if (!backendReady) return;
     fetchRecentJobs();
   }, [backendReady]);
 
   // Load a past job. False if another audio was opened before it arrived.
-  const handleLoadJob = async (job: RecentJob): Promise<boolean> => {
+  // With `summary` (asked for alongside), both are waited for together and the
+  // page goes straight to the summary, without showing the transcript first.
+  const handleLoadJob = async (job: RecentJob, summary?: Promise<unknown>): Promise<boolean> => {
     lastLoad.current += 1;
     const mine = lastLoad.current;
     setOpeningJob(true);
@@ -98,7 +103,11 @@ export default function useJobHistory(
 
       // Try to fetch transcript
       try {
-        const transcriptData = await api.getTranscript(job.uuid);
+        const [transcriptData] = await Promise.all([
+          api.getTranscript(job.uuid),
+          // Its failure is told by whoever asked for it; the transcript opens all the same.
+          summary?.catch(() => {}),
+        ]);
         if (!isOpen(job.uuid)) return false;
         setTranscriptWithColors(normalizeTranscript(transcriptData));
         setCurrentStep('transcript');

@@ -5,6 +5,8 @@ This module computes a downsampled min/max peak envelope for a time range
 of an audio file, used to render the audio player's waveform (mixed or per
 channel) and the split-segment scrubber.
 """
+from functools import lru_cache
+
 import numpy as np
 from pydub import AudioSegment
 
@@ -23,6 +25,9 @@ def _bucket_peaks(normalized: np.ndarray, buckets: int) -> list[dict]:
     return peaks
 
 
+# An audio never changes once stored, and each opening of its page asks for the same
+# envelope, which takes reading the whole file.
+@lru_cache(maxsize=64)
 def compute_waveform(
     file_path: str,
     start: float,

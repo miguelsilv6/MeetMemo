@@ -6,8 +6,9 @@ import { useTranslation } from 'react-i18next';
 import ErrorAlert from '../Common/ErrorAlert';
 import ProjectImport from './ProjectImport';
 import { createProject, listProjects } from '../../services/projectsApi';
+import { cachePage, cachedPage } from '../../utils/pageCache';
 import { daysUntil, expiresSoon, formatDateTime, neverExpires } from '../../utils/projectDates';
-import type { ProjectSummary } from '../../types/projects';
+import type { ProjectListResponse } from '../../types/projects';
 
 interface ProjectsViewProps {
   onOpenProject: (uuid: string) => void;
@@ -28,8 +29,9 @@ export default function ProjectsView({
   canSkipExpiry = false,
 }: ProjectsViewProps) {
   const { t, i18n } = useTranslation();
-  const [projects, setProjects] = useState<ProjectSummary[] | null>(null);
-  const [retentionDays, setRetentionDays] = useState<number | null>(null);
+  const [cached] = useState(() => cachedPage<ProjectListResponse>('/projects'));
+  const [projects, setProjects] = useState(cached?.projects ?? null);
+  const [retentionDays, setRetentionDays] = useState(cached?.retention_days ?? null);
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [reference, setReference] = useState('');
@@ -40,11 +42,12 @@ export default function ProjectsView({
   const load = useCallback(async () => {
     try {
       const response = await listProjects();
+      cachePage('/projects', response);
       setProjects(response.projects);
       setRetentionDays(response.retention_days);
       setError(null);
     } catch (err) {
-      setProjects([]);
+      setProjects((shown) => shown ?? []);
       setError((err as Error).message);
     }
   }, []);

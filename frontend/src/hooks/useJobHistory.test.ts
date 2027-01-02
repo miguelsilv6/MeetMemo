@@ -48,6 +48,42 @@ describe('useJobHistory', () => {
     expect(setCurrentStep).not.toHaveBeenCalled();
   });
 
+  it('waits for the summary asked for before leaving the spinner, and opens without it if it fails', async () => {
+    vi.mocked(api.getJobs).mockResolvedValue({ jobs: {} });
+    vi.mocked(api.getTranscript).mockResolvedValue({ segments: [], full_transcript: '[]' });
+    const { hook, setCurrentStep, setError } = setup();
+    let fail: (reason: Error) => void = () => {};
+    const summary = new Promise((_, reject) => (fail = reject));
+
+    let opened: Promise<boolean> | undefined;
+    await act(async () => {
+      opened = hook.result.current.handleLoadJob({ uuid: 'u1', status_code: 200 }, summary);
+    });
+    expect(hook.result.current.openingJob).toBe(true);
+    expect(setCurrentStep).not.toHaveBeenCalled();
+
+    await act(async () => fail(new Error('no summary')));
+    expect(await opened).toBe(true);
+    expect(setCurrentStep).toHaveBeenCalledWith('transcript');
+    expect(setError).not.toHaveBeenCalledWith('no summary');
+  });
+
+  it('empties the list when the session ends', async () => {
+    vi.mocked(api.getJobs).mockResolvedValue({
+      jobs: { u1: { file_name: 'a.mp3', status_code: 200, created_at: '2024-01-01' } },
+    });
+    const nothing = vi.fn();
+    const hook = renderHook(
+      ({ ready }) =>
+        useJobHistory(ready, nothing, nothing, nothing, nothing, nothing, nothing, () => true),
+      { initialProps: { ready: true } }
+    );
+    await waitFor(() => expect(hook.result.current.recentJobs).toHaveLength(1));
+
+    hook.rerender({ ready: false });
+    expect(hook.result.current.recentJobs).toEqual([]);
+  });
+
   it('fetches and normalizes the recent jobs on mount', async () => {
     vi.mocked(api.getJobs).mockResolvedValue({
       jobs: {

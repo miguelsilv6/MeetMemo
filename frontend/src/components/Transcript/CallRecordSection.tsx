@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Modal } from '@govtechsg/sgds-react';
 import { AlertTriangle, Download, FileText, Phone, RadioTower, Upload } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -14,13 +14,15 @@ import {
   nationalNumber,
   type CellSite,
 } from '../../utils/callRecord';
-import CellMap from './CellMap';
 import type {
   CallRecord,
   CallRecordDevice,
   CallRecordElement,
   CallRecordSummary,
 } from '../../types/api';
+
+// The map library is large: loaded when the map is first opened.
+const CellMap = lazy(() => import('./CellMap'));
 
 // The groups of child elements the details show, by their tag in the file.
 const GROUPS = [
@@ -305,7 +307,9 @@ function CellMapModal({
       <Modal.Header closeButton>
         <Modal.Title>{t('callRecord.map.title')}</Modal.Title>
       </Modal.Header>
-      <Modal.Body>{show && <CellMap sites={sites} />}</Modal.Body>
+      <Modal.Body>
+        <Suspense fallback={t('common.loading')}>{show && <CellMap sites={sites} />}</Suspense>
+      </Modal.Body>
       <Modal.Footer>
         <Button variant="outline-secondary" onClick={onHide}>
           {t('common.close')}

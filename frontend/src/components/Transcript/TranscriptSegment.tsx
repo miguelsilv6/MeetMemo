@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState } from 'react';
+import { memo, useRef, useEffect, useState } from 'react';
 import type { SyntheticEvent } from 'react';
 import { Badge, Button, Form } from '@govtechsg/sgds-react';
 import { AlertTriangle, ListStart, Pencil, Play, Plus, Scissors, Trash2 } from 'lucide-react';
@@ -52,7 +52,7 @@ interface TranscriptSegmentProps {
 /** How long a click on a speaker's name waits to see if it is a double click. */
 const DOUBLE_CLICK_MS = 300;
 
-export default function TranscriptSegment({
+function TranscriptSegment({
   segment,
   displayText,
   index,
@@ -372,3 +372,5 @@ export default function TranscriptSegment({
     </div>
   );
 }
+
+export default memo(TranscriptSegment);

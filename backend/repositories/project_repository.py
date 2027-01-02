@@ -27,9 +27,7 @@ _NAMED_NUMBERS = {"targets": "targets", "contacts": "contacts"}
 _JOB_COLUMNS = """j.uuid, j.file_name, j.status_code, j.workflow_state, j.current_step_progress,
                   j.error_message, j.language, j.model_name, j.created_at, j.updated_at,
                   j.num_speakers, j.concluded_at, j.control_uuid,
-                  j.transcription_data->>'language' AS detected_language,
-                  (j.transcription_data->>'language_probability')::float
-                      AS language_probability"""
+                  j.detected_language, j.language_probability"""
 
 
 class ProjectRepository:
@@ -487,7 +485,7 @@ class ProjectRepository:
             rows = await conn.fetch(
                 """SELECT uuid, workflow_state, current_step_progress, audio_seconds,
                           step_started_at, step_model, model_name, language,
-                          transcription_data->>'channel_mode' AS channel_mode
+                          channel_mode
                    FROM jobs WHERE uuid = ANY($1::uuid[])""",
                 uuids,
             )

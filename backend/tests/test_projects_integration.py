@@ -236,7 +236,13 @@ def test_projects_against_real_postgres(monkeypatch, tmp_path):
         assert (detail["audios"][0]["detected_language"],
                 detail["audios"][0]["language_probability"]) == (None, None)
         run(database.save_transcription_data(
-            first, {"language": "en", "language_probability": 0.42, "segments": []}))
+            first, {"language": "en", "language_probability": 0.42, "segments": [],
+                    "language_detection": {"forced": True}}))
+        assert run(database.get_transcription_language(first)) == {
+            "language": "en", "language_probability": 0.42,
+            "language_detection": {"forced": True}}
+        assert run(database.get_transcription_language(second)) == {
+            "language": None, "language_probability": None, "language_detection": None}
         audio = client.get(f"/api/v1/projects/{pid}").json()["audios"][0]
         assert (audio["detected_language"], audio["language_probability"]) == ("en", 0.42)
         assert audio["created_at"]
