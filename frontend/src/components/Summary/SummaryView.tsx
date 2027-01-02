@@ -133,7 +133,6 @@ export default function SummaryView({
       <Col lg={4}>
         <ExportSidebar
           jobId={jobId}
-          selectedFile={selectedFile}
           handleStartNewMeeting={handleStartNewMeeting}
           privileged={privileged}
         />

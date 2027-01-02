@@ -1,8 +1,8 @@
 name: Frontend CI
 
 on:
-  push:
-    branches: [main]
+  # Pushes to main and releases: publish-ghcr.yml runs these tests first.
+  workflow_call:
   pull_request:
     paths:
       - 'frontend/**'

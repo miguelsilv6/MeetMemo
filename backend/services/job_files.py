@@ -44,14 +44,19 @@ async def read_segments(settings: Settings, job_uuid: str, edited: bool = True) 
         if await aiofiles.os.path.exists(path):
             async with aiofiles.open(path, "r", encoding="utf-8") as f:
                 text = await f.read()
-            try:
-                segments = json.loads(text)
-            except ValueError:
-                # A damaged transcript must not block a re-transcription that replaces it.
-                logger.warning("Transcript of %s is not valid JSON: %s", job_uuid, path)
-                return []
-            return segments if isinstance(segments, list) else []
+            return parse_segments(job_uuid, text)
     return []
+
+
+def parse_segments(job_uuid: str, text: str) -> list[dict]:
+    """The segments in a transcript file's text (none if it is damaged)."""
+    try:
+        segments = json.loads(text)
+    except ValueError:
+        # A damaged transcript must not block a re-transcription that replaces it.
+        logger.warning("Transcript of %s is not valid JSON", job_uuid)
+        return []
+    return segments if isinstance(segments, list) else []
 
 
 def transcript_version(segments: list[dict]) -> str:

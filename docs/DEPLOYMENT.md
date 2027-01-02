@@ -85,12 +85,30 @@ tunnel: <tunnel-id>
 credentials-file: ~/.cloudflared/<tunnel-id>.json
 ingress:
   - hostname: meetmemo.yourdomain.com
-    service: http://localhost:80
+    service: https://localhost:443
+    originRequest:
+      noTLSVerify: true  # nginx's certificate is self-signed
   - service: http_status:404
 
 # Run
 cloudflared tunnel run meetmemo
 ```
+
+The app blocks an address after repeated failed sign-ins, and through the tunnel every
+visitor has the same one: the Docker network's gateway. Tell nginx to take the visitor's
+own address from Cloudflare for what comes from there:
+
+```bash
+docker network inspect meetmemo-network -f '{{(index .IPAM.Config 0).Gateway}}'
+# Put the address shown in .env, e.g. TRUSTED_PROXY=172.18.0.1, then:
+docker compose up -d --build nginx
+```
+
+- Close ports 80 and 443 to the outside: the tunnel does not need them, and a direct visitor
+  that Docker also shows as the gateway (IPv6, Docker Desktop) could forge its address.
+- Check the address again if the Docker network is ever recreated (`docker compose down`).
+- Cloudflare refuses requests above its plan's limit (100 MB on the free plan), so larger
+  audios do not upload through the tunnel.
 
 ## Production Checklist
 

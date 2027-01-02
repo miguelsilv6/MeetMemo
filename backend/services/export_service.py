@@ -6,12 +6,13 @@ for generating summary and transcript exports in Word and Markdown formats.
 """
 import json
 import logging
+import re
+from datetime import datetime
 from io import BytesIO
 from typing import Optional
 
 from config import Settings
 from utils.docx_generator import generate_transcript_docx
-from utils.formatters import generate_professional_filename
 from utils.markdown_generator import (
     generate_summary_markdown,
     generate_transcript_markdown,
@@ -33,31 +34,14 @@ class ExportService:
         self.settings = settings
 
     def generate_filename(
-        self,
-        meeting_title: str,
-        file_type: str,
-        include_date: bool = True,
-        is_transcript_only: bool = False
+        self, file_name: str, extension: str, is_transcript_only: bool = False
     ) -> str:
-        """
-        Generate professional export filename.
-
-        Args:
-            meeting_title: Meeting title/name
-            file_type: File type (markdown, docx)
-            include_date: Include date in filename
-            is_transcript_only: If True, use 'Transcript' suffix instead of default
-
-        Returns:
-            Professional filename
-        """
-        filename = generate_professional_filename(meeting_title, file_type, include_date)
-
-        # Replace '_summary' with '_Transcript' for transcript-only exports
-        if is_transcript_only:
-            filename = filename.replace('_summary', '_Transcript')
-
-        return filename
+        """An export's name, e.g. "Chamada_12_Transcript_2027-01-02_14-30.docx"."""
+        title = re.sub(r'\.(mp3|wav|m4a|webm|ogg|flac|aac|mp4)$', '', file_name, flags=re.IGNORECASE)
+        # Cut so the whole name fits a file system's 255 bytes, accents included.
+        title = re.sub(r'[^\w-]+', '_', title)[:100].strip('_') or 'MeetMemo'
+        kind = '_Transcript' if is_transcript_only else ''
+        return f"{title}{kind}_{datetime.now(self.settings.timezone):%Y-%m-%d_%H-%M}.{extension}"
 
     def generate_summary_markdown_export(
         self,

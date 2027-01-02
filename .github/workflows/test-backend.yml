@@ -1,11 +1,8 @@
 name: Backend CI
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'backend/**'
-      - '.github/workflows/test-backend.yml'
+  # Pushes to main and releases: publish-ghcr.yml runs these tests first.
+  workflow_call:
   pull_request:
     paths:
       - 'backend/**'

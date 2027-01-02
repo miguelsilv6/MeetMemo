@@ -1,8 +1,7 @@
 """
 Text formatting utilities.
 
-This module provides functions for formatting speaker names, transcripts,
-and generating professional filenames.
+This module provides functions for formatting speaker names and transcripts.
 """
 import json
 import re
@@ -117,59 +116,3 @@ def audio_hash_note(audio_hash: Optional[str]) -> Optional[str]:
 def attachment_header(filename: str) -> str:
     """Content-Disposition of a download; headers are Latin-1, so the name is encoded."""
     return f"attachment; filename*=UTF-8''{quote(filename)}"
-
-
-def generate_professional_filename(
-    meeting_title: str,
-    file_type: str,
-    include_date: bool = True
-) -> str:
-    """
-    Generate a professional filename for export files.
-
-    Args:
-        meeting_title: The meeting title/filename
-        file_type: The file type (markdown, docx, json)
-        include_date: Whether to include date in filename
-
-    Returns:
-        A professional filename string
-
-    Example:
-        >>> generate_professional_filename("Team Meeting.wav", "markdown", True)
-        'team-meeting_summary_2025-01-05.markdown'
-    """
-    # Clean the meeting title for filename use
-    clean_title = (meeting_title or "meeting")
-
-    # Remove audio file extensions if present
-    clean_title = re.sub(
-        r'\.(wav|mp3|mp4|m4a|flac|webm)$',
-        '',
-        clean_title,
-        flags=re.IGNORECASE
-    )
-
-    # Replace invalid filename characters
-    clean_title = re.sub(r'[<>:"/\\|?*]', '', clean_title)
-    clean_title = re.sub(r'\s+', '-', clean_title)
-    clean_title = clean_title.strip('-')
-    clean_title = clean_title[:50].lower()
-
-    # Add date if requested
-    date_str = datetime.now().strftime('%Y-%m-%d') if include_date else ''
-
-    # Generate filename based on type
-    if file_type == 'markdown':
-        base_name = f"{clean_title}_summary"
-    elif file_type == 'docx':
-        base_name = f"{clean_title}_summary"
-    elif file_type == 'json':
-        base_name = f"{clean_title}_transcript"
-    else:
-        base_name = f"{clean_title}_export"
-
-    # Combine with date and extension
-    if date_str:
-        return f"{base_name}_{date_str}.{file_type}"
-    return f"{base_name}.{file_type}"

@@ -29,6 +29,7 @@ from repositories.transcript_edit_repository import TranscriptEditRepository
 from security import sanitize_log_data
 from services.job_files import (
     mark_summary_outdated,
+    parse_segments,
     read_segments,
     transcript_lock,
     transcript_version,
@@ -69,52 +70,28 @@ async def get_transcript(
         if not job:
             raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
 
-        file_name = job['file_name']
-        base_name = uuid
-
         # Detected language + confidence, if transcription has run (unaffected
         # by later manual edits to the transcript text/speakers).
         detected = await job_repo.get_language(uuid)
 
-        # Check for edited transcript first
-        edited_path = os.path.join(settings.transcript_edited_dir, f"{base_name}.json")
-        original_path = os.path.join(settings.transcript_dir, f"{base_name}.json")
-
-        if await aiofiles.os.path.exists(edited_path):
-            async with aiofiles.open(edited_path, "r", encoding="utf-8") as f:
+        for folder, is_edited in (
+            (settings.transcript_edited_dir, True), (settings.transcript_dir, False)
+        ):
+            path = os.path.join(folder, f"{uuid}.json")
+            if not await aiofiles.os.path.exists(path):
+                continue
+            async with aiofiles.open(path, "r", encoding="utf-8") as f:
                 full_transcript = await f.read()
-            logger.info(
-                "Retrieved edited transcript for %s: %s",
-                uuid,
-                sanitize_log_data(full_transcript)
-            )
+            logger.info("Retrieved transcript for %s (edited: %s): %s",
+                        uuid, is_edited, sanitize_log_data(full_transcript))
             return TranscriptResponse(
                 uuid=uuid,
                 status="exists",
                 full_transcript=full_transcript,
-                file_name=file_name,
+                file_name=job['file_name'],
                 status_code=200,
-                is_edited=True,
-                version=transcript_version(await read_segments(settings, uuid)),
-                **detected,
-            )
-
-        if await aiofiles.os.path.exists(original_path):
-            async with aiofiles.open(original_path, "r", encoding="utf-8") as f:
-                full_transcript = await f.read()
-            logger.info(
-                "Retrieved original transcript for %s: %s",
-                uuid,
-                sanitize_log_data(full_transcript)
-            )
-            return TranscriptResponse(
-                uuid=uuid,
-                status="exists",
-                full_transcript=full_transcript,
-                file_name=file_name,
-                status_code=200,
-                is_edited=False,
-                version=transcript_version(await read_segments(settings, uuid)),
+                is_edited=is_edited,
+                version=transcript_version(parse_segments(uuid, full_transcript)),
                 **detected,
             )
 

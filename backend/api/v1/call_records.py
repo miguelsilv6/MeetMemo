@@ -57,7 +57,7 @@ async def _with_online_lookups(
     data = record.get("data") or {}
     try:
         if await add_online_lookups(data, await get_http_client(), settings.imei_lookup_api_key):
-            await records.set_data(uuid, data)
+            await records.set_data(uuid, record["sha256"], data)
     except Exception as e:  # pylint: disable=broad-exception-caught
         logger.warning("Online IMEI lookup for job %s failed: %s", uuid, e)
     return record

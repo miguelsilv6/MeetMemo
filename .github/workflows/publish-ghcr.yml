@@ -1,18 +1,25 @@
 name: Publish to GHCR
 
 on:
-  # Triggers minor version ( vX.Y.Z-ShortHash )
+  # Publishes latest and latest-ShortHash
   push:
     branches:
       - main
-  # Triggers major version ( vX.Y.Z )
+  # Publishes the release's tag ( vX.Y.Z ) and vX.Y.Z-ShortHash
   release:
     types: [created]
 
   workflow_dispatch:
 
 jobs:
+  test-backend:
+    uses: ./.github/workflows/test-backend.yml
+
+  test-frontend:
+    uses: ./.github/workflows/test-frontend.yml
+
   build-and-push:
+    needs: [test-backend, test-frontend]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -37,6 +44,8 @@ jobs:
 
       - name: Extract metadata
         id: meta
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           SHORT_SHA=$(git rev-parse --short HEAD)
           echo "SHORT_SHA=$SHORT_SHA" >> $GITHUB_ENV
@@ -45,11 +54,7 @@ jobs:
           REPO_OWNER_LOWER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
           echo "REPO_OWNER_LOWER=$REPO_OWNER_LOWER" >> $GITHUB_ENV
 
-          # Use the input tag or default to 'latest'
-          TAG="${{ github.event.inputs.tag }}"
-          if [ -z "$TAG" ]; then
-            TAG="latest"
-          fi
+          TAG="${RELEASE_TAG:-latest}"
           echo "IMAGE_TAG=$TAG" >> $GITHUB_ENV
 
           # Also create a tag with the commit SHA
