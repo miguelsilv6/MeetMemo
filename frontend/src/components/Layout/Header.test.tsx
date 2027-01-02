@@ -48,6 +48,18 @@ describe('Header', () => {
     expect(button).toHaveAttribute('aria-current', 'page');
   });
 
+  it('opens the import page, only for who may import', () => {
+    const onOpenImport = vi.fn();
+    const { rerender } = render(<Header onStartNewMeeting={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: 'Importar' })).toBeNull();
+
+    rerender(<Header onStartNewMeeting={vi.fn()} onOpenImport={onOpenImport} importActive />);
+    const button = screen.getByRole('button', { name: 'Importar' });
+    fireEvent.click(button);
+    expect(onOpenImport).toHaveBeenCalled();
+    expect(button).toHaveAttribute('aria-current', 'page');
+  });
+
   it('shows the signed-in user with password change and sign-out', () => {
     const onChangePassword = vi.fn();
     const onLogout = vi.fn();

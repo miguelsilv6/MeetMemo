@@ -45,4 +45,9 @@ describe('isForbiddenRoute', () => {
     expect(isForbiddenRoute(admin, '#/admin')).toBe(false);
     expect(isForbiddenRoute(null, '#/admin')).toBe(false);
   });
+
+  it('keeps the administrator, who imports nothing, out of the import page', () => {
+    expect(isForbiddenRoute(admin, '#/import')).toBe(true);
+    expect(isForbiddenRoute(user, '#/import')).toBe(false);
+  });
 });

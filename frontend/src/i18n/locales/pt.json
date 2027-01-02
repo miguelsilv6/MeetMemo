@@ -303,6 +303,11 @@
     "package": "Exportar transcrição (.zip)",
     "packageHint": "Um ficheiro ZIP com o áudio, a transcrição, a informação da comunicação e o resumo, para importar noutra conta ou instalação. O nome do ficheiro termina com o seu SHA-256."
   },
+  "importPage": {
+    "nav": "Importar",
+    "title": "Importar",
+    "subtitle": "Traz de volta o que foi exportado nesta ou noutra instalação do MeetMemo"
+  },
   "transcriptions": {
     "import": {
       "title": "Importar transcrição",

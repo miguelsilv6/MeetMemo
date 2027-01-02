@@ -314,7 +314,7 @@ project manages its targets and contacts, and suggests the calls' numbers that h
 no name yet.
 
 **Export project** downloads everything in a project as one ZIP file, and
-**Import project** (on the projects page) brings it back as a new project, here
+**Import project** (on the **Importar** page, in the top menu) brings it back as a new project, here
 or in another installation. The SHA-256 of every file is checked before anything
 is stored: a package with a file changed, missing or added is refused whole. The
 name of the exported file ends with the SHA-256 of the package, which the import
@@ -323,7 +323,7 @@ shows again; keep it apart from the file to rule out deliberate changes (see
 
 Users with unlimited tokens can do the same with one transcription: **Exportar
 transcrição (.zip)** on its page or its summary's, and **Importar transcrição**
-where audios are uploaded. The administrator can only export.
+on the **Importar** page. The administrator can only export.
 
 Translations into Portuguese are made by the engine selected in the admin panel
 (**Language & retention** → **Translation**):

@@ -4,7 +4,6 @@ import { Badge, Button, Card, Col, Form, Row } from '@govtechsg/sgds-react';
 import { CircleCheck, Clock, FolderOpen, FolderPlus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import ErrorAlert from '../Common/ErrorAlert';
-import ProjectImport from './ProjectImport';
 import { createProject, listProjects } from '../../services/projectsApi';
 import { cachedPage, pageWriter } from '../../utils/pageCache';
 import { daysUntil, expiresSoon, formatDateTime, neverExpires } from '../../utils/projectDates';
@@ -156,8 +155,6 @@ export default function ProjectsView({
             </Card.Body>
           </Card>
         )}
-
-        {canCreate && <ProjectImport onImported={load} onOpen={onOpenProject} />}
 
         <Card>
           <Card.Header>
