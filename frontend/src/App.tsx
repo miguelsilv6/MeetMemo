@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslation as useI18n } from 'react-i18next';
 import { Alert, Button, Card, Container, Modal } from '@govtechsg/sgds-react';
@@ -46,7 +46,6 @@ import UploadView from './components/Upload/UploadView';
 import ProcessingView from './components/Processing/ProcessingView';
 import TranscriptView from './components/Transcript/TranscriptView';
 import SummaryView from './components/Summary/SummaryView';
-import AdminView from './components/Admin/AdminView';
 import LoginView from './components/Auth/LoginView';
 import ChangePasswordForm from './components/Auth/ChangePasswordForm';
 import ProjectsView from './components/Projects/ProjectsView';
@@ -60,6 +59,9 @@ import EditSummaryModal from './components/Modals/EditSummaryModal';
 import SplitSegmentModal from './components/Modals/SplitSegmentModal';
 
 import './App.css';
+
+// Only the administrator needs it.
+const AdminView = lazy(() => import('./components/Admin/AdminView'));
 
 function App() {
   const { t } = useI18n();
@@ -234,9 +236,9 @@ function App() {
   );
 
   // Another audio still being followed here must not show up over this one.
-  const handleLoadJob = (job: RecentJob) => {
+  const handleLoadJob = (job: RecentJob, summary?: Promise<unknown>) => {
     stopPolling();
-    return loadJob(job);
+    return loadJob(job, summary);
   };
 
   // The list is loaded with the page; opening it later shows what changed since.
@@ -286,7 +288,8 @@ function App() {
   // the user regenerate it — the backend serves the cached copy for a job
   // that already has one.
   const handleViewRecentSummary = async (job: RecentJob) => {
-    if (await handleLoadJob(job)) await generateSummaryFor(job.uuid);
+    const asked = api.generateSummary(job.uuid);
+    if (await handleLoadJob(job, asked)) await generateSummaryFor(job.uuid, asked);
   };
 
   // The tab's title tells how the processing goes while the user is elsewhere,
@@ -334,8 +337,7 @@ function App() {
     restartProcessing(uuid);
   };
 
-  // An audio put back at the start is processed again: by its project's queue,
-  // or here step by step, as after an upload.
+  // An audio put back at the start is processed again by the server's queue.
   const restartProcessing = (uuid: string) => {
     if (openedFromProject) {
       window.location.hash = projectRoute(openedFromProject.uuid);
@@ -369,12 +371,8 @@ function App() {
   ) => {
     setOpenedFromProject({ uuid: project.uuid, name: project.name });
     window.location.hash = '';
-    const opened = await handleLoadJob({
-      uuid: audio.uuid,
-      filename: audio.file_name,
-      status_code: 200,
-    });
-    if (summary && opened) await generateSummaryFor(audio.uuid);
+    const job = { uuid: audio.uuid, filename: audio.file_name, status_code: 200 };
+    await (summary ? handleViewRecentSummary(job) : handleLoadJob(job));
   };
 
   // Open an audio found by its text, at the line chosen.
@@ -506,14 +504,16 @@ function App() {
           </Alert>
         )}
         {route === ADMIN_ROUTE && me?.is_admin ? (
-          <AdminView
-            username={me.username}
-            onExit={() => {
-              window.location.hash = '';
-            }}
-            onLogout={handleLogout}
-            onSessionExpired={refreshSession}
-          />
+          <Suspense fallback={<LoadingView message={t('common.loading')} />}>
+            <AdminView
+              username={me.username}
+              onExit={() => {
+                window.location.hash = '';
+              }}
+              onLogout={handleLogout}
+              onSessionExpired={refreshSession}
+            />
+          </Suspense>
         ) : openProjectUuid ? (
           <ProjectView
             key={openProjectUuid}
@@ -584,7 +584,7 @@ function App() {
                 handleDrop={handleDrop}
                 recentJobs={recentJobs}
                 loadingJobs={loadingJobs}
-                handleLoadJob={handleLoadJob}
+                handleLoadJob={(job) => handleLoadJob(job)}
                 handleDeleteJob={handleDeleteJob}
                 handleViewSummary={handleViewRecentSummary}
                 onOpenFound={handleOpenFound}
@@ -676,7 +676,7 @@ function App() {
                 handleEditSummary={handleEditSummary}
                 handleStartNewMeeting={handleStartNewMeeting}
                 setCurrentStep={setCurrentStep}
-                handleRegenerateSummary={privileged ? handleRegenerateSummary : undefined}
+                handleRegenerateSummary={handleRegenerateSummary}
                 generatingSummary={generatingSummary}
                 summaryTask={summaryTask}
                 summaryError={summaryError}

@@ -1,7 +1,6 @@
 """
 The processing steps of one audio (transcription, diarization, alignment),
-shared by the step endpoints the browser drives and the server-side project
-queue.
+run by the server-side queue.
 
 The step services are passed in rather than imported here, so this module
 does not load the ML libraries they depend on.
@@ -22,26 +21,21 @@ def resolve_transcription_options(
     job: dict,
     runtime: RuntimeSettings,
     allowed_models: list[str],
-    requested_model: Optional[str] = None,
-    requested_language: Optional[str] = None,
 ) -> tuple[str, Optional[str]]:
     """
     The Whisper model and language to transcribe a job with.
 
-    Per-job choices come first, then the request, then the admin-panel
-    settings.
+    Per-job choices come first, then the admin-panel settings.
 
     Raises:
         ValueError: If the model is not allowed or the language unsupported.
     """
-    model = job.get("model_name") or requested_model or runtime.whisper_model_name
+    model = job.get("model_name") or runtime.whisper_model_name
     # Anything outside the allowlist would be fetched from Hugging Face as a
     # repo id by faster-whisper.
     if model not in allowed_models:
         raise ValueError(f"Unsupported model: {model}")
-    language = resolve_language(
-        job.get("language") or requested_language, runtime.default_language
-    )
+    language = resolve_language(job.get("language"), runtime.default_language)
     return model, language
 
 

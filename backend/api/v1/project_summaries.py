@@ -22,6 +22,7 @@ from repositories.call_record_repository import CallRecordRepository
 from repositories.llm_task_repository import LlmTaskRepository
 from repositories.project_repository import ProjectRepository
 from services.call_record import parse_time
+from services.job_files import SUMMARY_OUTDATED_NOTE, summary_outdated
 from services.llm_tasks import wake_llm_queue
 from services.summary_service import QUOTED_TRANSCRIPT, SummaryService
 from utils.call_record_text import call_names, national_number
@@ -121,6 +122,8 @@ async def export_project_summaries(  # pylint: disable=too-many-arguments,too-ma
 
     calls = []
     for job, summary in audios:
+        if summary and summary_outdated(settings, str(job["uuid"])):
+            summary = f"{SUMMARY_OUTDATED_NOTE}\n\n{summary}"
         call = records_by_job.get(str(job["uuid"])) or {}
         names = call_names(call, targets, contacts)
         calls.append({

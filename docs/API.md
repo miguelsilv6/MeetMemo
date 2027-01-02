@@ -131,33 +131,19 @@ Delete a job and all associated data.
 
 ## Transcription Workflow
 
-### POST /jobs/{uuid}/transcriptions
-
-Start Whisper transcription.
-
-**Response:**
-```json
-{
-  "status": "processing",
-  "message": "Transcription started"
-}
-```
+The server processes every uploaded audio by itself, one at a time
+(transcription, speaker diarization, alignment), with no further request.
+Audios outside a project go ahead of the projects' ones. `GET /jobs/{uuid}`
+tells the step (`workflow_state`), its progress and, while it waits, its place
+in the queue (`waiting_position`).
 
 ### GET /jobs/{uuid}/transcriptions
 
 Get raw transcription data (Whisper output).
 
-### POST /jobs/{uuid}/diarizations
-
-Start PyAnnote speaker diarization.
-
 ### GET /jobs/{uuid}/diarizations
 
 Get diarization data (speaker segments).
-
-### POST /jobs/{uuid}/alignments
-
-Align transcription with diarization to create final transcript.
 
 ## Audio Playback
 
@@ -246,8 +232,8 @@ language Whisper detected during transcription and its confidence, if known
 
 ### PATCH /jobs/{uuid}/transcript
 
-Update transcript content (manual edits). Invalidates any cached summary and
-cached translations for this transcript, since both may now be stale.
+Update transcript content (manual edits). Deletes the cached translations, now
+stale. The summary stays, marked as `outdated`, until it is edited or made again.
 
 ### POST /jobs/{uuid}/transcripts/translate
 
@@ -305,11 +291,11 @@ Generate summary with custom prompt.
 
 ### PATCH /jobs/{uuid}/summary
 
-Update cached summary.
+Update cached summary. 409 while the transcription is marked as concluded.
 
 ### DELETE /jobs/{uuid}/summary
 
-Delete cached summary (will be regenerated on next GET).
+Delete cached summary. 409 while the transcription is marked as concluded.
 
 ### GET /projects/{project_uuid}/summaries
 

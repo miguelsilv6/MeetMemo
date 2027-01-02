@@ -144,6 +144,14 @@ def test_call_records_against_real_postgres(monkeypatch, tmp_path):
         import hashlib
         assert hashlib.sha256(file.content).hexdigest() == record["sha256"]
 
+        # --- What was worked out of a file since replaced is not written over the new one ---
+        kept = run(CallRecordRepository().get(job))["data"]
+        run(CallRecordRepository().set_data(job, "0" * 64, {"summary": {}}))
+        assert run(CallRecordRepository().get(job))["data"] == kept
+        run(CallRecordRepository().set_data(job, record["sha256"], {**kept, "online_handsets": {}}))
+        assert run(CallRecordRepository().get(job))["data"] == {**kept, "online_handsets": {}}
+        run(CallRecordRepository().set_data(job, record["sha256"], kept))
+
         # --- The same file again changes nothing (no entry in the history) ---------------
         again = upload(ana, SAMPLE, "outra-copia.xml").json()
         assert again == record

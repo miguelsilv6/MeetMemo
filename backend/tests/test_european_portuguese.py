@@ -150,8 +150,8 @@ class _FakeJobRepository:
     async def get(self, uuid):
         return dict(JOB, uuid=uuid)
 
-    async def get_transcription(self, uuid):
-        return {"language": self.language} if self.language else None
+    async def get_language(self, uuid):
+        return {"language": self.language} if self.language else {}
 
 
 class _FakeTranslator:

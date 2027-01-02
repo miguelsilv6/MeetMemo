@@ -122,8 +122,7 @@ def translation_paths(settings, job: dict, engine: str = "llm") -> tuple[str, st
 
 async def transcript_language(job_repo, job: dict) -> Optional[str]:
     """The language Whisper transcribed the audio in."""
-    transcription = await job_repo.get_transcription(str(job["uuid"]))
-    return transcription.get("language") if transcription else None
+    return (await job_repo.get_language(str(job["uuid"]))).get("language")
 
 
 async def is_portuguese(job_repo, job: dict) -> bool:

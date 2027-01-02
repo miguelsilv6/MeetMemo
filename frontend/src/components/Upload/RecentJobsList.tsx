@@ -70,7 +70,7 @@ export default function RecentJobsList({
           )}
         </Card.Header>
         <Card.Body className="p-0">
-          {loadingJobs ? (
+          {loadingJobs && recentJobs.length === 0 ? (
             <div className="text-center text-muted py-4">
               <div className="spinner-border spinner-border-sm me-2" role="status">
                 <span className="visually-hidden">{t('common.loading')}</span>

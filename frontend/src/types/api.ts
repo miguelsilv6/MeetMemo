@@ -130,6 +130,10 @@ export interface Summary {
   action_items?: string[];
   /** "cached" when `summary` is here, else the task's state (or "none"). */
   status?: string;
+  /** The transcript was changed after this summary was made. */
+  outdated?: boolean;
+  /** The transcription is marked as concluded: its summary cannot be changed. */
+  concluded?: boolean;
   /** The summary task under way, or the latest one's failure. */
   task?: LlmTask | null;
 }
@@ -209,7 +213,6 @@ export interface JobStatus {
   file_name?: string;
   workflow_state?: string;
   current_step_progress?: number;
-  available_actions?: unknown;
   status_code?: number | string;
   error_message?: string;
   /** When an audio outside a project is deleted (null in a project: it lives as long as the project). */

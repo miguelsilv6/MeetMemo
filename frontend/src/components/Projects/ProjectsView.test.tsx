@@ -1,12 +1,19 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, renderHook, screen, fireEvent, waitFor } from '@testing-library/react';
 import ProjectsView from './ProjectsView';
 import * as projectsApi from '../../services/projectsApi';
+import useSession from '../../hooks/useSession';
+import type { Me } from '../../types/auth';
 import type { ProjectSummary } from '../../types/projects';
 
 vi.mock('../../services/projectsApi', () => ({
   listProjects: vi.fn(),
   createProject: vi.fn(),
+}));
+
+vi.mock('../../services/authApi', () => ({
+  getMe: vi.fn(() => new Promise(() => {})),
+  logout: vi.fn(),
 }));
 
 const inFiveDays = new Date(Date.now() + 5 * 24 * 3600 * 1000 - 60_000).toISOString();
@@ -32,6 +39,22 @@ beforeEach(() => {
 });
 
 describe('ProjectsView', () => {
+  it('shows the last list at once when opened again, until the session changes', async () => {
+    const first = render(<ProjectsView onOpenProject={vi.fn()} />);
+    await screen.findByText('Inquiry 12');
+    first.unmount();
+
+    vi.mocked(projectsApi.listProjects).mockReturnValue(new Promise(() => {}));
+    const second = render(<ProjectsView onOpenProject={vi.fn()} />);
+    expect(screen.getByText('Inquiry 12')).toBeInTheDocument();
+    second.unmount();
+
+    const session = renderHook(() => useSession());
+    act(() => session.result.current.signedIn({ username: 'rui' } as Me));
+    render(<ProjectsView onOpenProject={vi.fn()} />);
+    expect(screen.queryByText('Inquiry 12')).not.toBeInTheDocument();
+  });
+
   it('lists projects with their progress, failures and expiry', async () => {
     const onOpen = vi.fn();
     render(<ProjectsView onOpenProject={onOpen} />);

@@ -20,6 +20,7 @@ function renderView(overrides: Partial<ComponentProps<typeof SummaryView>> = {})
     selectedFile: { name: 'meeting.mp3' },
     jobId: 'job1',
     handleEditSummary: vi.fn(),
+    handleRegenerateSummary: vi.fn(),
     handleStartNewMeeting: vi.fn(),
     setCurrentStep: vi.fn(),
     ...overrides,
@@ -69,14 +70,24 @@ describe('SummaryView', () => {
     expect(screen.getByText('Editar').closest('button')).toBeDisabled();
   });
 
-  it('offers a new summary only when given the handler (the administrator)', () => {
-    renderView();
+  it('offers a new summary to the administrator, and to anyone once it is outdated', () => {
+    const { rerender, props } = renderView();
     expect(screen.queryByText('Novo resumo')).not.toBeInTheDocument();
+
+    const outdated = { ...props.summary, outdated: true };
+    rerender(<SummaryView {...props} summary={outdated} />);
+    expect(screen.getByText('Novo resumo')).toBeInTheDocument();
+    expect(screen.getByText(/alterada depois de este resumo/)).toBeInTheDocument();
+
+    // Not while the transcription is concluded.
+    rerender(<SummaryView {...props} summary={{ ...outdated, concluded: true }} privileged />);
+    expect(screen.queryByText('Novo resumo')).not.toBeInTheDocument();
+    expect(screen.getByText('Editar').closest('button')).toBeDisabled();
   });
 
   it('asks before replacing the summary, and starts it once confirmed', () => {
     const handleRegenerateSummary = vi.fn();
-    renderView({ handleRegenerateSummary });
+    renderView({ handleRegenerateSummary, privileged: true });
 
     fireEvent.click(screen.getByText('Novo resumo'));
     expect(
@@ -92,7 +103,7 @@ describe('SummaryView', () => {
 
   it('shows a new summary being made, and why it failed', () => {
     const { rerender, props } = renderView({
-      handleRegenerateSummary: vi.fn(),
+      privileged: true,
       generatingSummary: true,
     });
     expect(screen.getByText('A gerar...').closest('button')).toBeDisabled();

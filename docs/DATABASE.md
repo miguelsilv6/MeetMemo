@@ -11,44 +11,12 @@ MeetMemo uses PostgreSQL 16 for data persistence.
 
 ## Schema
 
-### Tables
+The tables and columns are defined, with comments, in `backend/migrations/`. To see them
+as they are in a running installation:
 
-#### `jobs` Table
-
-Stores metadata for transcription jobs.
-
-| Column | Type | Constraints | Description |
-|--------|------|-------------|-------------|
-| `id` | UUID | PRIMARY KEY | Unique job identifier |
-| `file_name` | VARCHAR(255) | NOT NULL | Original filename |
-| `file_path` | TEXT | NOT NULL | Path to audio file in Docker volume |
-| `file_hash` | VARCHAR(64) | UNIQUE | SHA256 hash for deduplication |
-| `status` | VARCHAR(50) | NOT NULL, DEFAULT 'pending' | Job status (pending, processing, completed, failed) |
-| `error_message` | TEXT | NULL | Error details if job failed |
-| `workflow_state` | VARCHAR(50) | NULL | Current workflow step |
-| `created_at` | TIMESTAMP | NOT NULL, DEFAULT NOW() | Creation timestamp |
-| `updated_at` | TIMESTAMP | NOT NULL, DEFAULT NOW() | Last update timestamp |
-
-**Indexes:**
-- Primary key on `id`
-- Unique index on `file_hash`
-- Index on `created_at` for cleanup queries
-- Index on `status` for filtering
-
-**Example:**
-```sql
-SELECT id, file_name, status, workflow_state 
-FROM jobs 
-WHERE status = 'completed' 
-ORDER BY created_at DESC 
-LIMIT 10;
+```bash
+docker exec meetmemo-postgres psql -U meetmemo meetmemo -c '\dt' -c '\d jobs'
 ```
-
-#### `deleted_jobs` Table
-
-The audios deleted (filled by a trigger on `jobs`), kept for a day and until
-every file of theirs is gone from the disk: the hourly cleanup deletes what a
-crash or a failed delete left behind.
 
 ## Connection Configuration
 
@@ -66,69 +34,36 @@ postgresql://meetmemo:changeme@postgres:5432/meetmemo
 
 ## Migrations
 
-### Migration Files
+Located in `backend/migrations/`, numbered in order:
 
-Located in `backend/migrations/`:
+- **New database:** PostgreSQL runs them all once (`docker-entrypoint-initdb.d`).
+- **Existing database:** the backend runs them again at every start (the `ensure_*`
+  functions in `backend/database.py`), except `001` and `002`, which only a new one needs.
 
-- `001_init_schema.sql` - Initial schema creation
+### Creating a Migration
 
-### Running Migrations
-
-Migrations run automatically on container startup via PostgreSQL's `docker-entrypoint-initdb.d/`:
-
-```yaml
-# docker-compose.yml
-postgres:
-  volumes:
-    - ./backend/migrations:/docker-entrypoint-initdb.d
-```
-
-### Creating New Migrations
-
-1. Create new SQL file: `backend/migrations/002_description.sql`
-2. Write migration SQL
-3. Restart PostgreSQL container
-
-**Example migration:**
-```sql
--- 002_add_metadata_column.sql
-ALTER TABLE jobs ADD COLUMN metadata JSONB DEFAULT '{}'::jsonb;
-CREATE INDEX idx_jobs_metadata ON jobs USING GIN (metadata);
-```
+1. Create `backend/migrations/<next number>_description.sql`, safe to run more than once:
+   ```sql
+   ALTER TABLE jobs ADD COLUMN IF NOT EXISTS metadata JSONB NOT NULL DEFAULT '{}'::jsonb;
+   ```
+2. Add its name to `TOKENS_SCHEMA_PATHS` in `backend/database.py`.
+3. Restart the backend (`docker compose up -d --build meetmemo-backend`).
 
 ## Common Queries
 
-### Get All Jobs
+Delete audios in the app, not with SQL: it also deletes their files.
 
 ```sql
-SELECT 
-    id,
-    file_name,
-    status,
-    workflow_state,
-    created_at,
-    updated_at
+-- The latest audios
+SELECT uuid, file_name, workflow_state, created_at
 FROM jobs
 ORDER BY created_at DESC
-LIMIT 50 OFFSET 0;
-```
+LIMIT 50;
 
-### Clean Up Old Jobs
-
-```sql
-DELETE FROM jobs
-WHERE created_at < NOW() - INTERVAL '12 hours'
-AND status IN ('completed', 'failed');
-```
-
-### Find Duplicate Files
-
-```sql
-SELECT file_hash, COUNT(*) as count
+-- Those that failed, and why
+SELECT uuid, file_name, error_message, updated_at
 FROM jobs
-WHERE file_hash IS NOT NULL
-GROUP BY file_hash
-HAVING COUNT(*) > 1;
+WHERE workflow_state = 'error';
 ```
 
 ## Backup and Restore
@@ -268,13 +203,8 @@ SELECT pg_terminate_backend(pid);
 
 The cleanup service automatically removes old data:
 
-- **Jobs**: Deleted after `job_retention_hours` (default: 12 hours)
-
-Configure in `backend/config.py`:
-```python
-cleanup_interval_hours: int = 1
-job_retention_hours: int = 12
-```
+- **Audios outside a project**: deleted after the retention time set in the admin panel
+  (default: 12 hours), unless given another date. Those in a project last as long as it does.
 
 ## Security
 

@@ -150,33 +150,6 @@ def get_audio_service(
     return AudioService(settings, job_repo)
 
 
-def get_transcription_service(
-    settings: Settings = Depends(get_settings),
-    job_repo = Depends(get_job_repository)
-):
-    """Get TranscriptionService instance."""
-    from services.transcription_service import TranscriptionService
-    return TranscriptionService(settings, job_repo)
-
-
-def get_diarization_service(
-    settings: Settings = Depends(get_settings),
-    job_repo = Depends(get_job_repository)
-):
-    """Get DiarizationService instance."""
-    from services.diarization_service import DiarizationService
-    return DiarizationService(settings, job_repo)
-
-
-def get_alignment_service(
-    settings: Settings = Depends(get_settings),
-    job_repo = Depends(get_job_repository)
-):
-    """Get AlignmentService instance."""
-    from services.alignment_service import AlignmentService
-    return AlignmentService(settings, job_repo)
-
-
 async def get_summary_service(
     http_client: httpx.AsyncClient = Depends(get_http_client),
     settings: Settings = Depends(get_settings)

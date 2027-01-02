@@ -6,13 +6,20 @@ for one queues a task the page polls; edits and deletion act on the cache.
 """
 import logging
 
-from access import Principal, authorize_path, get_principal, require_request_header
+from access import (
+    Principal,
+    authorize_path,
+    get_principal,
+    require_editable,
+    require_request_header,
+)
 from config import Settings, get_settings
 from dependencies import get_job_repository, get_llm_task_repository, get_summary_service
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from models import SummarizeRequest, SummaryResponse, UpdateSummaryRequest
 from repositories.job_repository import JobRepository
 from repositories.llm_task_repository import LlmTaskRepository
+from services.job_files import summary_outdated
 from services.llm_tasks import TranscriptMissingError, read_transcript, task_info, wake_llm_queue
 from services.summary_service import SummaryService
 
@@ -32,6 +39,7 @@ async def get_summary(
     job_repo: JobRepository = Depends(get_job_repository),
     summary_service: SummaryService = Depends(get_summary_service),
     tasks: LlmTaskRepository = Depends(get_llm_task_repository),
+    settings: Settings = Depends(get_settings),
 ) -> SummaryResponse:
     """The cached summary, and/or the state of its task ("none" if never asked)."""
     job = await job_repo.get(uuid)
@@ -43,6 +51,7 @@ async def get_summary(
         return SummaryResponse(
             uuid=uuid, file_name=job["file_name"], status="cached", status_code=200,
             summary=cached, task=task_info(_unfinished(task)),
+            outdated=summary_outdated(settings, uuid), concluded=bool(job.get("concluded_at")),
         )
     return SummaryResponse(
         uuid=uuid, file_name=job["file_name"], status=task["status"] if task else "none",
@@ -65,9 +74,11 @@ async def create_summary(
     """Summarize the transcript, in the background.
 
     A cached summary is returned at once (200), unless ``regenerate`` or
-    custom prompts ask for a new one, which only the administrator may do
-    (403 otherwise). Otherwise a summary task is queued, or the one under
-    way returned (202), and the page polls GET .../summaries.
+    custom prompts ask for a new one: only the administrator may do that
+    (403 otherwise), or anyone once the transcript was changed after the
+    summary was made; never while the audio is concluded (409). Otherwise a
+    summary task is queued, or the one under way returned (202), and the page
+    polls GET .../summaries.
     """
     request = request or SummarizeRequest()
     job = await job_repo.get(uuid)
@@ -85,15 +96,17 @@ async def create_summary(
         if value
     }
     cached = await summary_service.get_cached_summary(uuid)
+    outdated = summary_outdated(settings, uuid)
     if cached and (custom or request.regenerate):
         # A saved summary (perhaps edited by hand) is replaced by the administrator
-        # or a user with unlimited tokens only.
-        if not principal.privileged:
+        # or a user with unlimited tokens only, unless it no longer matches the transcript.
+        if not (principal.privileged or outdated):
             raise HTTPException(status_code=403, detail="Only the administrator can do this")
+        require_editable(job)
     elif cached:
         return SummaryResponse(
             uuid=uuid, file_name=job["file_name"], status="cached", status_code=200,
-            summary=cached,
+            summary=cached, outdated=outdated, concluded=bool(job.get("concluded_at")),
         )
 
     task = await tasks.with_eta(
@@ -119,6 +132,8 @@ async def update_summary(
     if not job:
         raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
 
+    require_editable(job)
+
     # Save updated summary
     await summary_service.save_summary(uuid, request.summary)
     logger.info("Updated summary for %s", uuid)
@@ -142,6 +157,8 @@ async def delete_summary_cache(
     job = await job_repo.get(uuid)
     if not job:
         raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
+
+    require_editable(job)
 
     deleted = await summary_service.delete_summary(uuid)
     if deleted:

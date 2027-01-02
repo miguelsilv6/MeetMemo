@@ -149,7 +149,6 @@ class JobStatusResponse(BaseModel):
     status: str
     workflow_state: Optional[str] = "uploaded"
     current_step_progress: Optional[int] = 0
-    available_actions: Optional[list[str]] = []
     # When an audio outside a project is deleted (None in a project: it lives
     # until its project expires).
     expires_at: Optional[datetime] = None
@@ -178,7 +177,6 @@ class JobStatusResponse(BaseModel):
                 "status": "completed",
                 "workflow_state": "completed",
                 "current_step_progress": 100,
-                "available_actions": ["export", "delete"],
                 "progress_percentage": 100,
                 "processing_stage": "completed",
                 "error_message": None
@@ -212,6 +210,10 @@ class SummaryResponse(BaseModel):
     status: str
     status_code: int
     summary: Optional[str] = None
+    # The transcript was changed after the summary was made.
+    outdated: bool = False
+    # The transcription is marked as concluded: its summary cannot be changed.
+    concluded: bool = False
     # The latest summary task, while one is under way or when it failed.
     task: Optional[LlmTaskInfo] = None
 

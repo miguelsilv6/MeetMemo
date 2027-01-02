@@ -124,12 +124,13 @@ export default function useSummary(
   // Generate (or fetch the cached) summary for a specific job. Used directly
   // for cases like jumping straight to a past job's summary from Recent
   // Meetings, where this hook's own `jobId` hasn't updated yet.
-  const generateSummaryFor = async (uuid: string) => {
+  // `asked`: the request, if it was already made.
+  const generateSummaryFor = async (uuid: string, asked?: Promise<Summary>) => {
     try {
       setError(null);
       setSummaryError(null);
       setGeneratingSummary(true);
-      const summaryData = await follow(uuid, await api.generateSummary(uuid));
+      const summaryData = await follow(uuid, await (asked ?? api.generateSummary(uuid)));
       if (!summaryData) return;
       summaryJob.current = uuid;
       setSummary(summaryData);
@@ -150,7 +151,7 @@ export default function useSummary(
     await generateSummaryFor(jobId);
   };
 
-  // A new summary in place of the saved one (the administrator's to ask for):
+  // A new summary in place of the saved one (the administrator's to ask for, or anyone's once it is outdated):
   // the saved one stays on show until the new one is ready, and stays if it fails.
   const handleRegenerateSummary = async () => {
     if (!jobId) return;
@@ -192,6 +193,7 @@ export default function useSummary(
       setSummary({
         ...summary,
         summary: editingSummary,
+        outdated: false,
       });
       setShowEditSummaryModal(false);
     } catch (err) {

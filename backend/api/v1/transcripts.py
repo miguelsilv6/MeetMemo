@@ -19,7 +19,6 @@ from config import Settings, get_settings
 from dependencies import (
     get_job_repository,
     get_llm_task_repository,
-    get_summary_service,
     get_transcript_edit_repository,
 )
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -29,6 +28,8 @@ from repositories.llm_task_repository import LlmTaskRepository
 from repositories.transcript_edit_repository import TranscriptEditRepository
 from security import sanitize_log_data
 from services.job_files import (
+    mark_summary_outdated,
+    parse_segments,
     read_segments,
     transcript_lock,
     transcript_version,
@@ -44,7 +45,6 @@ from services.llm_tasks import (
     wake_llm_queue,
 )
 from services.runtime_settings_service import RuntimeSettingsService
-from services.summary_service import SummaryService
 from utils.transcript_diff import change_count, transcript_changes
 
 logger = logging.getLogger(__name__)
@@ -70,64 +70,29 @@ async def get_transcript(
         if not job:
             raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
 
-        file_name = job['file_name']
-        base_name = uuid
-
         # Detected language + confidence, if transcription has run (unaffected
         # by later manual edits to the transcript text/speakers).
-        transcription_data = await job_repo.get_transcription(uuid)
-        language = transcription_data.get('language') if transcription_data else None
-        language_probability = (
-            transcription_data.get('language_probability') if transcription_data else None
-        )
-        language_detection = (
-            transcription_data.get('language_detection') if transcription_data else None
-        )
+        detected = await job_repo.get_language(uuid)
 
-        # Check for edited transcript first
-        edited_path = os.path.join(settings.transcript_edited_dir, f"{base_name}.json")
-        original_path = os.path.join(settings.transcript_dir, f"{base_name}.json")
-
-        if await aiofiles.os.path.exists(edited_path):
-            async with aiofiles.open(edited_path, "r", encoding="utf-8") as f:
+        for folder, is_edited in (
+            (settings.transcript_edited_dir, True), (settings.transcript_dir, False)
+        ):
+            path = os.path.join(folder, f"{uuid}.json")
+            if not await aiofiles.os.path.exists(path):
+                continue
+            async with aiofiles.open(path, "r", encoding="utf-8") as f:
                 full_transcript = await f.read()
-            logger.info(
-                "Retrieved edited transcript for %s: %s",
-                uuid,
-                sanitize_log_data(full_transcript)
-            )
+            logger.info("Retrieved transcript for %s (edited: %s): %s",
+                        uuid, is_edited, sanitize_log_data(full_transcript))
             return TranscriptResponse(
                 uuid=uuid,
                 status="exists",
                 full_transcript=full_transcript,
-                file_name=file_name,
+                file_name=job['file_name'],
                 status_code=200,
-                is_edited=True,
-                version=transcript_version(await read_segments(settings, uuid)),
-                language=language,
-                language_probability=language_probability,
-                language_detection=language_detection,
-            )
-
-        if await aiofiles.os.path.exists(original_path):
-            async with aiofiles.open(original_path, "r", encoding="utf-8") as f:
-                full_transcript = await f.read()
-            logger.info(
-                "Retrieved original transcript for %s: %s",
-                uuid,
-                sanitize_log_data(full_transcript)
-            )
-            return TranscriptResponse(
-                uuid=uuid,
-                status="exists",
-                full_transcript=full_transcript,
-                file_name=file_name,
-                status_code=200,
-                is_edited=False,
-                version=transcript_version(await read_segments(settings, uuid)),
-                language=language,
-                language_probability=language_probability,
-                language_detection=language_detection,
+                is_edited=is_edited,
+                version=transcript_version(parse_segments(uuid, full_transcript)),
+                **detected,
             )
 
         raise HTTPException(status_code=404, detail=f"Transcript not found for job {uuid}")
@@ -149,7 +114,6 @@ async def update_transcript(
     principal: Principal = Depends(get_principal),
     job_repo: JobRepository = Depends(get_job_repository),
     edits: TranscriptEditRepository = Depends(get_transcript_edit_repository),
-    summary_service: SummaryService = Depends(get_summary_service),
     settings: Settings = Depends(get_settings)
 ):
     """Update transcript content (creates edited version), recording what changed."""
@@ -171,11 +135,14 @@ async def update_transcript(
             # is refused, so no change is ever missing from the history.
             await edits.record(uuid, "edit", principal.username, before, request.transcript)
             await write_segments(settings, uuid, request.transcript)
+            # The summary, perhaps edited by hand, stays; marking a line as
+            # reviewed changes nothing it says.
+            if transcript_changes(before, request.transcript):
+                mark_summary_outdated(settings, uuid)
 
-        # Invalidate cached summary and any cached translations (both are now stale)
-        await summary_service.delete_summary(uuid)
+        # The cached translations are now stale
         _invalidate_translation_cache(uuid, settings.translation_dir)
-        logger.info("Transcript updated for job %s, summary/translation cache invalidated", uuid)
+        logger.info("Transcript updated for job %s, translation cache invalidated", uuid)
 
         return {
             "uuid": uuid,

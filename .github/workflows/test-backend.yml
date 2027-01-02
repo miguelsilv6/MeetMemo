@@ -1,11 +1,8 @@
 name: Backend CI
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'backend/**'
-      - '.github/workflows/test-backend.yml'
+  # Pushes to main and releases: publish-ghcr.yml runs these tests first.
+  workflow_call:
   pull_request:
     paths:
       - 'backend/**'
@@ -55,6 +52,10 @@ jobs:
         # Lean test deps only (see requirements-dev.txt) — the heavy ML stack
         # is not needed; hardware.py imports torch lazily with a fallback.
         run: pip install -r requirements-dev.txt
+
+      - name: Install ffmpeg
+        # Uploads are converted with it, as in the Docker images.
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg
 
       - name: Run tests
         run: python -m pytest tests -q

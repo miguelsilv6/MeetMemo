@@ -10,40 +10,28 @@ beforeEach(() => {
 });
 
 describe('ExportSidebar', () => {
-  it('exports the summary + transcript Markdown with the job id and filename', () => {
-    render(
-      <ExportSidebar
-        jobId="job1"
-        selectedFile={{ name: 'meeting.mp3' }}
-        handleStartNewMeeting={vi.fn()}
-      />
-    );
+  it('exports the summary + transcript Markdown with the job id', () => {
+    render(<ExportSidebar jobId="job1" handleStartNewMeeting={vi.fn()} />);
     fireEvent.click(screen.getAllByText('Exportar Markdown')[0]);
-    expect(api.downloadMarkdown).toHaveBeenCalledWith('job1', 'meeting.mp3');
+    expect(api.downloadMarkdown).toHaveBeenCalledWith('job1');
   });
 
-  it('says so when the summary cannot be exported (e.g. it was deleted by an edit)', async () => {
+  it('says so when the summary cannot be exported', async () => {
     vi.mocked(api.downloadMarkdown).mockRejectedValue(new Error('Download failed: 409'));
-    render(<ExportSidebar jobId="job1" selectedFile={null} handleStartNewMeeting={vi.fn()} />);
+    render(<ExportSidebar jobId="job1" handleStartNewMeeting={vi.fn()} />);
     fireEvent.click(screen.getAllByText('Exportar Markdown')[0]);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Gera o resumo de novo');
+    expect(await screen.findByRole('alert')).toHaveTextContent('gera-o de novo');
   });
 
-  it('exports the transcript-only Word document with the job id and filename', () => {
-    render(
-      <ExportSidebar
-        jobId="job1"
-        selectedFile={{ name: 'meeting.mp3' }}
-        handleStartNewMeeting={vi.fn()}
-      />
-    );
+  it('exports the transcript-only Word document with the job id', () => {
+    render(<ExportSidebar jobId="job1" handleStartNewMeeting={vi.fn()} />);
     fireEvent.click(screen.getByText('Exportar Word'));
-    expect(api.downloadTranscriptDocx).toHaveBeenCalledWith('job1', 'meeting.mp3');
+    expect(api.downloadTranscriptDocx).toHaveBeenCalledWith('job1');
 
     fireEvent.click(screen.getByText('Exportar falas em Word'));
-    expect(api.downloadTranscriptDocx).toHaveBeenLastCalledWith('job1', 'meeting.mp3', true);
+    expect(api.downloadTranscriptDocx).toHaveBeenLastCalledWith('job1', true);
     fireEvent.click(screen.getByText('Exportar falas em Markdown'));
-    expect(api.downloadTranscriptMarkdown).toHaveBeenCalledWith('job1', 'meeting.mp3', true);
+    expect(api.downloadTranscriptMarkdown).toHaveBeenCalledWith('job1', true);
   });
 
   it('starts a new meeting via the handler', () => {
@@ -51,7 +39,7 @@ describe('ExportSidebar', () => {
     render(
       <ExportSidebar
         jobId="job1"
-        selectedFile={null}
+
         handleStartNewMeeting={handleStartNewMeeting}
       />
     );
@@ -60,7 +48,7 @@ describe('ExportSidebar', () => {
   });
 
   it('does not attempt a download when there is no job id', () => {
-    render(<ExportSidebar jobId={null} selectedFile={null} handleStartNewMeeting={vi.fn()} />);
+    render(<ExportSidebar jobId={null} handleStartNewMeeting={vi.fn()} />);
     fireEvent.click(screen.getAllByText('Exportar Markdown')[0]);
     expect(api.downloadMarkdown).not.toHaveBeenCalled();
   });

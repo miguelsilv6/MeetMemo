@@ -84,6 +84,7 @@ def test_background_llm_tasks_against_real_postgres(monkeypatch, tmp_path):
     from repositories.admin_repository import AdminRepository
     from repositories.job_repository import JobRepository
     from repositories.llm_task_repository import LlmTaskRepository
+    from services.job_files import mark_summary_outdated
     from services.llm_tasks import LlmTaskQueue, LlmTaskRunner
     from services.runtime_settings_service import RuntimeSettingsService
     from services.summary_service import SummaryService
@@ -264,6 +265,40 @@ def test_background_llm_tasks_against_real_postgres(monkeypatch, tmp_path):
         edited = client.patch(f"{base}/transcripts", headers=ana, json={"transcript": SEGMENTS})
         assert edited.status_code == 200, edited.text
         assert not list(Path(settings.translation_dir).glob(f"{job}.*"))
+
+        # --- Once the transcript changed, anyone may replace the summary --------
+        edited = client.patch(f"{base}/summaries", headers=ana, json={"summary": "À mão."})
+        assert edited.status_code == 200
+        changed = [dict(SEGMENTS[0], text="corrigido"), *SEGMENTS[1:]]
+        assert client.patch(f"{base}/transcripts", headers=ana,
+                            json={"transcript": changed}).status_code == 200
+        old = client.post(f"{base}/summaries", headers=ana, json={}).json()
+        assert (old["summary"], old["outdated"], old["concluded"]) == ("À mão.", True, False)
+        assert client.post(f"{base}/summaries", headers=ana,
+                           json={"regenerate": True}).status_code == 202
+        assert run(queue.run_next()) is True
+        new = client.get(f"{base}/summaries", headers=ana).json()
+        assert new["summary"].startswith("# Resumo") and new["outdated"] is False
+        # Editing it by hand also brings it up to date.
+        mark_summary_outdated(settings, job)
+        client.patch(f"{base}/summaries", headers=ana, json={"summary": "Visto."})
+        assert client.get(f"{base}/summaries", headers=ana).json()["outdated"] is False
+
+        # --- A concluded audio's summary does not change, for anyone ------------
+        run(job_repo.set_concluded(job, "ana"))
+        assert client.get(f"{base}/summaries", headers=ana).json()["concluded"] is True
+        for refused in (
+            client.patch(f"{base}/summaries", headers=admin, json={"summary": "x"}),
+            client.delete(f"{base}/summaries", headers=admin),
+            client.post(f"{base}/summaries", headers=admin, json={"regenerate": True}),
+        ):
+            assert refused.status_code == 409
+        run(job_repo.set_concluded(job, None))
+        assert client.get(f"{base}/summaries", headers=ana).json()["summary"] == "Visto."
+        # Deleted by whoever may open it, and no one else.
+        assert client.delete(f"{base}/summaries", headers=bruno).status_code == 404
+        assert client.delete(f"{base}/summaries", headers=ana).status_code == 200
+        assert client.get(f"{base}/summaries", headers=ana).json()["summary"] is None
 
         # --- A restart puts the task it interrupted back in the queue ----------
         client.post(f"/api/v1/jobs/{other}/transcripts/translate", headers=ana)

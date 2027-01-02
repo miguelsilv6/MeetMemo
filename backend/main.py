@@ -33,7 +33,6 @@ from database import (
 from dependencies import close_http_client, get_http_client, init_http_client
 from dotenv import load_dotenv
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
 from repositories.admin_repository import AdminRepository
 from repositories.job_repository import JobRepository
 from repositories.llm_task_repository import LlmTaskRepository
@@ -435,15 +434,6 @@ async def log_requests(request, call_next):
         )
         raise
 
-
-# CORS Configuration
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=False,
-    allow_methods=["GET", "POST", "PATCH", "DELETE"],
-    allow_headers=["*"],
-)
 
 # Register v1 API routes
 app.include_router(api_router, prefix="/api/v1")

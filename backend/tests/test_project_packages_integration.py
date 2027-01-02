@@ -69,6 +69,7 @@ def test_project_packages_against_real_postgres(monkeypatch, tmp_path):
     from repositories.project_repository import ProjectRepository
     from repositories.transcript_edit_repository import TranscriptEditRepository
     from repositories.user_repository import UserRepository
+    from services.job_files import mark_summary_outdated, summary_outdated
 
     api = _load("project_packages")
 
@@ -150,6 +151,7 @@ def test_project_packages_against_real_postgres(monkeypatch, tmp_path):
         }
         for (folder, suffix), text in texts.items():
             Path(folder, done + suffix).write_text(text, encoding="utf-8")
+        mark_summary_outdated(settings, done)
         Path(settings.translation_dir, f"{done}.pt-PT.partial.json").write_text("{}")
         run(CuePointRepository().create(done, 0.123, "aqui", "ana"))
         run(TranscriptEditRepository().record(done, "edit", "ana", before, after))
@@ -319,6 +321,7 @@ def test_project_packages_against_real_postgres(monkeypatch, tmp_path):
                    alone) == [(users[1], None, None, "nota", True)]
         for table in ("cue_points", "transcript_edits", "call_records"):
             assert sql(f"SELECT COUNT(*) FROM {table} WHERE job_uuid = $1", alone) == [(1,)]
+        assert summary_outdated(settings, alone)
         for (folder, suffix), text in texts.items():
             assert Path(folder, alone + suffix).read_text(encoding="utf-8") == text
         assert (Path(settings.upload_dir, f"{alone}.wav").read_bytes()

@@ -4,10 +4,10 @@ File operation utilities.
 This module provides utilities for file handling and audio conversion.
 """
 import os
+import subprocess
 
 import aiofiles
 import aiofiles.os
-from pydub import AudioSegment
 
 
 def convert_to_wav(input_path: str, output_path: str) -> None:
@@ -22,11 +22,25 @@ def convert_to_wav(input_path: str, output_path: str) -> None:
         input_path: Path to input audio file
         output_path: Path to output WAV file
 
+    Raises:
+        subprocess.CalledProcessError: If the file is not audio ffmpeg can read.
+
     Example:
         >>> convert_to_wav("/tmp/call.mp3", "/tmp/call.wav")
     """
-    audio = AudioSegment.from_file(input_path)
-    audio.export(output_path, format="wav")
+    # Recordings of more than 16 bits (FLAC, ALAC) keep their depth: the source is deleted.
+    depth = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "a:0",
+         "-show_entries", "stream=bits_per_raw_sample", "-of", "csv=p=0", input_path],
+        check=True, capture_output=True, text=True,
+    ).stdout.strip().strip(",")
+    codec = "pcm_s24le" if depth.isdigit() and int(depth) > 16 else "pcm_s16le"
+    # File to file: a long recording is never whole in memory.
+    subprocess.run(
+        ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+         "-i", input_path, "-map", "0:a:0", "-c:a", codec, output_path],
+        check=True, capture_output=True,
+    )
 
 
 async def get_transcript_path(

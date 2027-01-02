@@ -26,7 +26,7 @@ from repositories.job_repository import JobRepository
 from repositories.project_repository import ProjectRepository
 from services.export_service import ExportService
 from services.imei import summary_with_imeis
-from services.job_files import revision_of
+from services.job_files import SUMMARY_OUTDATED_NOTE, revision_of, summary_outdated
 from services.summary_service import SummaryService
 from utils.call_record_text import case_values
 from utils.formatters import attachment_header
@@ -119,6 +119,8 @@ async def export_markdown(  # pylint: disable=too-many-arguments,too-many-positi
         summary_content = await summary_service.get_cached_summary(uuid)
         if not summary_content:
             raise HTTPException(status_code=409, detail="The audio has no summary yet")
+        if summary_outdated(settings, uuid):
+            summary_content = f"{SUMMARY_OUTDATED_NOTE}\n\n{summary_content}"
         transcript_json = await _get_transcript_json(uuid, job, settings)
 
         # Get optional timestamp

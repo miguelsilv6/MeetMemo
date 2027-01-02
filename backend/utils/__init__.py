@@ -9,7 +9,6 @@ from .file_utils import convert_to_wav
 from .formatters import (
     format_speaker_name,
     format_transcript_for_llm,
-    generate_professional_filename,
 )
 from .markdown_generator import generate_summary_markdown, generate_transcript_markdown
 
@@ -17,7 +16,6 @@ __all__ = [
     # Formatters
     'format_speaker_name',
     'format_transcript_for_llm',
-    'generate_professional_filename',
     # File utils
     'convert_to_wav',
     # Word generation

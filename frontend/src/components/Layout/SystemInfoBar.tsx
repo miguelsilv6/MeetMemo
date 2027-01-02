@@ -4,19 +4,16 @@ import { useTranslation } from 'react-i18next';
 import * as api from '../../services/api';
 import type { SystemInfo } from '../../types/api';
 
-const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true';
-
 /**
  * Compact, read-only display of the backend's detected hardware and the
  * resolved ML profile. Renders nothing until (and unless) /system succeeds, so
- * it never disrupts the footer on older backends or in demo mode.
+ * it never disrupts the footer on older backends.
  */
 export default function SystemInfoBar() {
   const { t } = useTranslation();
   const [info, setInfo] = useState<SystemInfo | null>(null);
 
   useEffect(() => {
-    if (DEMO_MODE) return;
     let cancelled = false;
     api
       .getSystemInfo()

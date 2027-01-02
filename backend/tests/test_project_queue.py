@@ -105,24 +105,22 @@ def _runtime(**values):
     return RuntimeSettings(whisper_model_name="large-v3", **values)
 
 
-def test_transcription_options_prefer_the_job_then_request_then_settings():
+def test_transcription_options_prefer_the_job_then_settings():
     runtime = _runtime(default_language="pt")
     allowed = ["large-v3", "turbo"]
 
     assert resolve_transcription_options({}, runtime, allowed) == ("large-v3", "pt")
-    assert resolve_transcription_options({}, runtime, allowed, "turbo", "en") == ("turbo", "en")
     assert resolve_transcription_options(
-        {"model_name": "turbo", "language": "auto"}, runtime, allowed, "large-v3", "en"
+        {"model_name": "turbo", "language": "auto"}, runtime, allowed
     ) == ("turbo", None)
 
 
 @pytest.mark.parametrize(
-    "job, requested",
-    [({"model_name": "someone/evil"}, None), ({"language": "xx"}, None), ({}, "evil/model")],
+    "job", [{"model_name": "someone/evil"}, {"language": "xx"}],
 )
-def test_transcription_options_reject_unknown_models_and_languages(job, requested):
+def test_transcription_options_reject_unknown_models_and_languages(job):
     with pytest.raises(ValueError):
-        resolve_transcription_options(job, _runtime(), ["large-v3"], requested)
+        resolve_transcription_options(job, _runtime(), ["large-v3"])
 
 
 class _Recorder:

@@ -6,17 +6,12 @@ import { transcriptionExportUrl } from '../../services/projectsApi';
 
 interface TranscriptExportProps {
   jobId: string | null;
-  fileName?: string;
   /** Offers the whole audio as one file, to import it elsewhere. */
   privileged?: boolean;
 }
 
 /** Exports the transcript (no AI summary). */
-export default function TranscriptExport({
-  jobId,
-  fileName,
-  privileged = false,
-}: TranscriptExportProps) {
+export default function TranscriptExport({ jobId, privileged = false }: TranscriptExportProps) {
   const { t } = useTranslation();
 
   return (
@@ -24,7 +19,7 @@ export default function TranscriptExport({
       <Button
         variant="outline-secondary"
         className="w-100 mb-2"
-        onClick={() => jobId && api.downloadTranscriptMarkdown(jobId, fileName)}
+        onClick={() => jobId && api.downloadTranscriptMarkdown(jobId)}
       >
         <Download size={18} className="me-2" />
         {t('transcriptExport.markdown')}
@@ -32,7 +27,7 @@ export default function TranscriptExport({
       <Button
         variant="outline-secondary"
         className="w-100 mb-2"
-        onClick={() => jobId && api.downloadTranscriptDocx(jobId, fileName)}
+        onClick={() => jobId && api.downloadTranscriptDocx(jobId)}
       >
         <Download size={18} className="me-2" />
         {t('transcriptExport.word')}

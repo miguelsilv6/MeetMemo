@@ -9,7 +9,6 @@ from typing import Optional
 
 from database import (
     add_job,
-    claim_step,
     cleanup_old_jobs,
     delete_job,
     get_all_jobs,
@@ -19,6 +18,7 @@ from database import (
     get_job_by_hash,
     get_jobs_count,
     get_transcription_data,
+    get_transcription_language,
     save_diarization_data,
     save_transcription_data,
     set_audio_seconds,
@@ -119,10 +119,6 @@ class JobRepository:
         """
         await update_workflow_state(uuid, state, progress, step_model)
 
-    async def claim_step(self, uuid: str, required_state: str, step_state: str) -> bool:
-        """Start a step only from the state it follows; False if it cannot start."""
-        return await claim_step(uuid, required_state, step_state)
-
     async def set_step_model(self, uuid: str, step_model: str) -> None:
         """Another model did the step under way: its timing is kept under that one."""
         await set_step_model(uuid, step_model)
@@ -172,6 +168,10 @@ class JobRepository:
             Transcription data or None if not found
         """
         return await get_transcription_data(uuid)
+
+    async def get_language(self, uuid: str) -> dict:
+        """The transcription's language, its probability and how it was detected."""
+        return await get_transcription_language(uuid)
 
     async def get_diarization(self, uuid: str) -> Optional[dict]:
         """

@@ -2,11 +2,6 @@
 
 import i18n from '../i18n';
 import type { JobProcessingInfo } from '../types/admin';
-import {
-  generateMarkdownFilename,
-  generateTranscriptMarkdownFilename,
-  generateTranscriptDocxFilename,
-} from '../utils/fileNaming';
 import type {
   Activity,
   ApiError,
@@ -400,10 +395,6 @@ export async function generateSummary(
   });
 }
 
-interface DownloadResult {
-  success: boolean;
-}
-
 // Trigger a browser download for a blob returned by an export endpoint
 function triggerBlobDownload(blob: Blob, filename: string): void {
   const downloadUrl = window.URL.createObjectURL(blob);
@@ -416,99 +407,29 @@ function triggerBlobDownload(blob: Blob, filename: string): void {
   window.URL.revokeObjectURL(downloadUrl);
 }
 
+async function downloadExport(uuid: string, kind: string, body: object = {}): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/jobs/${uuid}/exports/${kind}`, {
+    method: 'POST',
+    headers: { ...REQUEST_HEADER, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    throw new Error(`Download failed: ${response.status}`);
+  }
+  const name = response.headers.get('Content-Disposition')?.split("filename*=UTF-8''")[1];
+  triggerBlobDownload(await response.blob(), name ? decodeURIComponent(name) : 'MeetMemo');
+}
+
 // Download Markdown (Summary + Transcript)
-export async function downloadMarkdown(
-  uuid: string,
-  originalFilename: string | null | undefined
-): Promise<DownloadResult> {
-  try {
-    const url = `${API_BASE_URL}/jobs/${uuid}/exports/markdown`;
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        ...REQUEST_HEADER,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({}),
-    });
+export const downloadMarkdown = (uuid: string) => downloadExport(uuid, 'markdown');
 
-    if (!response.ok) {
-      throw new Error(`Download failed: ${response.status}`);
-    }
+// Transcript only, no AI summary. onlyLines: nothing but the lines (no call
+// data, date, notes or Word template).
+export const downloadTranscriptMarkdown = (uuid: string, onlyLines = false) =>
+  downloadExport(uuid, 'transcript/markdown', { only_lines: onlyLines });
 
-    const blob = await response.blob();
-    triggerBlobDownload(blob, generateMarkdownFilename(originalFilename));
-
-    return { success: true };
-  } catch (error) {
-    console.error('Markdown Download Error:', error);
-    throw error;
-  }
-}
-
-// Download Transcript Markdown (transcript only, no AI summary)
-export async function downloadTranscriptMarkdown(
-  uuid: string,
-  originalFilename: string | null | undefined,
-  /** Nothing but the lines: no call data, date, notes or Word template. */
-  onlyLines = false
-): Promise<DownloadResult> {
-  try {
-    const url = `${API_BASE_URL}/jobs/${uuid}/exports/transcript/markdown`;
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        ...REQUEST_HEADER,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ only_lines: onlyLines }),
-    });
-
-    if (!response.ok) {
-      throw new Error(`Download failed: ${response.status}`);
-    }
-
-    const blob = await response.blob();
-    triggerBlobDownload(blob, generateTranscriptMarkdownFilename(originalFilename));
-
-    return { success: true };
-  } catch (error) {
-    console.error('Transcript Markdown Download Error:', error);
-    throw error;
-  }
-}
-
-// Download Transcript Word document (transcript only, no AI summary)
-export async function downloadTranscriptDocx(
-  uuid: string,
-  originalFilename: string | null | undefined,
-  /** Nothing but the lines: no call data, date, notes or Word template. */
-  onlyLines = false
-): Promise<DownloadResult> {
-  try {
-    const url = `${API_BASE_URL}/jobs/${uuid}/exports/transcript/docx`;
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        ...REQUEST_HEADER,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ only_lines: onlyLines }),
-    });
-
-    if (!response.ok) {
-      throw new Error(`Download failed: ${response.status}`);
-    }
-
-    const blob = await response.blob();
-    triggerBlobDownload(blob, generateTranscriptDocxFilename(originalFilename));
-
-    return { success: true };
-  } catch (error) {
-    console.error('Transcript DOCX Download Error:', error);
-    throw error;
-  }
-}
+export const downloadTranscriptDocx = (uuid: string, onlyLines = false) =>
+  downloadExport(uuid, 'transcript/docx', { only_lines: onlyLines });
 
 // Delete job
 export async function deleteJob(uuid: string): Promise<unknown> {
@@ -567,28 +488,8 @@ export async function getPublicConfig(): Promise<PublicConfig> {
 }
 
 // ============================================================================
-// New Workflow Step APIs
+// Processing again
 // ============================================================================
-
-// Start transcription step. With no model, the backend uses the model of its
-// configured hardware profile (or WHISPER_MODEL_NAME).
-export async function startTranscription(
-  uuid: string,
-  model: string | null = null,
-  language: string | null = null
-): Promise<unknown> {
-  const params = new URLSearchParams();
-  if (model) {
-    params.append('model_name', model);
-  }
-  if (language) {
-    params.append('language', language);
-  }
-  const query = params.toString();
-  return await apiCall(`/jobs/${uuid}/transcriptions${query ? `?${query}` : ''}`, {
-    method: 'POST',
-  });
-}
 
 // Process a completed audio again from the very start, with the admin panel's
 // current settings (administrator only). Its transcript and everything made
@@ -606,20 +507,6 @@ export async function retranscribeJob(uuid: string, language: string): Promise<u
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ language }),
-  });
-}
-
-// Start diarization step
-export async function startDiarization(uuid: string): Promise<unknown> {
-  return await apiCall(`/jobs/${uuid}/diarizations`, {
-    method: 'POST',
-  });
-}
-
-// Start alignment step
-export async function startAlignment(uuid: string): Promise<unknown> {
-  return await apiCall(`/jobs/${uuid}/alignments`, {
-    method: 'POST',
   });
 }
 

@@ -4,18 +4,15 @@ import { Download } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import TranscriptExport from '../Common/TranscriptExport';
 import * as api from '../../services/api';
-import type { SelectedFile } from '../../types/api';
 
 interface ExportSidebarProps {
   jobId: string | null;
-  selectedFile: SelectedFile;
   handleStartNewMeeting: () => void;
   privileged?: boolean;
 }
 
 export default function ExportSidebar({
   jobId,
-  selectedFile,
   handleStartNewMeeting,
   privileged,
 }: ExportSidebarProps) {
@@ -26,7 +23,7 @@ export default function ExportSidebar({
     if (!jobId) return;
     setFailed(false);
     try {
-      await api.downloadMarkdown(jobId, selectedFile?.name);
+      await api.downloadMarkdown(jobId);
     } catch {
       setFailed(true);
     }
@@ -50,14 +47,14 @@ export default function ExportSidebar({
         )}
 
         <h6 className="mb-2 small text-muted">{t('summary.transcriptOnly')}</h6>
-        <TranscriptExport jobId={jobId} fileName={selectedFile?.name} privileged={privileged} />
+        <TranscriptExport jobId={jobId} privileged={privileged} />
 
         <h6 className="mt-2 mb-2 small text-muted">{t('summary.onlyLines')}</h6>
         <Button
           variant="outline-secondary"
           className="w-100 mb-2"
           title={t('summary.onlyLinesHint')}
-          onClick={() => jobId && api.downloadTranscriptMarkdown(jobId, selectedFile?.name, true)}
+          onClick={() => jobId && api.downloadTranscriptMarkdown(jobId, true)}
         >
           <Download size={18} className="me-2" />
           {t('summary.onlyLinesMarkdown')}
@@ -66,7 +63,7 @@ export default function ExportSidebar({
           variant="outline-secondary"
           className="w-100 mb-2"
           title={t('summary.onlyLinesHint')}
-          onClick={() => jobId && api.downloadTranscriptDocx(jobId, selectedFile?.name, true)}
+          onClick={() => jobId && api.downloadTranscriptDocx(jobId, true)}
         >
           <Download size={18} className="me-2" />
           {t('summary.onlyLinesWord')}

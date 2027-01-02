@@ -79,7 +79,12 @@ describe('uploadAudio', () => {
 
 describe('downloadMarkdown (blob export helper)', () => {
   it('fetches the export, triggers a download, and cleans up the object URL', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({}, true, 200));
+    fetchMock.mockResolvedValue({
+      ...jsonResponse({}),
+      headers: new Headers({
+        'Content-Disposition': "attachment; filename*=UTF-8''Reuni%C3%A3o_Transcript.md",
+      }),
+    });
 
     const origCreate = URL.createObjectURL;
     const origRevoke = URL.revokeObjectURL;
@@ -88,9 +93,7 @@ describe('downloadMarkdown (blob export helper)', () => {
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 
     try {
-      await expect(api.downloadMarkdown('abc', 'meeting.mp3')).resolves.toEqual({
-        success: true,
-      });
+      await api.downloadMarkdown('abc');
 
       expect(fetchMock).toHaveBeenCalledWith(
         '/api/v1/jobs/abc/exports/markdown',
@@ -98,6 +101,8 @@ describe('downloadMarkdown (blob export helper)', () => {
       );
       expect(URL.createObjectURL).toHaveBeenCalledOnce();
       expect(clickSpy).toHaveBeenCalledOnce();
+      // Named by the server.
+      expect(clickSpy.mock.contexts[0]).toHaveProperty('download', 'Reunião_Transcript.md');
       expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock-url');
     } finally {
       URL.createObjectURL = origCreate;
@@ -107,27 +112,7 @@ describe('downloadMarkdown (blob export helper)', () => {
 
   it('throws when the export request fails', async () => {
     fetchMock.mockResolvedValue(jsonResponse({}, false, 500));
-    await expect(api.downloadMarkdown('abc', 'meeting.mp3')).rejects.toThrow(/Download failed/);
-  });
-});
-
-describe('startTranscription', () => {
-  it('does not force a model, so the backend applies its configured profile', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({}));
-    await api.startTranscription('job1');
-    expect(fetchMock).toHaveBeenCalledWith(
-      '/api/v1/jobs/job1/transcriptions',
-      expect.objectContaining({ method: 'POST' })
-    );
-  });
-
-  it('passes an explicit model and language when given', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({}));
-    await api.startTranscription('job1', 'large-v3', 'pt');
-    expect(fetchMock).toHaveBeenCalledWith(
-      '/api/v1/jobs/job1/transcriptions?model_name=large-v3&language=pt',
-      expect.objectContaining({ method: 'POST' })
-    );
+    await expect(api.downloadMarkdown('abc')).rejects.toThrow(/Download failed/);
   });
 });
 

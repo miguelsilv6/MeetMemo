@@ -130,6 +130,8 @@ services:
     environment:
       # Where plain HTTP visitors are sent.
       - HTTPS_PORT=${HTTPS_PORT:-443}
+      # Where a Cloudflare Tunnel's requests come from (docs/DEPLOYMENT.md).
+      - TRUSTED_PROXY=${TRUSTED_PROXY:-127.0.0.1}
     depends_on:
       - meetmemo-frontend
       - meetmemo-backend

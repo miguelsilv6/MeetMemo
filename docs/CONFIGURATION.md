@@ -36,6 +36,8 @@ cp example.env .env
 | `NVIDIA_VISIBLE_DEVICES` | GPU selection (`all`, `0`, `0,1`) | `all` |
 | `HTTP_PORT` | External HTTP port for nginx | `80` |
 | `HTTPS_PORT` | External HTTPS port for nginx | `443` |
+| `TRUSTED_PROXY` | Address whose `CF-Connecting-IP` header nginx believes: only for a [Cloudflare Tunnel](DEPLOYMENT.md#option-3-cloudflare-tunnel-advanced) | `127.0.0.1` (none) |
+| `IMAGE_TAG` | Version of the published images that `docker-compose.prod.yml` runs, e.g. a release's `v2.1.0` | `latest` |
 | `HF_HUB_DISABLE_XET` | `1` downloads the models over plain HTTPS, if a download stalls | - |
 | `HF_HUB_OFFLINE` | `1` never contacts Hugging Face (only once every model is downloaded) | - |
 

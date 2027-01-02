@@ -261,22 +261,7 @@ src/
 
 ### Database Schema
 
-#### Jobs Table
-- `id`: UUID primary key
-- `file_name`: Original filename
-- `file_path`: Path to audio file
-- `file_hash`: SHA256 hash for deduplication
-- `status`: Job status (pending, processing, completed, failed)
-- `workflow_state`: Current workflow step
-- `created_at`, `updated_at`: Timestamps
-
-#### Export Jobs Table
-- `id`: UUID primary key
-- `job_id`: Foreign key to jobs table
-- `export_type`: Type of export (pdf_summary, markdown_summary, etc.)
-- `status`: Export status
-- `file_path`: Path to generated export
-- `created_at`, `updated_at`: Timestamps
+See [DATABASE.md](DATABASE.md): the tables are defined in `backend/migrations/`.
 
 ## Storage
 

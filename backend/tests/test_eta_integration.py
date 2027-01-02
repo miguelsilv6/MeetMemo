@@ -154,6 +154,11 @@ def test_estimates_against_real_postgres(monkeypatch, tmp_path):
         # Another Whisper model has no timings of its own yet.
         turbo = new_job(600, model_name="turbo")
         assert eta(client.get(f"/api/v1/jobs/{turbo}", headers=ana).json()) is None
+        # Both wait in the queue, the first uploaded first; a finished one does not.
+        assert [client.get(f"/api/v1/jobs/{job}", headers=ana).json()["waiting_position"]
+                for job in (second, turbo, first)] == [1, 2, None]
+        run(database.update_workflow_state(second, "completed", 100))
+        run(database.update_workflow_state(turbo, "completed", 100))
         # A finished audio has nothing left.
         assert eta(client.get(f"/api/v1/jobs/{first}", headers=ana).json()) is None
 

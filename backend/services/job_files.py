@@ -6,6 +6,7 @@ translations, summary), never by the file name the user gave, so one user's
 audio can never be stored under another's name.
 """
 import asyncio
+import glob
 import hashlib
 import json
 import logging
@@ -43,14 +44,19 @@ async def read_segments(settings: Settings, job_uuid: str, edited: bool = True) 
         if await aiofiles.os.path.exists(path):
             async with aiofiles.open(path, "r", encoding="utf-8") as f:
                 text = await f.read()
-            try:
-                segments = json.loads(text)
-            except ValueError:
-                # A damaged transcript must not block a re-transcription that replaces it.
-                logger.warning("Transcript of %s is not valid JSON: %s", job_uuid, path)
-                return []
-            return segments if isinstance(segments, list) else []
+            return parse_segments(job_uuid, text)
     return []
+
+
+def parse_segments(job_uuid: str, text: str) -> list[dict]:
+    """The segments in a transcript file's text (none if it is damaged)."""
+    try:
+        segments = json.loads(text)
+    except ValueError:
+        # A damaged transcript must not block a re-transcription that replaces it.
+        logger.warning("Transcript of %s is not valid JSON", job_uuid)
+        return []
+    return segments if isinstance(segments, list) else []
 
 
 def transcript_version(segments: list[dict]) -> str:
@@ -65,6 +71,29 @@ async def write_segments(settings: Settings, job_uuid: str, segments: list[dict]
     async with aiofiles.open(f"{path}.tmp", "w", encoding="utf-8") as f:
         await f.write(json.dumps(segments, indent=4))
     os.replace(f"{path}.tmp", path)
+
+
+# What exported documents say of a summary made before the transcript's last change.
+SUMMARY_OUTDATED_NOTE = "Nota: este resumo é anterior à última alteração da transcrição."
+
+
+def mark_summary_outdated(settings: Settings, job_uuid: str) -> None:
+    """
+    Note that the transcript was changed after its summary was made. The mark
+    is the file's date, set to 1970: a new or edited summary clears it.
+    """
+    try:
+        os.utime(os.path.join(settings.summary_dir, f"{job_uuid}.txt"), (0, 0))
+    except FileNotFoundError:
+        pass
+
+
+def summary_outdated(settings: Settings, job_uuid: str) -> bool:
+    """Whether the transcript was changed after its summary was made (or last edited)."""
+    try:
+        return os.path.getmtime(os.path.join(settings.summary_dir, f"{job_uuid}.txt")) == 0
+    except FileNotFoundError:
+        return False
 
 
 async def revision_of(settings: Settings, job_uuid: str) -> str:
@@ -169,6 +198,13 @@ async def remove_job_files(
         The paths that were deleted.
     """
     return await remove_files(job_file_paths(settings, job_uuid), job_uuid)
+
+
+async def remove_upload(settings: Settings, job_uuid: str) -> None:
+    """Delete what an upload that never became an audio left, in any format."""
+    await remove_files(
+        glob.glob(os.path.join(settings.upload_dir, f"{job_uuid}.*")), job_uuid
+    )
 
 
 def rename_legacy_files(settings: Settings, jobs: Iterable[dict]) -> int:

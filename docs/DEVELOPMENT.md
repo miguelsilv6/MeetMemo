@@ -152,11 +152,8 @@ curl https://localhost/api/v1/health -k
 curl -X POST https://localhost/api/v1/jobs \
   -F "file=@audio.wav" -k
 
-# Get job status
+# Get job status (the server processes it by itself)
 curl https://localhost/api/v1/jobs/{uuid} -k
-
-# Start transcription
-curl -X POST https://localhost/api/v1/jobs/{uuid}/transcriptions -k
 ```
 
 ## Docker Development

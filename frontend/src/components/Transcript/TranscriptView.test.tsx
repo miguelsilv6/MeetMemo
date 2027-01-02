@@ -2,6 +2,7 @@ import type { ComponentProps } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, within, fireEvent } from '@testing-library/react';
 import TranscriptView from './TranscriptView';
+import * as confidence from '../../utils/wordConfidence';
 import type { TranscriptSegment as TranscriptSegmentType } from '../../types/api';
 
 const segments: TranscriptSegmentType[] = [
@@ -43,6 +44,39 @@ function renderView(
 }
 
 describe('TranscriptView', () => {
+  it.each([true, false])(
+    'renders no line again for new handlers, but calls them (list: %s)',
+    (list) => {
+      const { rerender, props } = renderView({}, { list });
+      const lines = vi.spyOn(confidence, 'reviewHint'); // called once per line rendered
+      const handleEditText = vi.fn();
+      rerender(
+        <TranscriptView
+          {...props}
+          generatingSummary
+          handleEditText={handleEditText}
+          handleInsertSegmentAfter={vi.fn()}
+        />
+      );
+      expect(lines).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getAllByTitle('Editar texto, tempos e interlocutor')[1]);
+      expect(handleEditText).toHaveBeenCalledWith(segments[1], 1);
+      lines.mockRestore();
+    }
+  );
+
+  it('shows every line of a transcript longer than its first lines', () => {
+    const many = Array.from({ length: 80 }, (_, i) => ({
+      speaker: 'SPEAKER_00',
+      start: i,
+      end: i + 1,
+      text: `Line ${i}`,
+    }));
+    const { container } = renderView({ transcript: { segments: many } }, { list: false });
+    expect(container.querySelectorAll('.kanban-bubble')).toHaveLength(80);
+  });
+
   it('opens on the Kanban view', () => {
     renderView({}, { list: false });
     expect(screen.getByTitle('Vista Kanban (arrasta entre interlocutores)')).toHaveClass(

@@ -127,7 +127,8 @@ TOKENS_SCHEMA_PATHS = [
                  "023_project_targets.sql", "024_project_contacts.sql",
                  "025_error_log.sql", "026_transcript_edits.sql",
                  "027_control_position.sql", "028_deleted_jobs.sql",
-                 "029_project_case_details.sql", "030_project_members.sql")
+                 "029_project_case_details.sql", "030_project_members.sql",
+                 "031_transcription_summary_columns.sql")
 ]
 
 DEFAULT_TOKENS_TIMEZONE = "Europe/Lisbon"
@@ -141,7 +142,8 @@ async def ensure_tokens_schema(timezone: str = DEFAULT_TOKENS_TIMEZONE):
     async with get_db() as conn:
         for path in TOKENS_SCHEMA_PATHS:
             with open(path, encoding="utf-8") as f:
-                await conn.execute(f.read())
+                # 031 rewrites the jobs table, once: longer than the pool's timeout if it is big.
+                await conn.execute(f.read(), timeout=3600)
         if not await conn.fetchval(
             "SELECT EXISTS (SELECT 1 FROM pg_timezone_names WHERE name = $1)", timezone
         ):
@@ -358,7 +360,7 @@ async def get_job(uuid: str) -> Optional[dict]:
                       model_name, language, created_at,
                       project_uuid, user_uuid, num_speakers, expires_at,
                       audio_seconds, step_started_at, step_model, concluded_at, concluded_by,
-                      transcription_data->>'channel_mode' AS channel_mode
+                      channel_mode
                FROM jobs WHERE uuid = $1""",
             uuid
         )
@@ -374,9 +376,7 @@ async def get_all_jobs(
             """SELECT j.uuid, j.file_name, j.status_code, j.workflow_state,
                       j.current_step_progress, j.processing_stage, j.error_message,
                       j.created_at, j.user_uuid, u.username AS owner,
-                      j.transcription_data->>'language' AS detected_language,
-                      (j.transcription_data->>'language_probability')::float
-                          AS language_probability
+                      j.detected_language, j.language_probability
                FROM jobs j LEFT JOIN users u ON u.uuid = j.user_uuid
                WHERE j.project_uuid IS NULL
                  AND ($3::uuid IS NULL OR j.user_uuid = $3::uuid)
@@ -578,23 +578,6 @@ async def update_workflow_state(
     logger.debug("Updated workflow state for job %s to %s (%s%%)", uuid, new_state, progress)
 
 
-async def claim_step(uuid: str, required_state: str, step_state: str) -> bool:
-    """
-    Move the job from ``required_state`` into ``step_state`` in one statement.
-
-    False when the job was not in ``required_state``: the step was already
-    started (by an earlier request) or is not due yet, so it must not run.
-    """
-    async with get_db() as conn:
-        result = await conn.execute(
-            """UPDATE jobs SET workflow_state = $3, current_step_progress = 0,
-                               step_started_at = NOW()
-               WHERE uuid = $1 AND workflow_state = $2""",
-            uuid, required_state, step_state,
-        )
-    return result == "UPDATE 1"
-
-
 async def set_step_model(uuid: str, step_model: str) -> None:
     """Change the model a step under way is timed under (when another one did the work)."""
     async with get_db() as conn:
@@ -658,6 +641,22 @@ async def get_transcription_data(uuid: str) -> Optional[dict]:
         if row and row['transcription_data']:
             return json.loads(row['transcription_data'])
         return None
+
+
+async def get_transcription_language(uuid: str) -> dict:
+    """
+    What is known of the transcription's language (empty before it has run),
+    without reading the whole transcription.
+    """
+    async with get_db() as conn:
+        row = await conn.fetchrow(
+            """SELECT detected_language AS language, language_probability, language_detection
+               FROM jobs WHERE uuid = $1""",
+            uuid
+        )
+    if not row:
+        return {}
+    return {**row, "language_detection": json.loads(row["language_detection"] or "null")}
 
 
 async def get_diarization_data(uuid: str) -> Optional[dict]:

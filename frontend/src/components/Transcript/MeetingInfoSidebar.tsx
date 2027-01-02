@@ -305,11 +305,7 @@ export default function MeetingInfoSidebar({
                   {t('editHistory.open')}
                 </Button>
               )}
-              <TranscriptExport
-                jobId={jobId}
-                fileName={selectedFile?.name}
-                privileged={privileged}
-              />
+              <TranscriptExport jobId={jobId} privileged={privileged} />
               {onReprocess && (
                 <Button
                   variant="outline-danger"
