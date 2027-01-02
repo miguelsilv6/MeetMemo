@@ -1,8 +1,8 @@
 """
-Server-side queue for project audios.
+Server-side queue for every audio, in a project or not.
 
-Audios uploaded to a project are processed one at a time, oldest first, with
-no browser involved: closing the page does not stop them. The queue lives in
+Audios are processed one at a time, oldest first (those outside a project
+before the projects'), with no browser involved: closing the page does not stop them. The queue lives in
 the database (an audio's workflow state), so a restart loses nothing; audios
 left mid-step by a restart are put back before that step.
 """
@@ -18,7 +18,7 @@ IDLE_POLL_SECONDS = 30
 
 
 class ProjectQueue:
-    """Processes queued project audios sequentially in a background task."""
+    """Processes queued audios sequentially in a background task."""
 
     def __init__(
         self,

@@ -19,7 +19,6 @@ from config import Settings, get_settings
 from dependencies import (
     get_job_repository,
     get_llm_task_repository,
-    get_summary_service,
     get_transcript_edit_repository,
 )
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -29,6 +28,7 @@ from repositories.llm_task_repository import LlmTaskRepository
 from repositories.transcript_edit_repository import TranscriptEditRepository
 from security import sanitize_log_data
 from services.job_files import (
+    mark_summary_outdated,
     read_segments,
     transcript_lock,
     transcript_version,
@@ -44,7 +44,6 @@ from services.llm_tasks import (
     wake_llm_queue,
 )
 from services.runtime_settings_service import RuntimeSettingsService
-from services.summary_service import SummaryService
 from utils.transcript_diff import change_count, transcript_changes
 
 logger = logging.getLogger(__name__)
@@ -138,7 +137,6 @@ async def update_transcript(
     principal: Principal = Depends(get_principal),
     job_repo: JobRepository = Depends(get_job_repository),
     edits: TranscriptEditRepository = Depends(get_transcript_edit_repository),
-    summary_service: SummaryService = Depends(get_summary_service),
     settings: Settings = Depends(get_settings)
 ):
     """Update transcript content (creates edited version), recording what changed."""
@@ -160,11 +158,14 @@ async def update_transcript(
             # is refused, so no change is ever missing from the history.
             await edits.record(uuid, "edit", principal.username, before, request.transcript)
             await write_segments(settings, uuid, request.transcript)
+            # The summary, perhaps edited by hand, stays; marking a line as
+            # reviewed changes nothing it says.
+            if transcript_changes(before, request.transcript):
+                mark_summary_outdated(settings, uuid)
 
-        # Invalidate cached summary and any cached translations (both are now stale)
-        await summary_service.delete_summary(uuid)
+        # The cached translations are now stale
         _invalidate_translation_cache(uuid, settings.translation_dir)
-        logger.info("Transcript updated for job %s, summary/translation cache invalidated", uuid)
+        logger.info("Transcript updated for job %s, translation cache invalidated", uuid)
 
         return {
             "uuid": uuid,

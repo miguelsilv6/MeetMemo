@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import ErrorAlert from '../Common/ErrorAlert';
 import ProjectImport from './ProjectImport';
 import { createProject, listProjects } from '../../services/projectsApi';
-import { cachePage, cachedPage } from '../../utils/pageCache';
+import { cachedPage, pageWriter } from '../../utils/pageCache';
 import { daysUntil, expiresSoon, formatDateTime, neverExpires } from '../../utils/projectDates';
 import type { ProjectListResponse } from '../../types/projects';
 
@@ -40,9 +40,10 @@ export default function ProjectsView({
   const [noExpiry, setNoExpiry] = useState(false);
 
   const load = useCallback(async () => {
+    const cachePage = pageWriter('/projects');
     try {
       const response = await listProjects();
-      cachePage('/projects', response);
+      cachePage(response);
       setProjects(response.projects);
       setRetentionDays(response.retention_days);
       setError(null);

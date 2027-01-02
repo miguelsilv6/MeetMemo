@@ -167,18 +167,18 @@ def test_reprocessing_against_real_postgres(monkeypatch, tmp_path):
         assert [name for name, path in made.items() if path.exists()] == ["audio"]
         assert [c["note"] for c in run(CuePointRepository().list(job))] == ["morada"]
         assert balance() == 2  # free
-        assert queue.notified == 0
+        assert queue.notified == 1
 
         # Not while it is being processed.
         assert client.post(url, headers=admin).status_code == 409
 
-        # --- A project audio goes back to the project queue ---------------------
+        # --- A project audio goes back to the queue too ---------------------
         project = run(ProjectRepository().create(
             str(uuid_lib.uuid4()), "Caso", None, None, 7, ana_uuid))
         in_project, _ = new_job("p.wav", str(project["uuid"]))
         assert client.post(f"/api/v1/jobs/{in_project}/reprocess",
                            headers=admin).status_code == 202
-        assert queue.notified == 1
+        assert queue.notified == 2
 
         # --- A user with unlimited tokens has the same options ------------------
         other, _ = new_job("ilimitado.wav")

@@ -7,7 +7,7 @@ import type { SetCurrentStep, SetError, SetTranscriptWithColors, SetUploading } 
 
 /**
  * Custom hook for job status polling and workflow state tracking
- * Manages the transcription/diarization/alignment workflow with auto-progression
+ * The server's queue runs the steps; the page only follows them, and may be closed
  */
 export default function useTranscriptPolling(
   setTranscriptWithColors: SetTranscriptWithColors,
@@ -23,9 +23,6 @@ export default function useTranscriptPolling(
     at: string | null;
     waiting?: number | null;
   }>({ seconds: null, at: null });
-
-  // Track which workflow steps have been started (to prevent race conditions)
-  const workflowStepsStarted = useRef<Set<string>>(new Set());
 
   // Track polling interval for cleanup
   const pollingIntervalRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -48,8 +45,6 @@ export default function useTranscriptPolling(
       clearTimeout(pollingIntervalRef.current ?? undefined);
     }
 
-    // Reset the workflow steps tracker for this new job
-    workflowStepsStarted.current = new Set();
     setProcessingEta({ seconds: null, at: null });
 
     // Reset retry count for new polling session
@@ -59,25 +54,11 @@ export default function useTranscriptPolling(
     const mine = generation.current;
     const stale = () => generation.current !== mine;
 
-    // Helper function to handle errors and stop polling
-    const handlePollingErrorAndStop = (errorMessage: string) => {
-      setError(errorMessage);
-      clearTimeout(pollingIntervalRef.current ?? undefined);
-      pollingIntervalRef.current = null;
-      if (setUploading) setUploading(false);
-    };
-
     // Define the polling function so we can call it immediately
     const pollJobStatus = async () => {
       try {
         const status = await api.getJobStatus(uuid);
         if (stale()) return;
-        console.log('Workflow Debug:', {
-          workflow_state: status.workflow_state,
-          current_step_progress: status.current_step_progress,
-          available_actions: status.available_actions,
-          status_code: status.status_code,
-        });
 
         // Reset retry count on successful poll
         retryCountRef.current = 0;
@@ -93,66 +74,18 @@ export default function useTranscriptPolling(
         // Update progress based on workflow state
         if (workflowState === 'uploaded') {
           setProcessingProgress(0);
-          // Auto-start transcription (only once)
-          if (!workflowStepsStarted.current.has('transcription')) {
-            workflowStepsStarted.current.add('transcription');
-            try {
-              await api.startTranscription(uuid);
-              if (stale()) return;
-              // Set progress to 1% to show transcription is starting
-              setProcessingProgress(1);
-            } catch (err) {
-              if (stale()) return;
-              console.error('Failed to start transcription:', err);
-              workflowStepsStarted.current.delete('transcription');
-              handlePollingErrorAndStop(t('errors.startTranscription'));
-              return;
-            }
-          }
         } else if (workflowState === 'transcribing') {
           // Map transcription progress to 0-30%
           // Ensure at least 1% to show as active
           setProcessingProgress(Math.max(1, Math.floor(stepProgress * 0.3)));
         } else if (workflowState === 'transcribed') {
           setProcessingProgress(30);
-          // Auto-start diarization (only once)
-          if (!workflowStepsStarted.current.has('diarization')) {
-            workflowStepsStarted.current.add('diarization');
-            try {
-              await api.startDiarization(uuid);
-              if (stale()) return;
-              // Set progress to 31% to show diarization is starting
-              setProcessingProgress(31);
-            } catch (err) {
-              if (stale()) return;
-              console.error('Failed to start diarization:', err);
-              workflowStepsStarted.current.delete('diarization');
-              handlePollingErrorAndStop(t('errors.startDiarization'));
-              return;
-            }
-          }
         } else if (workflowState === 'diarizing') {
           // Map diarization progress to 30-90%
           // Ensure at least 31% to show as active
           setProcessingProgress(Math.max(31, 30 + Math.floor(stepProgress * 0.6)));
         } else if (workflowState === 'diarized') {
           setProcessingProgress(90);
-          // Auto-start alignment (only once)
-          if (!workflowStepsStarted.current.has('alignment')) {
-            workflowStepsStarted.current.add('alignment');
-            try {
-              await api.startAlignment(uuid);
-              if (stale()) return;
-              // Set progress to 91% to show alignment is starting
-              setProcessingProgress(91);
-            } catch (err) {
-              if (stale()) return;
-              console.error('Failed to start alignment:', err);
-              workflowStepsStarted.current.delete('alignment');
-              handlePollingErrorAndStop(t('errors.startAlignment'));
-              return;
-            }
-          }
         } else if (workflowState === 'aligning') {
           // Map alignment progress to 90-100%
           // Ensure at least 91% to show as active

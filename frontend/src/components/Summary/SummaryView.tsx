@@ -18,8 +18,8 @@ interface SummaryViewProps {
   handleEditSummary: () => void;
   handleStartNewMeeting: () => void;
   setCurrentStep: SetCurrentStep;
-  /** Asks for a new summary in place of this one; given to the administrator only. */
-  handleRegenerateSummary?: () => void;
+  /** Asks for a new summary in place of this one. */
+  handleRegenerateSummary: () => void;
   generatingSummary?: boolean;
   summaryTask?: LlmTask | null;
   summaryError?: string | null;
@@ -43,6 +43,9 @@ export default function SummaryView({
   const { t } = useTranslation();
   const [showFullTranscript, setShowFullTranscript] = useState(false);
   const [confirmRegenerate, setConfirmRegenerate] = useState(false);
+
+  // Anyone may replace a summary that no longer matches the transcript.
+  const mayRegenerate = (privileged || !!summary?.outdated) && !summary?.concluded;
 
   // It opens at its top, not where the transcript was scrolled to.
   useEffect(() => {
@@ -71,12 +74,13 @@ export default function SummaryView({
                 variant="outline-primary"
                 size="sm"
                 onClick={handleEditSummary}
-                disabled={!summary?.summary || generatingSummary}
+                disabled={!summary?.summary || generatingSummary || summary.concluded}
+                title={summary?.concluded ? t('summary.concludedHint') : undefined}
               >
                 <Edit2 size={16} className="me-1" />
                 {t('common.edit')}
               </Button>
-              {handleRegenerateSummary && (
+              {mayRegenerate && (
                 <Button
                   variant="outline-primary"
                   size="sm"
@@ -110,6 +114,11 @@ export default function SummaryView({
                 {summaryError}
               </Alert>
             )}
+            {summary?.outdated && (
+              <Alert show variant="warning" className="py-2 px-3 small" role="status">
+                {t('summary.outdated')}
+              </Alert>
+            )}
             <SummaryContent summary={summary} />
           </Card.Body>
         </Card>
@@ -136,7 +145,7 @@ export default function SummaryView({
         />
       </Col>
 
-      {handleRegenerateSummary && (
+      {mayRegenerate && (
         <RegenerateSummaryModal
           show={confirmRegenerate}
           onHide={() => setConfirmRegenerate(false)}

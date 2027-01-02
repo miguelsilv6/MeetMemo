@@ -116,7 +116,7 @@
     "stepDiarizing": "A identificar interlocutores (passo mais demorado)",
     "stepAligning": "A alinhar interlocutores com o texto",
     "waiting": "Em espera ({{position}}.º na fila): o servidor está a processar outro áudio ou a preparar os modelos.",
-    "etaNotice": "O tempo de processamento depende do hardware: numa GPU demora normalmente alguns minutos por cada 10 minutos de áudio; num CPU pode demorar tanto como a própria gravação, ou mais."
+    "etaNotice": "Depois de o áudio ser carregado, podes fechar esta página: o processamento continua no servidor. O tempo de processamento depende do hardware: numa GPU demora normalmente alguns minutos por cada 10 minutos de áudio; num CPU pode demorar tanto como a própria gravação, ou mais."
   },
   "transcript": {
     "mergedFrom": "juntado de {{start}} – {{end}}",
@@ -273,6 +273,8 @@
   "summary": {
     "title": "Resumo Gerado por IA",
     "regenerate": "Novo resumo",
+    "outdated": "A transcrição foi alterada depois de este resumo ser feito. Confirma se ainda está correto: podes editá-lo ou gerar um novo.",
+    "concludedHint": "A transcrição está concluída: anula a conclusão para alterar o resumo.",
     "regenerateTitle": "Gerar um novo resumo",
     "regenerateBody": "A IA volta a resumir a transcrição tal como está agora, com os nomes dos interlocutores e as edições atuais. O resumo atual continua visível até o novo estar pronto.",
     "regenerateWarning": "O resumo atual é substituído pelo novo, incluindo as alterações feitas à mão, e não pode ser recuperado.",
@@ -287,7 +289,7 @@
     "exportOptions": "Opções de Exportação",
     "summaryPlusTranscript": "Resumo IA + Transcrição",
     "exportMarkdown": "Exportar Markdown",
-    "exportFailed": "Não foi possível exportar o resumo. Se a transcrição foi alterada, o resumo foi apagado. Gera o resumo de novo.",
+    "exportFailed": "Não foi possível exportar o resumo. Se foi apagado, gera-o de novo.",
     "transcriptOnly": "Apenas Transcrição",
     "onlyLines": "Só as falas (sem dados da chamada)",
     "onlyLinesHint": "Exporta apenas a transcrição, sem os dados da chamada, a data, a nota de revisão, o SHA-256 do áudio nem o modelo Word",
@@ -414,9 +416,6 @@
     "loadJob": "Falha ao carregar a comunicação",
     "deleteMeeting": "Falha ao eliminar a comunicação",
     "transcriptNotFound": "Transcrição não encontrada para esta comunicação. Pode ter sido eliminada ou o processamento falhou.",
-    "startTranscription": "Falha ao iniciar a transcrição. Tenta novamente.",
-    "startDiarization": "Falha ao iniciar a identificação de interlocutores. Tenta novamente.",
-    "startAlignment": "Falha ao iniciar o alinhamento. Tenta novamente.",
     "loadTranscript": "Falha ao carregar a transcrição. Atualiza a página e tenta novamente.",
     "processingFailed": "O processamento falhou. Tenta novamente.",
     "processingGeneric": "Ocorreu um erro durante o processamento. Tenta novamente.",

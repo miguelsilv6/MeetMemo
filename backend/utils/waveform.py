@@ -5,24 +5,43 @@ This module computes a downsampled min/max peak envelope for a time range
 of an audio file, used to render the audio player's waveform (mixed or per
 channel) and the split-segment scrubber.
 """
+import wave
 from functools import lru_cache
+from io import BytesIO
 
 import numpy as np
 from pydub import AudioSegment
 
 
-def _bucket_peaks(normalized: np.ndarray, buckets: int) -> list[dict]:
-    """Reduces normalized samples to at most `buckets` min/max pairs."""
-    bucket_size = max(1, len(normalized) // buckets)
-    peaks = []
-    for i in range(0, len(normalized), bucket_size):
-        chunk = normalized[i:i + bucket_size]
-        if chunk.size == 0:
-            continue
-        peaks.append({"min": float(chunk.min()), "max": float(chunk.max())})
-        if len(peaks) >= buckets:
-            break
-    return peaks
+def _open_wav(file_path: str) -> wave.Wave_read:
+    """The audio as PCM: read from disk or, in another encoding (A-law, ...), decoded."""
+    try:
+        return wave.open(file_path, "rb")
+    except (wave.Error, EOFError):
+        # shortcut: decoded whole in memory; stream it from ffmpeg if long ones turn up.
+        return wave.open(
+            AudioSegment.from_file(file_path).export(BytesIO(), format="wav"), "rb"
+        )
+
+
+def _read_frames(wav: wave.Wave_read, count: int) -> np.ndarray:
+    """The next ``count`` frames in [-1, 1], one column per channel."""
+    width, channels = wav.getsampwidth(), wav.getnchannels()
+    data = wav.readframes(count)
+    data = data[:len(data) - len(data) % (width * channels)]
+    if width == 1:  # unsigned
+        samples = np.frombuffer(data, np.uint8).astype(np.float32) - 128
+    elif width == 3:
+        padded = np.zeros((len(data) // 3, 4), np.uint8)
+        padded[:, 1:] = np.frombuffer(data, np.uint8).reshape(-1, 3)
+        samples, width = padded.view("<i4"), 4
+    else:
+        samples = np.frombuffer(data, f"<i{width}")
+    return samples.reshape(-1, channels).astype(np.float32) / (1 << (8 * width - 1))
+
+
+def _peak(samples: np.ndarray) -> dict:
+    return {"min": float(samples.min()), "max": float(samples.max())}
 
 
 # An audio never changes once stored, and each opening of its page asks for the same
@@ -56,28 +75,26 @@ def compute_waveform(
         where each peak is {"min": float, "max": float} in [-1, 1]. The
         envelopes are empty if the range is empty or invalid.
     """
-    audio = AudioSegment.from_file(file_path)
-    channels = audio.channels
-    result: dict = {"channels": channels, "peaks": []}
-    if split_channels:
-        result["channel_peaks"] = [[] for _ in range(channels)]
+    with _open_wav(file_path) as wav:
+        channels, rate = wav.getnchannels(), wav.getframerate()
+        result: dict = {"channels": channels, "peaks": []}
+        if split_channels:
+            result["channel_peaks"] = [[] for _ in range(channels)]
 
-    start_ms = max(0, int(start * 1000))
-    end_ms = min(len(audio), int(end * 1000))
-    if end_ms <= start_ms:
-        return result
+        first = max(0, int(start * rate))
+        count = min(wav.getnframes(), int(end * rate)) - first
+        if count <= 0:
+            return result
 
-    clip = audio[start_ms:end_ms]
-    samples = np.array(clip.get_array_of_samples())
-    if samples.size == 0:
-        return result
-
-    max_amplitude = float(1 << (8 * clip.sample_width - 1))
-    frames = samples.reshape((-1, channels)).astype(np.float32) / max_amplitude
-
-    result["peaks"] = _bucket_peaks(frames.mean(axis=1), buckets)
-    if split_channels:
-        result["channel_peaks"] = [
-            _bucket_peaks(frames[:, channel], buckets) for channel in range(channels)
-        ]
+        wav.setpos(first)
+        bucket_size = max(1, count // buckets)
+        # One bucket at a time: a long recording is never whole in memory.
+        for _ in range(min(buckets, count)):
+            frames = _read_frames(wav, bucket_size)
+            if not len(frames):
+                break
+            result["peaks"].append(_peak(frames.mean(axis=1)))
+            if split_channels:
+                for channel in range(channels):
+                    result["channel_peaks"][channel].append(_peak(frames[:, channel]))
     return result

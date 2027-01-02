@@ -56,5 +56,9 @@ jobs:
         # is not needed; hardware.py imports torch lazily with a fallback.
         run: pip install -r requirements-dev.txt
 
+      - name: Install ffmpeg
+        # Uploads are converted with it, as in the Docker images.
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg
+
       - name: Run tests
         run: python -m pytest tests -q

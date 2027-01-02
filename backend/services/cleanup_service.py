@@ -6,6 +6,8 @@ This service handles scheduled cleanup of old jobs and of files left by deleted 
 import asyncio
 import logging
 import os
+import time
+import uuid as uuid_lib
 
 import database
 from config import Settings
@@ -13,11 +15,14 @@ from repositories.admin_repository import AdminRepository
 from repositories.job_repository import JobRepository
 from repositories.user_repository import UserRepository
 
-from services.job_files import job_file_paths, remove_job_files
+from services.job_files import job_file_paths, remove_files, remove_job_files
 from services.project_service import ProjectService
 from services.runtime_settings_service import RuntimeSettingsService
 
 logger = logging.getLogger(__name__)
+
+# How old an upload without an audio must be: well past any upload under way.
+ORPHAN_SECONDS = 24 * 3600
 
 
 class CleanupService:
@@ -77,6 +82,11 @@ class CleanupService:
             except Exception as e:  # pylint: disable=broad-exception-caught
                 logger.error("Failed to remove files of deleted audios: %s", e, exc_info=True)
 
+            try:
+                await self._remove_orphans()
+            except Exception as e:  # pylint: disable=broad-exception-caught
+                logger.error("Failed to remove uploads without an audio: %s", e, exc_info=True)
+
             logger.info("Cleanup completed: %d jobs removed", len(old_jobs))
 
         except Exception as e:  # pylint: disable=broad-exception-caught
@@ -94,6 +104,30 @@ class CleanupService:
             if job["settled"] and not any(map(os.path.exists, job_file_paths(self.settings, uuid))):
                 gone.append(uuid)
         await database.forget_deleted_jobs(gone)
+
+    async def _remove_orphans(self) -> None:
+        """
+        Delete uploads over a day old that never became an audio: the server
+        stopped before their row was written. Only files named by a UUID.
+        """
+        old: dict[str, list[str]] = {}
+        with os.scandir(self.settings.upload_dir) as entries:
+            for entry in entries:
+                name = entry.name.split(".")[0]
+                try:
+                    if str(uuid_lib.UUID(name)) != name or not entry.is_file():
+                        continue
+                except ValueError:
+                    continue
+                if entry.stat().st_mtime < time.time() - ORPHAN_SECONDS:
+                    old.setdefault(name, []).append(entry.path)
+        known = {str(job["uuid"]) for job in await database.job_file_names()} if old else set()
+        # No audio at all may be a database still to be restored: its files are kept.
+        if not known:
+            return
+        for name in old.keys() - known:
+            logger.warning("Removing upload %s, which has no audio", name)
+            await remove_files(old[name], name)
 
     async def _cleanup_worker(self) -> None:
         """Background worker that runs cleanup periodically."""

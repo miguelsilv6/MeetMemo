@@ -151,7 +151,7 @@ export default function useSummary(
     await generateSummaryFor(jobId);
   };
 
-  // A new summary in place of the saved one (the administrator's to ask for):
+  // A new summary in place of the saved one (the administrator's to ask for, or anyone's once it is outdated):
   // the saved one stays on show until the new one is ready, and stays if it fails.
   const handleRegenerateSummary = async () => {
     if (!jobId) return;
@@ -193,6 +193,7 @@ export default function useSummary(
       setSummary({
         ...summary,
         summary: editingSummary,
+        outdated: false,
       });
       setShowEditSummaryModal(false);
     } catch (err) {

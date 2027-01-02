@@ -37,7 +37,7 @@ import {
   setProjectTargets,
   updateProject,
 } from '../../services/projectsApi';
-import { cachePage, cachedPage } from '../../utils/pageCache';
+import { cachedPage, pageWriter } from '../../utils/pageCache';
 import { daysUntil, expiresSoon, formatDateTime, neverExpires } from '../../utils/projectDates';
 import type { ApiError } from '../../types/api';
 import type {
@@ -114,6 +114,7 @@ export default function ProjectView({
   }, [onBalanceChange]);
 
   const load = useCallback(async () => {
+    const cachePage = pageWriter(`/projects/${projectUuid}`);
     try {
       const next = await getProject(projectUuid);
       const failed = new Set(next.audios.filter((a) => a.status === 'error').map((a) => a.uuid));
@@ -122,7 +123,7 @@ export default function ProjectView({
         onBalanceChangeRef.current?.();
       }
       failedRef.current = failed;
-      cachePage(`/projects/${projectUuid}`, next);
+      cachePage(next);
       setProject(next);
     } catch (err) {
       if ((err as ApiError).status === 404) setNotFound(true);

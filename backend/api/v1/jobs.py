@@ -1,8 +1,8 @@
 """
 Jobs router for job CRUD and workflow operations.
 
-This router handles job creation, listing, status, deletion, and workflow step
-initiation (transcription, diarization, alignment).
+This router handles job creation, listing, status, deletion and starting over.
+The processing itself is the server-side queue's (services/project_queue.py).
 """
 import logging
 import os
@@ -25,17 +25,14 @@ from config import Settings, get_settings
 from database import InsufficientTokensError, update_status
 from dependencies import (
     get_admin_repository,
-    get_alignment_service,
     get_audio_service,
-    get_diarization_service,
     get_job_repository,
+    get_project_repository,
     get_transcript_edit_repository,
-    get_transcription_service,
     get_user_repository,
 )
 from fastapi import (
     APIRouter,
-    BackgroundTasks,
     Depends,
     File,
     Form,
@@ -59,12 +56,11 @@ from models import (
 from pydantic import BaseModel
 from repositories.admin_repository import AdminRepository
 from repositories.job_repository import JobRepository
+from repositories.project_repository import RESUMABLE_STATES, ProjectRepository
 from repositories.transcript_edit_repository import TranscriptEditRepository
 from repositories.user_repository import UserRepository
 from runtime_settings import WHISPER_LANGUAGE_CODES
-from services.alignment_service import AlignmentService
 from services.audio_service import AudioService
-from services.diarization_service import DiarizationService
 from services.eta import STEPS_LEFT, eta_fields, job_remaining, load_step_rates
 from services.expiry import job_expires_at
 from services.gpu_turn import waiting_position
@@ -75,11 +71,10 @@ from services.job_files import (
     read_segments,
     remove_files,
     remove_job_files,
+    remove_upload,
 )
-from services.pipeline import prepare_audio, resolve_transcription_options
 from services.processing_info import processing_info
 from services.runtime_settings_service import RuntimeSettingsService
-from services.transcription_service import TranscriptionService
 from utils.audio_info import wav_seconds
 
 from api.v1.admin import ExpiryRequest, extend_audio
@@ -89,28 +84,9 @@ logger = logging.getLogger(__name__)
 router = APIRouter(dependencies=[Depends(require_request_header), Depends(authorize_path)])
 
 
-async def _claim_step(
-    job_repo: JobRepository, uuid: str, required_state: str, step_state: str
-) -> None:
-    """Refuse a step the audio is not ready for, or one already started (409)."""
-    if not await job_repo.claim_step(uuid, required_state, step_state):
-        raise HTTPException(
-            status_code=409,
-            detail=f"This step can only start once the audio is {required_state}.",
-        )
-
-
-def _reject_project_job(job: dict) -> None:
-    """Project audios are processed by the server-side queue, never step by step."""
-    if job.get('project_uuid'):
-        raise HTTPException(
-            status_code=409,
-            detail="This audio belongs to a project and is processed by the project queue.",
-        )
-
-
 @router.post("/jobs", response_model=JobResponse, status_code=202)
-async def create_job(
+async def create_job(  # pylint: disable=too-many-arguments,too-many-positional-arguments
+    request: Request,
     file: UploadFile = File(...),
     model: str = Form(None),
     language: str = Form(None),
@@ -127,9 +103,10 @@ async def create_job(
     Create new job by uploading audio file.
 
     Checks for duplicate files using hash comparison.
-    Returns immediately with job UUID.
+    Returns immediately with job UUID; the queue processes it.
     """
     job_uuid = str(uuid_lib.uuid4())
+    created = False
 
     # Refuse early rather than after receiving the whole file; the charge
     # below is what actually guarantees the balance.
@@ -145,10 +122,6 @@ async def create_job(
         # Check for duplicate
         existing_job = await audio_service.check_duplicate(file_hash, principal.user_uuid)
         if existing_job:
-            # Remove duplicate upload
-            if await aiofiles.os.path.exists(file_path):
-                await aiofiles.os.remove(file_path)
-
             logger.info(
                 "Duplicate file detected. Returning existing job %s",
                 existing_job['uuid']
@@ -168,11 +141,9 @@ async def create_job(
                 logger.error("Audio conversion failed: %s", e, exc_info=True)
                 raise HTTPException(
                     status_code=500,
-                    detail=f"Audio conversion failed: {str(e)}"
+                    detail="Audio conversion failed"
                 ) from e
-            finally:
-                if await aiofiles.os.path.exists(file_path):
-                    await aiofiles.os.remove(file_path)
+            await aiofiles.os.remove(file_path)
 
         # Create job record, paid with one of the user's tokens
         try:
@@ -181,14 +152,13 @@ async def create_job(
                 principal.user_uuid, charge=True, num_speakers=num_speakers,
             )
         except InsufficientTokensError as e:
-            stored = audio_path(settings, job_uuid)
-            if await aiofiles.os.path.exists(stored):
-                await aiofiles.os.remove(stored)
             raise HTTPException(status_code=402, detail=NO_TOKENS_DETAIL) from e
+        created = True
         # Its length, for the estimate of how long it takes to process.
         await job_repo.set_audio_seconds(
             job_uuid, wav_seconds(audio_path(settings, job_uuid))
         )
+        _wake_queue(request)
         logger.info("Job %s created successfully with model=%s, language=%s", job_uuid, model, language)
 
         return JobResponse(
@@ -206,6 +176,9 @@ async def create_job(
         except Exception as status_error:  # pylint: disable=broad-exception-caught
             logger.error("Failed to update job status during error handling: %s", status_error)
         raise HTTPException(status_code=500, detail="Failed to create job") from e
+    finally:
+        if not created:
+            await remove_upload(settings, job_uuid)
 
 
 @router.get("/jobs", response_model=JobListResponse)
@@ -254,7 +227,9 @@ async def _processing_eta(job: dict, runtime) -> dict:
 @router.get("/jobs/{uuid}", response_model=JobStatusResponse)
 async def get_job_status(
     uuid: str,
+    request: Request,
     job_repo: JobRepository = Depends(get_job_repository),
+    projects: ProjectRepository = Depends(get_project_repository),
     settings: Settings = Depends(get_settings),
 ) -> JobStatusResponse:
     """Get job status and workflow state."""
@@ -264,32 +239,27 @@ async def get_job_status(
 
     runtime = await RuntimeSettingsService(settings).get()
 
-    # Determine available actions based on workflow state
-    workflow_state = job.get('workflow_state', 'uploaded')
-    available_actions = []
-
-    if workflow_state == 'uploaded':
-        available_actions = ['transcribe', 'delete']
-    elif workflow_state == 'transcribed':
-        available_actions = ['diarize', 'delete']
-    elif workflow_state == 'diarized':
-        available_actions = ['align', 'delete']
-    elif workflow_state == 'completed':
-        available_actions = ['export', 'delete']
+    # In the queue, it waits for the audios ahead of it; once its step has
+    # started, for whoever has the graphics card.
+    waiting = waiting_position(uuid)
+    queue = getattr(request.app.state, "project_queue", None)
+    current = queue.current_job if queue else None
+    if job.get("workflow_state") in RESUMABLE_STATES and uuid != current:
+        order = [other for other in await projects.queue_order() if other != current]
+        waiting = order.index(uuid) + 1 if uuid in order else None
 
     return JobStatusResponse(
         uuid=str(job['uuid']),
         file_name=job['file_name'],
         status_code=job['status_code'],
         status="completed" if job['status_code'] == 200 else "processing",
-        workflow_state=workflow_state,
+        workflow_state=job.get('workflow_state', 'uploaded'),
         current_step_progress=job.get('current_step_progress', 0),
-        available_actions=available_actions,
         expires_at=job_expires_at(job, runtime.job_retention_hours),
         concluded_at=job.get('concluded_at'),
         concluded_by=job.get('concluded_by'),
         **(await _processing_eta(job, runtime)),
-        waiting_position=waiting_position(uuid),
+        waiting_position=waiting,
         progress_percentage=job.get('progress_percentage', 0),
         processing_stage=job.get('processing_stage', 'pending'),
         error_message=job.get('error_message')
@@ -355,9 +325,8 @@ async def retranscribe_job(
     For when the language was detected with low confidence (or wrongly).
     Everything made from the old transcript goes: the transcript and its
     edits, the summary and translations. The audio then starts over
-    ("uploaded"): a single audio is processed step by step by the page as
-    after an upload, a project audio by the project queue. No new token is
-    charged (and the first one is no longer refundable).
+    ("uploaded") in the queue. No new token is charged (and the first one is
+    no longer refundable).
     """
     if body.language not in WHISPER_LANGUAGE_CODES:
         raise HTTPException(status_code=400, detail=f"Unsupported language: {body.language}")
@@ -473,7 +442,7 @@ async def _restarted(
     """
     After an audio was put back at the start: refuse if it was not completed,
     delete what was made from its old transcript (and ``extra_paths``), and
-    wake the project queue for a project audio.
+    wake the queue.
     """
     if not reset:
         raise HTTPException(
@@ -486,10 +455,13 @@ async def _restarted(
          *(extra_paths or [])],
         uuid,
     )
-    if job.get("project_uuid"):
-        queue = getattr(request.app.state, "project_queue", None)
-        if queue is not None:
-            queue.notify()
+    _wake_queue(request)
+
+
+def _wake_queue(request: Request) -> None:
+    queue = getattr(request.app.state, "project_queue", None)
+    if queue is not None:
+        queue.notify()
 
 
 def _restart_response(uuid: str) -> WorkflowActionResponse:
@@ -502,54 +474,8 @@ def _restart_response(uuid: str) -> WorkflowActionResponse:
 
 
 # ============================================================================
-# Workflow Step Endpoints
+# Results of each step
 # ============================================================================
-
-@router.post("/jobs/{uuid}/transcriptions", response_model=WorkflowActionResponse, status_code=202)
-async def start_transcription(  # pylint: disable=too-many-arguments,too-many-positional-arguments
-    uuid: str,
-    background_tasks: BackgroundTasks,
-    model_name: str = Query(default=None),
-    language: str = Query(default=None),
-    transcription_service: TranscriptionService = Depends(get_transcription_service),
-    audio_service: AudioService = Depends(get_audio_service),
-    job_repo: JobRepository = Depends(get_job_repository),
-    settings: Settings = Depends(get_settings)
-) -> WorkflowActionResponse:
-    """Start transcription step for uploaded audio file."""
-    job = await job_repo.get(uuid)
-    if not job:
-        raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
-    _reject_project_job(job)
-
-    file_path = audio_path(settings, uuid)
-
-    runtime_service = RuntimeSettingsService(settings)
-    runtime = await runtime_service.get()
-
-    try:
-        effective_model, effective_language = resolve_transcription_options(
-            job, runtime, runtime_service.allowed_models(), model_name, language
-        )
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from e
-
-    async def run() -> None:
-        audio_path, channels = await prepare_audio(audio_service, uuid, file_path, runtime)
-        await transcription_service.transcribe(
-            uuid, audio_path, effective_model, effective_language, runtime, channels
-        )
-
-    await _claim_step(job_repo, uuid, "uploaded", "transcribing")
-    background_tasks.add_task(run)
-
-    return WorkflowActionResponse(
-        uuid=uuid,
-        workflow_state="transcribing",
-        status_code=202,
-        message="Transcription started"
-    )
-
 
 @router.get("/jobs/{uuid}/transcriptions", response_model=TranscriptionDataResponse)
 async def get_transcription_data(
@@ -569,44 +495,6 @@ async def get_transcription_data(
         uuid=uuid,
         transcription_data=transcription_data,
         workflow_state=job.get('workflow_state', 'unknown')
-    )
-
-
-@router.post("/jobs/{uuid}/diarizations", response_model=WorkflowActionResponse, status_code=202)
-async def start_diarization(
-    uuid: str,
-    background_tasks: BackgroundTasks,
-    diarization_service: DiarizationService = Depends(get_diarization_service),
-    audio_service: AudioService = Depends(get_audio_service),
-    job_repo: JobRepository = Depends(get_job_repository),
-    settings: Settings = Depends(get_settings)
-) -> WorkflowActionResponse:
-    """Start diarization step for audio file."""
-    job = await job_repo.get(uuid)
-    if not job:
-        raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
-    _reject_project_job(job)
-
-    file_path = audio_path(settings, uuid)
-
-    runtime = await RuntimeSettingsService(settings).get()
-
-    async def run() -> None:
-        audio_path = await audio_service.ensure_asr_audio(
-            uuid, file_path, runtime.audio_highpass, runtime.audio_loudnorm
-        )
-        await diarization_service.diarize(
-            uuid, audio_path, runtime.diarization_model, job.get("num_speakers")
-        )
-
-    await _claim_step(job_repo, uuid, "transcribed", "diarizing")
-    background_tasks.add_task(run)
-
-    return WorkflowActionResponse(
-        uuid=uuid,
-        workflow_state="diarizing",
-        status_code=202,
-        message="Diarization started"
     )
 
 
@@ -630,26 +518,3 @@ async def get_diarization_data(
         workflow_state=job.get('workflow_state', 'unknown')
     )
 
-
-@router.post("/jobs/{uuid}/alignments", response_model=WorkflowActionResponse, status_code=202)
-async def start_alignment(
-    uuid: str,
-    background_tasks: BackgroundTasks,
-    alignment_service: AlignmentService = Depends(get_alignment_service),
-    job_repo: JobRepository = Depends(get_job_repository)
-) -> WorkflowActionResponse:
-    """Start alignment step to combine transcription and diarization."""
-    job = await job_repo.get(uuid)
-    if not job:
-        raise HTTPException(status_code=404, detail=f"Job {uuid} not found")
-    _reject_project_job(job)
-
-    await _claim_step(job_repo, uuid, "diarized", "aligning")
-    background_tasks.add_task(alignment_service.align, uuid, uuid)
-
-    return WorkflowActionResponse(
-        uuid=uuid,
-        workflow_state="aligning",
-        status_code=202,
-        message="Alignment started"
-    )

@@ -22,11 +22,11 @@ describe('ExportSidebar', () => {
     expect(api.downloadMarkdown).toHaveBeenCalledWith('job1', 'meeting.mp3');
   });
 
-  it('says so when the summary cannot be exported (e.g. it was deleted by an edit)', async () => {
+  it('says so when the summary cannot be exported', async () => {
     vi.mocked(api.downloadMarkdown).mockRejectedValue(new Error('Download failed: 409'));
     render(<ExportSidebar jobId="job1" selectedFile={null} handleStartNewMeeting={vi.fn()} />);
     fireEvent.click(screen.getAllByText('Exportar Markdown')[0]);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Gera o resumo de novo');
+    expect(await screen.findByRole('alert')).toHaveTextContent('gera-o de novo');
   });
 
   it('exports the transcript-only Word document with the job id and filename', () => {

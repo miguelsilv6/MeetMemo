@@ -44,8 +44,6 @@ export default function useSession() {
   }, []);
 
   const signedIn = useCallback((me: Me) => {
-    // Also here, for an answer that arrived after the last session ended.
-    clearPages();
     setState({ status: 'signedIn', me });
   }, []);
 

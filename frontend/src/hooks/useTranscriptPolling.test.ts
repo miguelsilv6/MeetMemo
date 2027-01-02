@@ -31,14 +31,16 @@ afterEach(() => {
 });
 
 describe('useTranscriptPolling', () => {
-  it('auto-starts transcription from the "uploaded" state', async () => {
-    vi.mocked(api.getJobStatus).mockResolvedValue({ workflow_state: 'uploaded' });
-    vi.mocked(api.startTranscription).mockResolvedValue({});
+  it('shows the place in the queue of an audio waiting for the server', async () => {
+    vi.mocked(api.getJobStatus).mockResolvedValue({
+      workflow_state: 'uploaded',
+      waiting_position: 2,
+    });
 
     const { hook } = setup();
     act(() => hook.result.current.startPolling('job1'));
 
-    await waitFor(() => expect(api.startTranscription).toHaveBeenCalledWith('job1'));
+    await waitFor(() => expect(hook.result.current.processingEta.waiting).toBe(2));
     act(() => hook.result.current.stopPolling());
   });
 

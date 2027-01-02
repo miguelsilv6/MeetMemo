@@ -236,6 +236,21 @@ def test_uploads_are_queued_once_per_project(tmp_path):
     assert other_project[0]["status"] == "queued"
 
 
+def test_an_upload_that_fails_leaves_no_file(tmp_path):
+    s = _settings(tmp_path)
+
+    class NoDatabase(FakeProjectRepo):
+        async def add_job(self, *_args):
+            raise OSError("database gone")
+
+    service = ProjectService(s, NoDatabase(), FakeAudioService(s), runtime_settings=object())
+    results = asyncio.run(
+        service.add_audios("p1", [_upload("a.wav", "A"), _upload("b.mp3", "B")], None))
+
+    assert [r["status"] for r in results] == ["rejected", "rejected"]
+    assert os.listdir(s.upload_dir) == []
+
+
 def test_deleting_a_project_removes_every_audio_file(tmp_path):
     s = _settings(tmp_path)
     repo = FakeProjectRepo()

@@ -337,8 +337,7 @@ function App() {
     restartProcessing(uuid);
   };
 
-  // An audio put back at the start is processed again: by its project's queue,
-  // or here step by step, as after an upload.
+  // An audio put back at the start is processed again by the server's queue.
   const restartProcessing = (uuid: string) => {
     if (openedFromProject) {
       window.location.hash = projectRoute(openedFromProject.uuid);
@@ -677,7 +676,7 @@ function App() {
                 handleEditSummary={handleEditSummary}
                 handleStartNewMeeting={handleStartNewMeeting}
                 setCurrentStep={setCurrentStep}
-                handleRegenerateSummary={privileged ? handleRegenerateSummary : undefined}
+                handleRegenerateSummary={handleRegenerateSummary}
                 generatingSummary={generatingSummary}
                 summaryTask={summaryTask}
                 summaryError={summaryError}

@@ -50,6 +50,7 @@ def test_project_summaries_against_real_postgres(monkeypatch, tmp_path):
     from repositories.llm_task_repository import LlmTaskRepository
     from repositories.project_repository import ProjectRepository
     from repositories.user_repository import UserRepository
+    from services.job_files import SUMMARY_OUTDATED_NOTE, mark_summary_outdated
     from services.llm_tasks import LlmTaskQueue, LlmTaskRunner
     from services.summary_service import SummaryService
 
@@ -140,6 +141,9 @@ def test_project_summaries_against_real_postgres(monkeypatch, tmp_path):
         assert counts() == (3, 2, 0, 1)
         assert client.post(base).json() == {"queued": 1}  # only the one that failed
 
+        mark_summary_outdated(settings, next(
+            path.stem for path in settings.summary_path.iterdir()
+            if "vinte linhas" in path.read_text(encoding="utf-8")))
         response = client.get(f"{base}/docx")
         assert response.status_code == 200, response.text
         assert "Caso%201_Resumos.docx" in response.headers["content-disposition"]
@@ -149,6 +153,8 @@ def test_project_summaries_against_real_postgres(monkeypatch, tmp_path):
             "Produto n.º 10", "Produto n.º 20", "nodata.wav", "waiting.wav"]
         assert "De: 912345678 (Rui)\nPara: 210000000\nData e hora: 01-12-2026 09:00:00" in text
         assert "A chamada tratou de vinte linhas." in text
+        # Only the one whose transcript was changed afterwards says so.
+        assert text.count(SUMMARY_OUTDATED_NOTE) == 1
         assert text.count("Sem resumo disponível.") == 2
         # Not even the very short recording's, which its own summary quotes.
         assert "demasiado curta" in text

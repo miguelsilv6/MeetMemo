@@ -1,5 +1,6 @@
 """The stored recording keeps its original channels and sample rate."""
 import asyncio
+import subprocess
 import wave
 from io import BytesIO
 from types import SimpleNamespace
@@ -49,6 +50,18 @@ def test_telephone_rate_mono_recording_is_not_resampled(tmp_path):
 
     channels, rate, _ = _read_wav(tmp_path / "stored.wav")
     assert (channels, rate) == (1, 8000)
+
+
+def test_a_24_bit_recording_keeps_its_depth(tmp_path):
+    _write_wav(tmp_path / "call.wav", 44100, 2)
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(tmp_path / "call.wav"),
+                    "-sample_fmt", "s32", "-bits_per_raw_sample", "24",
+                    str(tmp_path / "call.flac")], check=True)
+
+    convert_to_wav(str(tmp_path / "call.flac"), str(tmp_path / "stored.wav"))
+
+    with wave.open(str(tmp_path / "stored.wav")) as w:
+        assert (w.getsampwidth(), w.getframerate(), w.getnchannels()) == (3, 44100, 2)
 
 
 def test_neither_a_refused_upload_nor_a_failed_conversion_leaves_a_file(tmp_path):

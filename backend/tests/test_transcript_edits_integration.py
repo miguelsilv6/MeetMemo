@@ -12,7 +12,6 @@ import json
 import uuid as uuid_lib
 from contextlib import asynccontextmanager
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
@@ -49,14 +48,10 @@ def test_transcript_edit_history_against_real_postgres(monkeypatch, tmp_path):
     from admin_auth import hash_password
     from repositories.admin_repository import AdminRepository
     from repositories.user_repository import UserRepository
+    from services.job_files import summary_outdated
     from services.user_service import UserService
 
     routers = {name: _load(name) for name in ("auth", "transcripts", "speakers")}
-
-    async def no_summary():
-        async def delete_summary(_uuid):
-            return None
-        return SimpleNamespace(delete_summary=delete_summary)
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -78,7 +73,6 @@ def test_transcript_edit_history_against_real_postgres(monkeypatch, tmp_path):
         app.include_router(module.router, prefix="/api/v1")
         if hasattr(module, "get_settings"):
             app.dependency_overrides[module.get_settings] = lambda: settings
-    app.dependency_overrides[dependencies.get_summary_service] = no_summary
 
     with TestClient(app) as client:
 
@@ -123,6 +117,10 @@ def test_transcript_edit_history_against_real_postgres(monkeypatch, tmp_path):
         assert client.get(f"{base}/changes", headers=ana).json() == {
             "change_count": 0, "changes": []}
 
+        summary = Path(settings.summary_dir, f"{job}.txt")
+        summary.write_text("Resumo revisto à mão.")
+        assert not summary_outdated(settings, job)
+
         # --- An edit is recorded with who, when and both versions ------------------
         edited = [original[0], seg("o meu nome é João", start="1.00", end="2.00")]
         assert client.patch(base, headers=ana, json={"transcript": edited}).status_code == 200
@@ -132,10 +130,16 @@ def test_transcript_edit_history_against_real_postgres(monkeypatch, tmp_path):
         assert entry["changes"][0]["before"][0]["text"] == "o meu nome é joao"
         assert entry["changes"][0]["after"][0]["text"] == "o meu nome é João"
 
+        # The summary stays, known to be older than the transcript.
+        assert summary.read_text() == "Resumo revisto à mão."
+        assert summary_outdated(settings, job)
+        summary.write_text("Resumo novo.")
+
         # --- Saving the same text again records nothing ---------------------------
         same = [dict(s, reviewed=True) for s in edited]
         assert client.patch(base, headers=ana, json={"transcript": same}).status_code == 200
         assert len(client.get(f"{base}/edits", headers=ana).json()) == 1
+        assert not summary_outdated(settings, job)  # lines marked as reviewed: same text
 
         # --- A speaker rename is recorded, or not made at all ------------------------
         class NoHistory:
@@ -163,6 +167,7 @@ def test_transcript_edit_history_against_real_postgres(monkeypatch, tmp_path):
         opened = client.get(base, headers=ana).json()
         now = json.loads(opened["full_transcript"])
         assert renamed.json()["version"] == opened["version"]
+        assert summary_outdated(settings, job)
         mine, theirs = [dict(now[0], text="A"), now[1]], [now[0], dict(now[1], text="B")]
         saved = client.patch(base, headers=ana, json={
             "transcript": theirs, "base_version": opened["version"]})

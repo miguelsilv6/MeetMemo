@@ -29,6 +29,10 @@ _JOB_COLUMNS = """j.uuid, j.file_name, j.status_code, j.workflow_state, j.curren
                   j.num_speakers, j.concluded_at, j.control_uuid,
                   j.detected_language, j.language_probability"""
 
+# The audios waiting ($1: RESUMABLE_STATES), of "jobs j LEFT JOIN projects p", and their order.
+_QUEUED = "(j.workflow_state = ANY($1::text[]) AND (p.uuid IS NULL OR p.expires_at > NOW()))"
+_QUEUE_ORDER = "j.project_uuid IS NOT NULL, j.created_at, j.uuid"
+
 
 class ProjectRepository:
     """Data access for projects and their audios."""
@@ -406,17 +410,17 @@ class ProjectRepository:
 
     async def next_queued_job(self) -> Optional[dict]:
         """
-        The audio to process next: the oldest one with a step still to run,
-        across all projects that have not expired.
+        The audio to process next: the oldest one with a step still to run.
+        Those outside a project go first, so that one audio never waits for
+        the whole batch of someone's project.
         """
         async with get_db() as conn:
             row = await conn.fetchrow(
                 f"""SELECT {_JOB_COLUMNS}, j.project_uuid
                     FROM jobs j
-                    JOIN projects p ON p.uuid = j.project_uuid
-                    WHERE j.workflow_state = ANY($1::text[])
-                      AND p.expires_at > NOW()
-                    ORDER BY j.created_at, j.uuid
+                    LEFT JOIN projects p ON p.uuid = j.project_uuid
+                    WHERE {_QUEUED}
+                    ORDER BY {_QUEUE_ORDER}
                     LIMIT 1""",
                 list(RESUMABLE_STATES),
             )
@@ -425,7 +429,7 @@ class ProjectRepository:
     async def requeue_interrupted(self) -> int:
         """
         Put audios left mid-step by a restart back before that step: the queue
-        resumes a project's, and opening a single one again resumes it.
+        resumes them.
         """
         async with get_db() as conn:
             result = await conn.execute(
@@ -495,27 +499,24 @@ class ProjectRepository:
         """UUIDs of the audios waiting in the queue, the next to run first."""
         async with get_db() as conn:
             rows = await conn.fetch(
-                """SELECT j.uuid
-                   FROM jobs j JOIN projects p ON p.uuid = j.project_uuid
-                   WHERE j.workflow_state = ANY($1::text[]) AND p.expires_at > NOW()
-                   ORDER BY j.created_at, j.uuid""",
+                f"""SELECT j.uuid
+                    FROM jobs j LEFT JOIN projects p ON p.uuid = j.project_uuid
+                    WHERE {_QUEUED}
+                    ORDER BY {_QUEUE_ORDER}""",
                 list(RESUMABLE_STATES),
             )
         return [str(row["uuid"]) for row in rows]
 
     async def active_jobs(self) -> list[dict]:
         """
-        Everyone's audios being processed, and the project ones waiting in the
-        queue, oldest first. (A single audio not being processed waits for its
-        page, not for the server.)
+        Everyone's audios being processed or waiting in the queue, in its order.
         """
         async with get_db() as conn:
             rows = await conn.fetch(
                 f"""SELECT {_JOB_COLUMNS}, j.project_uuid, j.user_uuid
                     FROM jobs j LEFT JOIN projects p ON p.uuid = j.project_uuid
-                    WHERE j.workflow_state = ANY($1::text[])
-                       OR (j.workflow_state = ANY($2::text[]) AND p.expires_at > NOW())
-                    ORDER BY j.created_at, j.uuid""",
-                list(INTERRUPTED_STATES), list(RESUMABLE_STATES),
+                    WHERE {_QUEUED} OR j.workflow_state = ANY($2::text[])
+                    ORDER BY {_QUEUE_ORDER}""",
+                list(RESUMABLE_STATES), list(INTERRUPTED_STATES),
             )
         return [dict(row) for row in rows]

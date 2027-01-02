@@ -41,7 +41,14 @@ from repositories.project_repository import INTERRUPTED_STATES, RESUMABLE_STATES
 from utils.audio_info import wav_seconds
 
 from services.call_record import MAX_BYTES as MAX_CALL_RECORD_BYTES
-from services.job_files import audio_path, remove_job_files, transcript_lock, translation_files
+from services.job_files import (
+    audio_path,
+    mark_summary_outdated,
+    remove_job_files,
+    summary_outdated,
+    transcript_lock,
+    translation_files,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -194,6 +201,7 @@ async def _export_job(  # pylint: disable=too-many-arguments
             if data["job"]["workflow_state"] != "completed":
                 raise PackageError(f"{file_name} is not transcribed")
         texts = await asyncio.to_thread(_read_texts, settings, job_uuid)
+        data["summary_outdated"] = summary_outdated(settings, job_uuid)
     if data["job"]["workflow_state"] == "completed" and "transcript.json" not in texts:
         raise PackageError(f"The original transcript of {file_name} is missing")
     if data["call_record"]:
@@ -344,6 +352,8 @@ async def _import_job(  # pylint: disable=too-many-arguments,too-many-positional
     rows = ProjectPackageRepository()
     data = json.loads(await asyncio.to_thread(_read, archive, f"{folder}/job.json"))
     await asyncio.to_thread(_store_job_files, settings, archive, files, folder, job_uuid)
+    if data.get("summary_outdated"):
+        mark_summary_outdated(settings, job_uuid)
     job = {
         **data["job"], **owner, "uuid": job_uuid,
         "control_uuid": controls[data["control"]] if data["control"] else None,

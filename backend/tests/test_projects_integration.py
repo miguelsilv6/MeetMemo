@@ -9,6 +9,7 @@ The database is reset (all MeetMemo tables dropped) before the test runs.
 import asyncio
 import importlib.util
 import os
+import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -426,3 +427,38 @@ def test_projects_against_real_postgres(monkeypatch, tmp_path):
         assert not os.path.exists(late)
         assert run(database.deleted_jobs()) == []
         assert os.path.exists(unknown)  # only what is known to be deleted goes
+
+        # --- Uploads that never became an audio are removed after a day ------------
+        def upload(name, hours):
+            path = _touch(os.path.join(settings.upload_dir, name))
+            os.utime(path, (time.time() - hours * 3600,) * 2)
+            return path
+
+        lost, kept = str(uuid4()), str(uuid4())
+        orphan = upload(f"{lost}.mp3", 25)
+        # With no audio at all the database may still have to be restored.
+        assert run(database.job_file_names()) == []
+        run(cleanup._remove_orphans())
+        assert os.path.exists(orphan)
+        run(database.add_job(kept, "single.wav", 202, "h-kept", user_uuid=owner["uuid"]))
+        stay = [upload(f"{kept}.wav", 25), upload("old name.wav", 25),
+                upload(f"{uuid4()}.mp3", 1)]
+        run(cleanup._remove_orphans())
+        assert not os.path.exists(orphan)
+        assert all(map(os.path.exists, stay))
+
+        # --- An audio outside any project is in the same queue, ahead of them ------
+        batch = client.post("/api/v1/projects", json={"name": "Lote"}).json()["uuid"]
+        in_batch = str(uuid4())
+        run(database.add_job(in_batch, "b.wav", 202, "h-batch", user_uuid=owner["uuid"]))
+
+        async def into_batch():
+            async with database.get_db() as conn:
+                await conn.execute(
+                    """UPDATE jobs SET project_uuid = $1, created_at = NOW() - INTERVAL '1 hour'
+                       WHERE uuid = $2""", batch, in_batch)
+
+        run(into_batch())
+        assert run(repo.queue_order()) == [kept, in_batch]
+        assert [str(j["uuid"]) for j in run(repo.active_jobs())] == [kept, in_batch]
+        assert str(run(repo.next_queued_job())["uuid"]) == kept

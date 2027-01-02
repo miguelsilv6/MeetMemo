@@ -567,28 +567,8 @@ export async function getPublicConfig(): Promise<PublicConfig> {
 }
 
 // ============================================================================
-// New Workflow Step APIs
+// Processing again
 // ============================================================================
-
-// Start transcription step. With no model, the backend uses the model of its
-// configured hardware profile (or WHISPER_MODEL_NAME).
-export async function startTranscription(
-  uuid: string,
-  model: string | null = null,
-  language: string | null = null
-): Promise<unknown> {
-  const params = new URLSearchParams();
-  if (model) {
-    params.append('model_name', model);
-  }
-  if (language) {
-    params.append('language', language);
-  }
-  const query = params.toString();
-  return await apiCall(`/jobs/${uuid}/transcriptions${query ? `?${query}` : ''}`, {
-    method: 'POST',
-  });
-}
 
 // Process a completed audio again from the very start, with the admin panel's
 // current settings (administrator only). Its transcript and everything made
@@ -606,20 +586,6 @@ export async function retranscribeJob(uuid: string, language: string): Promise<u
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ language }),
-  });
-}
-
-// Start diarization step
-export async function startDiarization(uuid: string): Promise<unknown> {
-  return await apiCall(`/jobs/${uuid}/diarizations`, {
-    method: 'POST',
-  });
-}
-
-// Start alignment step
-export async function startAlignment(uuid: string): Promise<unknown> {
-  return await apiCall(`/jobs/${uuid}/alignments`, {
-    method: 'POST',
   });
 }
 

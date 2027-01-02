@@ -1,6 +1,7 @@
 """Tests for waveform peak extraction."""
 import math
 import struct
+import subprocess
 import wave
 
 import pytest
@@ -82,6 +83,21 @@ def test_extracts_only_the_requested_time_range(tmp_path):
 
     assert all(abs(p["max"]) < 1e-6 for p in silent_range_peaks)
     assert any(p["max"] > 0.1 for p in tone_range_peaks)
+
+
+@pytest.mark.parametrize("codec", ["pcm_u8", "pcm_s24le", "pcm_s32le", "pcm_alaw"])
+def test_every_encoding_gives_the_same_envelope(tmp_path, codec):
+    _write_sine_wav(tmp_path / "tone.wav")
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(tmp_path / "tone.wav"),
+                    "-c:a", codec, str(tmp_path / "other.wav")], check=True)
+
+    expected = compute_waveform(str(tmp_path / "tone.wav"), 0, 2, buckets=20)["peaks"]
+    peaks = compute_waveform(str(tmp_path / "other.wav"), 0, 2, buckets=20)["peaks"]
+
+    assert len(peaks) == 20
+    for peak, other in zip(expected, peaks):
+        assert peak["max"] == pytest.approx(other["max"], abs=0.02)
+        assert peak["min"] == pytest.approx(other["min"], abs=0.02)
 
 
 def test_returns_empty_list_for_an_empty_or_invalid_range(tmp_path):

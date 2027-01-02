@@ -37,6 +37,7 @@ pytestmark = pytest.mark.skipif(
 class _Queue:
     def __init__(self):
         self.notified = 0
+        self.current_job = None
 
     def notify(self):
         self.notified += 1
@@ -183,7 +184,8 @@ def test_retranscription_against_real_postgres(monkeypatch, tmp_path):
         assert made["audio"].exists()
         assert [name for name, path in made.items() if path.exists()] == ["audio"]
         assert balance() == 2  # free
-        assert queue.notified == 0  # a single audio: the page drives it
+        assert queue.notified == 1
+        assert str(run(ProjectRepository().next_queued_job())["uuid"]) == job
 
         # Not while it is being processed.
         run(database.update_workflow_state(job, "transcribing", 10))
@@ -205,14 +207,14 @@ def test_retranscription_against_real_postgres(monkeypatch, tmp_path):
         client.delete(f"/api/v1/jobs/{fresh}", headers=ana)
         assert balance() == 1
 
-        # --- A project audio goes back to the project queue ---------------------
+        # --- A project audio goes back to the queue too ---------------------
         project = run(ProjectRepository().create(
             str(uuid_lib.uuid4()), "Caso", None, None, 7, users["ana"]))
         in_project, _ = new_job("p.wav", str(project["uuid"]))
         response = client.post(f"/api/v1/jobs/{in_project}/retranscribe", headers=ana,
                                json={"language": "es"})
         assert response.status_code == 202
-        assert queue.notified == 1
+        assert queue.notified == 3
         queued = run(ProjectRepository().next_queued_job())
         assert str(queued["uuid"]) == in_project
         # Failing does not give its token back; retried, it pays again, and that
@@ -225,3 +227,31 @@ def test_retranscription_against_real_postgres(monkeypatch, tmp_path):
         assert balance() == before - 1
         run(database.update_workflow_state(in_project, "error", 0))
         assert balance() == before
+
+        # --- An upload is queued by the server; one that fails leaves no file ------
+        jobs_api = routers["jobs"]
+        queue.notified = 0
+
+        def upload(name, content=b"RIFF"):
+            return client.post("/api/v1/jobs", headers=ana, files={"file": (name, content)})
+
+        uploads = set(Path(settings.upload_dir).iterdir())
+        assert upload("partido.mp3", b"not audio").status_code == 500
+
+        class NoDatabase(jobs_api.JobRepository):
+            async def create(self, *_args, **_kwargs):
+                raise OSError("database gone")
+
+        app.dependency_overrides[jobs_api.get_job_repository] = NoDatabase
+        assert upload("x.wav").status_code == 500
+        del app.dependency_overrides[jobs_api.get_job_repository]
+        assert (set(Path(settings.upload_dir).iterdir()), queue.notified) == (uploads, 0)
+        assert balance() == before
+
+        sent = upload("x.wav")
+        assert sent.status_code == 202, sent.text
+        assert queue.notified == 1
+        assert str(run(ProjectRepository().next_queued_job())["uuid"]) == sent.json()["uuid"]
+        assert client.get(f"/api/v1/jobs/{sent.json()['uuid']}",
+                          headers=ana).json()["waiting_position"] == 1
+        assert Path(settings.upload_dir, f"{sent.json()['uuid']}.wav").read_bytes() == b"RIFF"

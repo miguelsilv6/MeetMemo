@@ -15,7 +15,7 @@ from repositories.project_repository import ProjectRepository
 from utils.audio_info import wav_seconds
 
 from services.expiry import NEVER_EXPIRES
-from services.job_files import audio_path, remove_job_files
+from services.job_files import audio_path, remove_job_files, remove_upload
 from services.runtime_settings_service import RuntimeSettingsService
 
 logger = logging.getLogger(__name__)
@@ -168,33 +168,33 @@ class ProjectService:
         control_uuid: Optional[str] = None,
     ) -> dict:
         job_uuid = str(uuid_lib.uuid4())
-        file_name, stored_name, file_hash = await self.audio_service.upload_audio(job_uuid, upload)
-        file_path = os.path.join(self.settings.upload_dir, stored_name)
-
-        existing = await self.repo.find_job_by_hash(project_uuid, file_hash)
-        if existing:
-            await aiofiles.os.remove(file_path)
-            return {"file_name": upload.filename, "status": "duplicate",
-                    "uuid": str(existing["uuid"]), "detail": existing["file_name"]}
-
-        if not stored_name.endswith(".wav"):
-            try:
-                await self.audio_service.convert_to_wav_async(stored_name, f"{job_uuid}.wav")
-            finally:
-                if await aiofiles.os.path.exists(file_path):
-                    await aiofiles.os.remove(file_path)
-            file_name = f"{os.path.splitext(file_name)[0]}.wav"
-
+        added = False
         try:
-            await self.repo.add_job(
-                job_uuid, project_uuid, file_name, file_hash, language, num_speakers,
-                control_uuid,
+            file_name, stored_name, file_hash = await self.audio_service.upload_audio(
+                job_uuid, upload
             )
-        except InsufficientTokensError:
-            stored = audio_path(self.settings, job_uuid)
-            if await aiofiles.os.path.exists(stored):
-                await aiofiles.os.remove(stored)
-            return {"file_name": upload.filename, "status": "no_tokens"}
+
+            existing = await self.repo.find_job_by_hash(project_uuid, file_hash)
+            if existing:
+                return {"file_name": upload.filename, "status": "duplicate",
+                        "uuid": str(existing["uuid"]), "detail": existing["file_name"]}
+
+            if not stored_name.endswith(".wav"):
+                await self.audio_service.convert_to_wav_async(stored_name, f"{job_uuid}.wav")
+                await aiofiles.os.remove(os.path.join(self.settings.upload_dir, stored_name))
+                file_name = f"{os.path.splitext(file_name)[0]}.wav"
+
+            try:
+                await self.repo.add_job(
+                    job_uuid, project_uuid, file_name, file_hash, language, num_speakers,
+                    control_uuid,
+                )
+            except InsufficientTokensError:
+                return {"file_name": upload.filename, "status": "no_tokens"}
+            added = True
+        finally:
+            if not added:
+                await remove_upload(self.settings, job_uuid)
         # Its length, for the estimate of when the queue gets to it and is done.
         await set_audio_seconds(
             job_uuid, wav_seconds(audio_path(self.settings, job_uuid))
